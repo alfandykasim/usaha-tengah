@@ -2,6 +2,7 @@ mod admin;
 mod api;
 mod auth;
 mod lisensi;
+mod sinkron;
 #[cfg(test)]
 mod tes_util;
 
@@ -22,6 +23,8 @@ pub struct AppState {
     /// Kunci publik pemeriksa serial.
     /// shortcut: satu kunci; jadi daftar kunci bila penerbitan di web (opsi B) dipilih.
     pub kunci_serial: [u8; 32],
+    /// Rentang `X-Skema-Versi` (versi skema database lokal UsahaKu) yang diterima sinkron.
+    pub rentang_skema: (i64, i64),
     pembatas: Arc<auth::PembatasLogin>,
     hash_palsu: Arc<String>,
 }
@@ -32,6 +35,7 @@ impl AppState {
             db,
             secure,
             kunci_serial: usahaku_protocol::serial::PUBLIC_KEY,
+            rentang_skema: (1, 1000),
             pembatas: Arc::default(),
             hash_palsu: Arc::new(auth::hash_kata_sandi("hash-palsu")),
         }
@@ -57,6 +61,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let api = auth::routes()
         .merge(admin::routes())
         .merge(lisensi::routes())
+        .merge(sinkron::routes())
         .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
@@ -112,11 +117,22 @@ async fn main() {
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".into());
     let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "../web/dist".into());
     let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
+    let mut state = AppState::baru(pool, secure);
+    let dari_env = |nama: &str, bawaan: i64| {
+        std::env::var(nama)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(bawaan)
+    };
+    state.rentang_skema = (
+        dari_env("SKEMA_VERSI_MIN", 1),
+        dari_env("SKEMA_VERSI_MAKS", 1000),
+    );
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
         .await
         .expect("gagal membuka port");
     tracing::info!("mendengarkan di port {port}");
-    axum::serve(listener, app(AppState::baru(pool, secure), &web_dir))
+    axum::serve(listener, app(state, &web_dir))
         .await
         .expect("server berhenti");
 }
