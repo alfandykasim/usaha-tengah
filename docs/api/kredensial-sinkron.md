@@ -5,8 +5,8 @@ Sinkron desktop ini opsional untuk laporan online yang dapat dibuka dari mana sa
 ## Penerbitan
 
 1. UsahaCentrall membuat Secret Key acak dan unik dalam transaksi pembuatan usaha. Kunci milik usaha dan tetap sama saat Personal Token diganti. Setelah migrasi tabel, startup mengisi Secret Key secara idempoten untuk usaha lama saat kunci enkripsi tersedia.
-2. Pemilik yang sudah masuk ke UsahaCentrall memilih kantor lalu membuat Personal Token untuk sinkron. Token dibatasi untuk satu usaha dan satu kantor. Server menyimpan hash token, menampilkan nilai aslinya saat diterbitkan, dan menyediakan pencabutan per token.
-3. Pemilik menyalin alamat server, Secret Key, dan Personal Token ke UsahaKu desktop. Serial tetap khusus aktivasi dan perpanjangan lisensi aplikasi.
+2. **Superadmin** memilih usaha dan kantor lalu membuat Personal Token untuk sinkron. Pemilik usaha tidak mengelola kredensial. Token dibatasi untuk satu usaha dan satu kantor. Server menyimpan hash token, menampilkan nilai aslinya hanya saat diterbitkan (bisa dicetak sebagai lembar serah terima), dan menyediakan pencabutan per token. Token yang lupa tidak bisa dilihat lagi: cabut, lalu terbitkan yang baru kapan saja.
+3. Superadmin menyerahkan alamat server, Secret Key, dan Personal Token ke UsahaKu desktop. Serial tetap khusus aktivasi dan perpanjangan lisensi aplikasi.
 
 Secret Key harus bisa disalin oleh pemilik yang berwenang. Server menyimpannya terenkripsi dengan AES-256-GCM, menggunakan `KUNCI_ENKRIPSI_SINKRON` dari lingkungan (64 karakter heksadesimal). Gunakan nilai yang sama untuk seluruh instance dan saat pemulihan database. Jangan catat nilai kredensial di log atau audit. Catat penerbitan dan pencabutan token tanpa nilai rahasianya.
 
@@ -18,6 +18,10 @@ Semua endpoint di bawah memakai HTTPS dan dua header:
 Authorization: Bearer <personal-token>
 X-Secret-Key: <secret-key-usaha>
 ```
+
+## Satu database per kantor
+
+Desktop wajib menyertakan `X-Sumber-Id` (16–128 karakter ASCII; nilai buram yang diturunkan dari ID database lokal dan rahasia instalasi di penyimpanan rahasia OS, sehingga salinan database di mesin lain menghasilkan nilai berbeda) dan opsional `X-Nama-Mesin`. Sambungan pertama yang berhasil mengikat kantor ke hash sumber itu. Sumber lain ditolak `409 KANTOR_SUDAH_TERIKAT` walau kredensial benar. Tanpa header, `422 SUMBER_TIDAK_VALID`. Mengganti token tidak mengubah ikatan; hanya Superadmin yang bisa melepasnya (komputer rusak atau diganti). Putus dari desktop tidak melepas ikatan.
 
 Server mencocokkan kedua kredensial untuk usaha yang sama dan menetapkan kantor dari token. Usaha tidak aktif, token dicabut, atau pasangan salah menghasilkan `401 TOKEN_TIDAK_VALID`. Respons tidak mengungkap kredensial mana yang salah. Batas 600 permintaan per menit per IP berlaku untuk ketiga endpoint; melebihi batas menghasilkan `429 TERLALU_BANYAK_PERMINTAAN`.
 
@@ -44,14 +48,15 @@ Uji implementasi server harus mencakup kunci otomatis untuk usaha baru, migrasi 
 
 ## Pengelolaan di web
 
-Pemilik membuka **Pengaturan usaha → Kelola sambungan**. Rute memakai cookie sesi pemilik asli dan hanya mengakses usaha yang terkait dengan sesi. Manajer dan sesi impersonate ditolak.
+Superadmin membuka **Admin → Sinkron laporan UsahaKu**. Rute memakai cookie sesi Superadmin asli; pemilik, manajer, dan sesi impersonate ditolak (`403`). Semua aksi tercatat di audit (`sinkron.kantor_buat`, `sinkron.token_buat`, `sinkron.token_cabut`, `sinkron.ikatan_lepas`) tanpa nilai rahasia.
 
 | Metode | Path | Permintaan dan respons |
 | --- | --- | --- |
-| GET | `/api/v1/tenant/sinkron` | `data.kantor` berisi daftar `{id,nama}`, `data.token` berisi metadata token aktif dan nama kantor. |
-| POST | `/api/v1/tenant/sinkron/kantor` | `{nama}` → `201`, `data: {id,nama}`. |
-| GET | `/api/v1/tenant/sinkron/secret-key` | `200`, `data: {secret_key}`; `Cache-Control: no-store`. |
-| POST | `/api/v1/tenant/sinkron/token` | `{nama,kantor_id}` → `201`, `data: {id,personal_token}`; `Cache-Control: no-store`. |
-| DELETE | `/api/v1/tenant/sinkron/token/{id}` | `200`, `data: {dicabut:true}`. |
+| GET | `/api/v1/admin/tenant/{tenant}/sinkron` | `data.kantor` berisi `{id,nama,ikatan}` (`ikatan` null atau `{mesin,terhubung_pada,terakhir_pada}`), `data.token` berisi token aktif. |
+| POST | `/api/v1/admin/tenant/{tenant}/sinkron/kantor` | `{nama}` → `201`, `data: {id,nama}`. |
+| GET | `/api/v1/admin/tenant/{tenant}/sinkron/secret-key` | `200`, `data: {secret_key}`; `Cache-Control: no-store`. |
+| POST | `/api/v1/admin/tenant/{tenant}/sinkron/token` | `{nama,kantor_id}` → `201`, `data: {id,personal_token}`; `Cache-Control: no-store`. |
+| DELETE | `/api/v1/admin/tenant/{tenant}/sinkron/token/{id}` | `200`, `data: {dicabut:true}`. |
+| DELETE | `/api/v1/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan` | `200`, `data: {dilepas:true}`; `404` bila tidak terikat. |
 
-Tanpa kunci enkripsi, fitur baru mengembalikan `503 SINKRON_BELUM_DIAKTIFKAN`. Pencabutan via sesi pemilik tetap tersedia. API v1 untuk lisensi, aktivasi, dan sinkron perangkat masih bisa digunakan.
+Tanpa kunci enkripsi, fitur ini mengembalikan `503 SINKRON_BELUM_DIAKTIFKAN`. Rute `/api/v1/tenant/sinkron/*` untuk pemilik dihapus (belum dirilis). API v1 untuk lisensi, aktivasi, dan sinkron perangkat masih bisa digunakan.

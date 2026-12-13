@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- Kredensial sinkron dipindah ke Superadmin (cetak lembar serah terima, token tampil sekali), satu kantor hanya menerima satu database sampai ikatan dilepas (P31, #45). Desktop wajib mengirim `X-Sumber-Id`; pasangan UsahaKu menyusul.
 - **Superadmin (P29):** menu Monitor sinkron menampilkan status dan versi skema kantor pada tenant aktif, dengan filter tenant, status, dan pencarian. Desktop memakai tabel dan mobile memakai kartu.
 
 - Pemilik dapat mengelola Secret Key dan Personal Token per kantor untuk sinkron laporan desktop melalui API v2 (P27, #39). Isi `KUNCI_ENKRIPSI_SINKRON` untuk mengaktifkan fitur. Migrasi dan pengisian kunci lama berjalan saat server dimulai.
