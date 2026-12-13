@@ -23,7 +23,7 @@ use crate::{
     AppState,
 };
 
-const MASA_SESI_DETIK: i64 = 7 * 24 * 3600;
+pub const MASA_SESI_DETIK: i64 = 7 * 24 * 3600;
 const MAKS_GAGAL: u32 = 5;
 const JENDELA_GAGAL: Duration = Duration::from_secs(15 * 60);
 const MAKS_PANJANG_KATA_SANDI: usize = 1024;
@@ -33,7 +33,7 @@ const KREDENSIAL_SALAH: ApiError = ApiError::new(
     "KREDENSIAL_SALAH",
     "Email atau kata sandi salah.",
 );
-const SESI_TIDAK_VALID: ApiError = ApiError::new(
+pub const SESI_TIDAK_VALID: ApiError = ApiError::new(
     StatusCode::UNAUTHORIZED,
     "SESI_TIDAK_VALID",
     "Silakan masuk lagi.",
@@ -67,6 +67,24 @@ pub fn token_acak() -> String {
     let mut mentah = [0u8; 32];
     getrandom::fill(&mut mentah).expect("sumber acak OS tidak tersedia");
     mentah.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Membuat sesi baru dan mengembalikan token mentahnya (yang tersimpan hanya hash-nya).
+pub async fn simpan_sesi<'e, E: sqlx::PgExecutor<'e>>(
+    db: E,
+    user_id: Uuid,
+    impersonated_by: Option<Uuid>,
+    detik: i64,
+) -> Result<String, sqlx::Error> {
+    let token = token_acak();
+    sqlx::query("INSERT INTO sesi (id_hash, user_id, kedaluwarsa, impersonated_by) VALUES ($1, $2, now() + make_interval(secs => $3), $4)")
+        .bind(sha256_hex(&token))
+        .bind(user_id)
+        .bind(detik as f64)
+        .bind(impersonated_by)
+        .execute(db)
+        .await?;
+    Ok(token)
 }
 
 pub fn sha256_hex(s: &str) -> String {
@@ -114,14 +132,14 @@ fn cookie_sesi(headers: &HeaderMap) -> Option<&str> {
         .filter(|t| !t.is_empty())
 }
 
-fn set_cookie(nilai: &str, detik: i64, secure: bool) -> String {
+pub fn set_cookie(nilai: &str, detik: i64, secure: bool) -> String {
     let secure = if secure { "; Secure" } else { "" };
     format!("sesi={nilai}; HttpOnly; SameSite=Strict; Path=/; Max-Age={detik}{secure}")
 }
 
 /// Sesi aktif dari cookie; menolak sesi kedaluwarsa atau akun nonaktif.
 pub struct Sesi {
-    id_hash: String,
+    pub id_hash: String,
     pub user_id: Uuid,
     pub email: String,
     pub role: String,
@@ -157,7 +175,7 @@ struct Login {
     kata_sandi: String,
 }
 
-async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Value>, ApiError> {
+pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Value>, ApiError> {
     let tenant: Option<(Uuid, String)> = sqlx::query_as(
         "SELECT t.id, t.nama FROM tenant_anggota a JOIN tenants t ON t.id = a.tenant_id WHERE a.user_id = $1 LIMIT 1",
     )
@@ -206,17 +224,11 @@ async fn login(
     };
     state.pembatas.berhasil(&email);
 
-    let token = token_acak();
     sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND kedaluwarsa < now()")
         .bind(user_id)
         .execute(&state.db)
         .await?;
-    sqlx::query("INSERT INTO sesi (id_hash, user_id, kedaluwarsa) VALUES ($1, $2, now() + make_interval(secs => $3))")
-        .bind(sha256_hex(&token))
-        .bind(user_id)
-        .bind(MASA_SESI_DETIK as f64)
-        .execute(&state.db)
-        .await?;
+    let token = simpan_sesi(&state.db, user_id, None, MASA_SESI_DETIK).await?;
 
     let sesi = Sesi {
         id_hash: String::new(),

@@ -23,6 +23,14 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 - `GET /admin/serial?tenant_id=&status=` → daftar `{ id, tenant_id, nama_di_serial, berakhir ("YYYY-MM-DD"), maks_perangkat, status, catatan, perangkat_terpakai }`. Hash dan teks serial tidak pernah dikembalikan.
 - `POST /admin/serial/{id}/cabut` → `200 { id, status: "dicabut" }`; id tak ada → `404`. Mencabut berulang aman.
 
+## Rincian P9 (impersonate)
+
+- `POST /admin/impersonate` — body `{ "user_id" }` (akun `owner` aktif yang punya tenant aktif). Hanya sesi superadmin **asli**. Sukses → `200` berisi isi seperti `GET /auth/saya` (`role: owner`, `tenant`, `impersonated_by: <id superadmin>`) dan cookie sesi baru berumur **1 jam**. Sesi superadmin yang dipakai dicabut; kembalikan lewat `berhenti`. Catatan di `impersonate_log` dibuat dalam transaksi yang sama dengan sesinya.
+  - Target superadmin → `403` `DILARANG`; tidak ada, nonaktif, bukan pemilik tenant, atau tenant nonaktif → `404` `PEMILIK_TIDAK_DITEMUKAN`; `user_id` bukan uuid → `400`. Gagal tidak meninggalkan catatan dan tidak mencabut sesi.
+  - Sesi impersonate berperan `owner`: tidak bisa impersonate lagi, tidak bisa memakai `/admin/*`, dan hanya melihat data tenant targetnya (laporan, `/kantor`).
+- `POST /admin/impersonate/berhenti` — hanya sesi impersonate (lainnya `403`). Sesi impersonate dicabut dan superadmin mendapat sesi biasa baru (7 hari); respons seperti `/auth/saya`. Bila superadmin sudah dinonaktifkan → `401` `SESI_TIDAK_VALID` dan tidak ada sesi baru. `POST /auth/logout` saat impersonate juga mengakhirinya.
+- `GET /admin/impersonate-log` → `[{ "id", "aktor": {id, email}, "tenant": {id, nama}, "waktu": "…Z" }]`, terbaru dulu, maks 500 catatan.
+
 ## Aturan
 
 - Server hanya menyimpan **hash** serial dan metadatanya (nama di serial, tanggal berakhir); teks serial tidak disimpan setelah didaftarkan.
