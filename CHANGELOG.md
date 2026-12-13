@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Web (P28):** landing page, dasbor pemilik, filter laporan, dan halaman superadmin memakai layout adaptif. Di bawah 1024 px panel memakai bilah atas dengan menu laci, tabel ringkas berubah menjadi kartu, dan filter serta formulir dibuka di panel bawah. Desktop tetap memakai sidebar dan tabel. Filter dan isian formulir bertahan saat lebar layar berubah, dan halaman tidak dimuat ulang.
+- **Web (P30):** panel menggunakan komponen Daftar/Kartu bersama dengan pilihan tersimpan per daftar. Superadmin bisa membuka Detail Tenant dari Tenant & serial untuk melihat profil, pengguna, kantor, dan pemakaian kuota serial.
 - Kredensial sinkron dipindah ke Superadmin (cetak lembar serah terima, token tampil sekali), satu kantor hanya menerima satu database sampai ikatan dilepas (P31, #45). Desktop wajib mengirim `X-Sumber-Id`; pasangan UsahaKu menyusul.
 - **Superadmin (P29):** menu Monitor sinkron menampilkan status dan versi skema kantor pada tenant aktif, dengan filter tenant, status, dan pencarian. Desktop memakai tabel dan mobile memakai kartu.
 

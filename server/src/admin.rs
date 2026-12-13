@@ -70,6 +70,41 @@ async fn daftar_tenant(State(s): State<AppState>, _: Superadmin) -> Result<Json<
     Ok(ok(data))
 }
 
+async fn tenant_detail(
+    State(state): State<AppState>,
+    _: Superadmin,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(id) = id.map_err(|_| TENANT_TIDAK_DITEMUKAN)?;
+    let detail: Value = sqlx::query_scalar(
+        r#"SELECT json_build_object(
+             'id', t.id, 'nama', t.nama, 'aktif', t.aktif, 'email_kontak', t.email_kontak, 'telepon', t.telepon,
+             'pengguna', COALESCE((
+                SELECT json_agg(json_build_object('id', u.id, 'email', u.email, 'role', u.role, 'aktif', u.aktif) ORDER BY u.email)
+                FROM tenant_anggota a JOIN users u ON u.id = a.user_id
+                WHERE a.tenant_id = t.id AND u.role IN ('owner', 'manajer')
+             ), '[]'::json),
+             'kantor', COALESCE((
+                SELECT json_agg(json_build_object('id', k.id, 'nama', k.nama,
+                  'terakhir_sinkron', to_char(s.terakhir_sinkron AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) ORDER BY k.nama, k.id)
+                FROM kantor k LEFT JOIN status_sinkron s ON s.kantor_id = k.id
+                WHERE k.tenant_id = t.id
+             ), '[]'::json),
+             'serial', COALESCE((
+                SELECT json_agg(json_build_object('id', l.id, 'nama', l.nama_di_serial, 'berakhir', l.berakhir,
+                   'status', l.status, 'maks_perangkat', l.maks_perangkat, 'perangkat_terpakai',
+                   (SELECT count(*) FROM perangkat p WHERE p.serial_id = l.id)) ORDER BY l.nama_di_serial, l.id)
+                FROM serial_terdaftar l WHERE l.tenant_id = t.id
+             ), '[]'::json)
+           ) FROM tenants t WHERE t.id = $1"#,
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(TENANT_TIDAK_DITEMUKAN)?;
+    Ok(ok(detail))
+}
+
 #[derive(Deserialize)]
 struct BuatTenant {
     nama: String,
@@ -278,6 +313,7 @@ async fn monitor_sync(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/tenant", get(daftar_tenant).post(buat_tenant))
+        .route("/admin/tenant/{id}", get(tenant_detail))
         .route("/admin/monitor-sinkron", get(monitor_sync))
         .route("/admin/serial", get(daftar_serial).post(daftarkan_serial))
         .route("/admin/serial/{id}/cabut", post(cabut_serial))
@@ -330,6 +366,7 @@ mod tests {
             ("POST", "/api/v1/admin/tenant".to_string()),
             ("GET", "/api/v1/admin/serial".to_string()),
             ("GET", "/api/v1/admin/monitor-sinkron".to_string()),
+            ("GET", format!("/api/v1/admin/tenant/{id}")),
             ("POST", "/api/v1/admin/serial".to_string()),
             ("POST", format!("/api/v1/admin/serial/{id}/cabut")),
         ];
@@ -361,12 +398,66 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
-        for path in ["/api/v1/admin/tenant", "/api/v1/admin/monitor-sinkron"] {
+        for path in [
+            "/api/v1/admin/tenant",
+            "/api/v1/admin/monitor-sinkron",
+            "/api/v1/admin/tenant/00000000-0000-0000-0000-000000000000",
+        ] {
             assert_eq!(
                 panggil(&db, "GET", path, json!(null), Some("imp")).await.0,
                 StatusCode::FORBIDDEN
             );
         }
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn detail_tenant_hanya_menampilkan_relasi_tenant_terpilih(db: PgPool) {
+        let cookie = admin(&db).await;
+        let owner = buat_user(&db, "pemilik@x.id", "owner").await;
+        let other = buat_user(&db, "lain@x.id", "owner").await;
+        let tenant = crate::tes_util::buat_tenant(&db, "Toko A", owner).await;
+        let other_tenant = crate::tes_util::buat_tenant(&db, "Toko B", other).await;
+        for (id, name) in [(tenant, "Pusat"), (other_tenant, "Cabang B")] {
+            sqlx::query("INSERT INTO kantor (tenant_id, nama) VALUES ($1, $2)")
+                .bind(id)
+                .bind(name)
+                .execute(&db)
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO serial_terdaftar (tenant_id, hash_serial, nama_di_serial) VALUES ($1, $2, $2)")
+                .bind(id)
+                .bind(name)
+                .execute(&db)
+                .await
+                .unwrap();
+        }
+        let (status, body) = panggil(
+            &db,
+            "GET",
+            &format!("/api/v1/admin/tenant/{tenant}"),
+            Value::Null,
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let data = &body["data"];
+        assert_eq!(data["nama"], "Toko A");
+        assert_eq!(data["pengguna"].as_array().unwrap().len(), 1);
+        assert_eq!(data["pengguna"][0]["email"], "pemilik@x.id");
+        assert_eq!(data["kantor"].as_array().unwrap().len(), 1);
+        assert_eq!(data["kantor"][0]["nama"], "Pusat");
+        assert_eq!(data["serial"].as_array().unwrap().len(), 1);
+        assert_eq!(data["serial"][0]["perangkat_terpakai"], 0);
+        assert!(data["serial"][0].get("hash_serial").is_none());
+        let (status, _) = panggil(
+            &db,
+            "GET",
+            &format!("/api/v1/admin/tenant/{}", Uuid::nil()),
+            Value::Null,
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
     }
 
     #[sqlx::test(migrations = "../migrations")]

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DaftarRekaman from './components/DaftarRekaman.vue'
 import { Check, Minus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
@@ -99,7 +100,7 @@ onMounted(muat)
     <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-pengguna">
       <h2 id="h-pengguna" class="text-lg font-semibold">Daftar pengguna</h2>
       <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat pengguna…</p>
-      <ul data-testid="pengguna" class="flex flex-col gap-2">
+      <DaftarRekaman data-testid="pengguna" resource="pengguna-tenant" label="pengguna">
         <li v-for="p in daftar" :key="p.id" class="flex flex-col gap-3 rounded-lg border px-4 py-3" :class="!p.aktif && 'opacity-70'">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="flex flex-col">
@@ -121,7 +122,7 @@ onMounted(muat)
             <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="reset = null">Batal</Button>
           </form>
         </li>
-      </ul>
+      </DaftarRekaman>
 
       <form class="grid gap-3 border-t pt-4 sm:grid-cols-3" @submit.prevent="tambah">
         <h3 class="font-medium sm:col-span-3">Tambah pengguna</h3>

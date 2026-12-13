@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Alert, Badge, Button, TextField } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import TampilanData from './components/TampilanData.vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
 
@@ -29,10 +30,6 @@ const error = ref('')
 const tenant = ref('')
 const status = ref('')
 const search = ref('')
-const desktop = ref(false)
-let breakpoint: MediaQueryList | undefined
-const updateLayout = () => { desktop.value = breakpoint?.matches ?? false }
-
 const tenants = computed(() => new Map(rows.value?.map((row) => [row.tenant_id, row.tenant])))
 const results = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -62,13 +59,7 @@ async function refresh() {
   }
 }
 
-onMounted(() => {
-  breakpoint = window.matchMedia('(min-width: 1024px)')
-  updateLayout()
-  breakpoint.addEventListener('change', updateLayout)
-  void refresh()
-})
-onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
+onMounted(refresh)
 </script>
 
 <template>
@@ -90,6 +81,7 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
     <section v-if="rows" :aria-busy="loading" aria-label="Status kantor" class="flex flex-col gap-4">
       <p v-if="!rows.length" class="kartu p-4 text-sm text-muted-foreground">Belum ada tenant aktif.</p>
       <template v-else>
+        <TampilanData resource="monitor-sinkron" label="monitor sinkron" v-slot="{ mode, desktop }">
         <div class="kartu grid gap-3 p-4" :class="desktop ? 'grid-cols-3' : 'grid-cols-1'">
           <TextField v-model="search" label="Cari usaha atau kantor" input-mode="search" />
           <Bidang label="Tenant">
@@ -107,7 +99,7 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
         </div>
         <p v-if="!results.length" class="kartu p-4 text-sm text-muted-foreground">Tidak ada hasil yang cocok dengan filter.</p>
 
-        <div v-else-if="desktop" class="kartu overflow-x-auto" data-testid="sinkron-desktop">
+        <div v-else-if="mode === 'daftar'" class="kartu overflow-x-auto" data-testid="sinkron-desktop">
           <table class="w-full text-left text-sm [&_td]:py-3 [&_th]:py-3">
             <thead>
               <tr><th scope="col">Tenant</th><th scope="col">Kantor</th><th scope="col">Status</th><th scope="col">Sinkron terakhir</th><th scope="col">Versi skema</th></tr>
@@ -124,7 +116,7 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
           </table>
         </div>
 
-        <ul v-else class="flex flex-col gap-3" data-testid="sinkron-mobile">
+        <ul v-else class="grid gap-3" :class="desktop && 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'" data-testid="sinkron-mobile">
           <li v-for="row in results" :key="row.kantor_id ?? row.tenant_id" class="kartu flex flex-col gap-3 p-4">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0 wrap-anywhere">
@@ -139,6 +131,7 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
             </dl>
           </li>
         </ul>
+        </TampilanData>
       </template>
     </section>
   </main>
