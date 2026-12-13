@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Pengerasan (P11, sebagian):** `scripts/backup.sh` (pg_dump + retensi), `docs/operasi.md` (cadangan, pulihkan, pemantauan), dan draf `docs/kebijakan-privasi.md`. Rate limit (#14) dan audit log menyusul.
+
 - **Dokumen:** README berisi panduan menjalankan, tes, dan deploy untuk pengembangan.
 
 - **Web (P8):** halaman login dan laporan pemilik (ringkasan, barang terlaris, stok menipis; filter tanggal dan kantor atau gabungan; waktu sinkron terakhir). Mengikuti kontrak `docs/api/laporan.md` dari P7; belum dicoba terhadap server sungguhan.
