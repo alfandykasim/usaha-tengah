@@ -3,6 +3,8 @@ import DaftarRekaman from './components/DaftarRekaman.vue'
 import { Check, Minus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
+import Lembar from './Lembar.vue'
+import { useLayout } from '@/lib/layout'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
@@ -10,6 +12,8 @@ interface Pengguna { id: string; email: string; role: 'owner' | 'manajer'; aktif
 
 const props = defineProps<{ saya: string }>() // email sendiri: akun sendiri tidak bisa diubah di sini
 const emit = defineEmits<{ keluar: [] }>()
+const { desktop } = useLayout()
+const formulir = ref(false) // mobile: formulir tambah pengguna dibuka di panel
 const daftar = ref<Pengguna[]>([])
 const galat = ref('')
 const info = ref('')
@@ -66,6 +70,7 @@ const tambah = () =>
   jalankan(async () => {
     await kirim('POST', '/pengguna', baru.value)
     baru.value = { email: '', kata_sandi: '', role: 'manajer' }
+    formulir.value = false
   }, 'Pengguna ditambahkan. Beri tahu email dan kata sandi sementaranya.')
 const ubah = (p: Pengguna, isi: Record<string, unknown>, berhasil: string) => jalankan(() => kirim('PATCH', `/pengguna/${p.id}`, isi), berhasil)
 function gantiPeran(p: Pengguna, event: Event) {
@@ -112,11 +117,11 @@ onMounted(muat)
                 <option value="owner">Pemilik</option>
                 <option value="manajer">Manajer</option>
               </select>
-              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
-              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+              <Button :disabled="menyimpan" class="min-h-11 lg:min-h-0" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
+              <Button :disabled="menyimpan" class="min-h-11 lg:min-h-0" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
             </span>
           </div>
-          <form v-if="reset?.id === p.id" class="flex flex-wrap items-end gap-3" @submit.prevent="simpanSandi(p)">
+          <form v-if="desktop && reset?.id === p.id" class="flex flex-wrap items-end gap-3" @submit.prevent="simpanSandi(p)">
             <Bidang label="Kata sandi sementara baru" hint="Minimal 8 karakter."><input v-model="reset.sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
             <Button :disabled="menyimpan" type="submit">Simpan</Button>
             <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="reset = null">Batal</Button>
@@ -124,7 +129,7 @@ onMounted(muat)
         </li>
       </DaftarRekaman>
 
-      <form class="grid gap-3 border-t pt-4 sm:grid-cols-3" @submit.prevent="tambah">
+      <form v-if="desktop" class="grid gap-3 border-t pt-4 sm:grid-cols-3" @submit.prevent="tambah">
         <h3 class="font-medium sm:col-span-3">Tambah pengguna</h3>
         <Bidang label="Email" hint="Dipakai untuk masuk."><input v-model="baru.email" type="email" required aria-label="Email pengguna" class="isian" /></Bidang>
         <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter."><input v-model="baru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi pengguna" class="isian" /></Bidang>
@@ -136,12 +141,34 @@ onMounted(muat)
         </Bidang>
         <div class="sm:col-span-3"><Button :disabled="menyimpan" type="submit">Tambah pengguna</Button></div>
       </form>
+      <Button v-if="!desktop" data-testid="buka-tambah-pengguna" class="w-full" @click="formulir = true">Tambah pengguna</Button>
     </section>
+
+    <Lembar v-if="!desktop && formulir" judul="Tambah pengguna" cadangan="[data-testid=buka-tambah-pengguna]" @tutup="formulir = false">
+      <form class="flex flex-col gap-4" @submit.prevent="tambah">
+        <Bidang label="Email" hint="Dipakai untuk masuk."><input v-model="baru.email" type="email" required class="isian" /></Bidang>
+        <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter."><input v-model="baru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
+        <Bidang label="Peran">
+          <select v-model="baru.role" class="isian">
+            <option value="manajer">Manajer (hanya lihat laporan)</option>
+            <option value="owner">Pemilik (laporan dan pengguna)</option>
+          </select>
+        </Bidang>
+        <Button :disabled="menyimpan" type="submit" size="lg">Tambah pengguna</Button>
+      </form>
+    </Lembar>
+
+    <Lembar v-if="!desktop && reset" judul="Reset kata sandi" @tutup="reset = null">
+      <form class="flex flex-col gap-4" @submit.prevent="simpanSandi(daftar.find((x) => x.id === reset?.id)!)">
+        <Bidang label="Kata sandi sementara baru" hint="Minimal 8 karakter."><input v-model="reset.sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
+        <Button :disabled="menyimpan" type="submit" size="lg">Simpan</Button>
+      </form>
+    </Lembar>
 
     <section class="kartu overflow-x-auto p-4" aria-labelledby="h-hak" data-testid="matriks">
       <h2 id="h-hak" class="mb-1 text-lg font-semibold">Hak akses per peran</h2>
       <p class="mb-3 text-sm text-muted-foreground">Superadmin melihat laporan melalui menu Lihat sebagai. Akses kasir diatur di aplikasi UsahaKu.</p>
-      <table class="w-full min-w-[32rem] text-sm [&_td]:py-2 [&_th]:py-2">
+      <table v-if="desktop" class="w-full min-w-[32rem] text-sm [&_td]:py-2 [&_th]:py-2">
         <thead>
           <tr class="border-b text-left"><th class="font-medium">Hak</th><th v-for="[k, n] in KOLOM" :key="k" class="text-center font-medium">{{ n }}</th></tr>
         </thead>
@@ -155,6 +182,12 @@ onMounted(muat)
           </tr>
         </tbody>
       </table>
+      <ul v-else class="flex flex-col gap-2">
+        <li v-for="h in HAK" :key="h.nama" class="flex flex-col gap-1 rounded-lg border px-3 py-2 text-sm">
+          <span class="font-medium">{{ h.nama }}</span>
+          <span class="text-muted-foreground">{{ KOLOM.filter(([k]) => h[k]).map(([, n]) => n).join(', ') || 'Tidak ada peran' }}</span>
+        </li>
+      </ul>
     </section>
   </main>
 </template>

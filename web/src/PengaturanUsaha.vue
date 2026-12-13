@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
+import { useLayout } from '@/lib/layout'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
@@ -10,6 +11,7 @@ interface Profil {
   telepon: string | null
 }
 
+const { desktop } = useLayout()
 const emit = defineEmits<{ keluar: []; tersimpan: [nama: string] }>()
 const profil = ref<Profil | null>(null)
 const nama = ref('')
@@ -99,11 +101,15 @@ onMounted(muat)
         <Bidang label="Nomor telepon" hint="Opsional. Contoh: +62 812-3456-7890.">
           <input v-model="telepon" class="isian" type="tel" autocomplete="tel" maxlength="40" />
         </Bidang>
-        <div class="flex items-center gap-2 sm:col-span-2">
+        <div v-if="desktop" class="flex items-center gap-2 sm:col-span-2">
           <Button type="submit" :disabled="menyimpan || !adaPerubahan">{{ menyimpan ? 'Menyimpan…' : 'Simpan perubahan' }}</Button>
           <Button v-if="adaPerubahan" type="button" hierarchy="secondary" @click="isi(profil)">Batalkan</Button>
         </div>
       </fieldset>
+      <div v-if="!desktop" data-testid="bilah-simpan" class="sticky bottom-0 -mx-4 mt-4 flex gap-2 border-t bg-background px-4 py-3">
+        <Button v-if="adaPerubahan" type="button" hierarchy="secondary" size="lg" @click="isi(profil)">Batalkan</Button>
+        <Button type="submit" size="lg" class="flex-1" :disabled="menyimpan || !adaPerubahan">{{ menyimpan ? 'Menyimpan…' : 'Simpan perubahan' }}</Button>
+      </div>
     </form>
   </main>
 </template>

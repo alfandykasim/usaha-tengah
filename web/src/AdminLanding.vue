@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { Button } from '@idds/vue'
+import Lembar from './Lembar.vue'
+import { useLayout } from '@/lib/layout'
 import { api } from '@/lib/api'
 import { kosong, type Konten } from '@/lib/landing'
 
 const emit = defineEmits<{ keluar: [] }>()
+const { desktop } = useLayout()
+const bagian = ref('') // mobile: bagian yang sedang dibuka di panel
+const BAGIAN = [['fitur', 'Fitur'], ['paket', 'Paket harga'], ['faq', 'Pertanyaan umum']] as const
+const panel = (id: string, judul: string) => (desktop.value ? {} : { judul, cadangan: `[data-testid=bagian-${id}]`, onTutup: () => (bagian.value = '') })
 const k = ref<Konten>(kosong())
 const pesan = ref('')
 const galat = ref('')
@@ -51,16 +57,16 @@ async function simpan() {
       <input v-model="k.footer" maxlength="200" placeholder="Teks footer" aria-label="Footer" class="isian" />
       <textarea :value="baris(k.langkah)" rows="3" placeholder="Langkah cara kerja (satu per baris)" aria-label="Langkah" class="isian" @input="k.langkah = keBaris(($event.target as HTMLTextAreaElement).value)"></textarea>
 
-      <fieldset class="flex flex-col gap-2"><legend class="font-medium">Fitur</legend>
+      <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'fitur'" v-bind="panel('fitur', 'Fitur')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Fitur</legend>
         <div v-for="(f, i) in k.fitur" :key="i" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
           <input v-model="f.judul" maxlength="80" placeholder="Judul fitur" aria-label="Judul fitur" class="isian" />
           <input v-model="f.isi" maxlength="300" placeholder="Isi" aria-label="Isi fitur" class="isian" />
           <Button type="button" hierarchy="secondary" @click="k.fitur.splice(i, 1)">Hapus</Button>
         </div>
         <div><Button type="button" hierarchy="secondary" :disabled="k.fitur.length >= 12" @click="k.fitur.push({ judul: '', isi: '' })">Tambah fitur</Button></div>
-      </fieldset>
+      </fieldset></component>
 
-      <fieldset class="flex flex-col gap-2"><legend class="font-medium">Paket harga</legend>
+      <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'paket'" v-bind="panel('paket', 'Paket harga')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Paket harga</legend>
         <div v-for="(p, i) in k.paket" :key="i" class="flex flex-col gap-2 rounded border p-3" data-testid="paket">
           <div class="grid gap-2 sm:grid-cols-3">
             <input v-model="p.nama" required maxlength="40" placeholder="Nama paket" aria-label="Nama paket" class="isian" />
@@ -74,20 +80,24 @@ async function simpan() {
           </div>
         </div>
         <div><Button type="button" hierarchy="secondary" :disabled="k.paket.length >= 6" @click="k.paket.push({ nama: '', harga: '', periode: '', fitur: [], sorot: false })">Tambah paket</Button></div>
-      </fieldset>
+      </fieldset></component>
 
-      <fieldset class="flex flex-col gap-2"><legend class="font-medium">Pertanyaan umum</legend>
+      <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'faq'" v-bind="panel('faq', 'Pertanyaan umum')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Pertanyaan umum</legend>
         <div v-for="(f, i) in k.faq" :key="i" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
           <input v-model="f.tanya" required maxlength="150" placeholder="Pertanyaan" aria-label="Pertanyaan" class="isian" />
           <input v-model="f.jawab" required maxlength="600" placeholder="Jawaban" aria-label="Jawaban" class="isian" />
           <Button type="button" hierarchy="secondary" @click="k.faq.splice(i, 1)">Hapus</Button>
         </div>
         <div><Button type="button" hierarchy="secondary" :disabled="k.faq.length >= 20" @click="k.faq.push({ tanya: '', jawab: '' })">Tambah pertanyaan</Button></div>
-      </fieldset>
+      </fieldset></component>
+
+      <div v-if="!desktop" class="flex flex-col gap-2">
+        <Button v-for="[id, nama] in BAGIAN" :key="id" type="button" hierarchy="secondary" size="lg" :data-testid="`bagian-${id}`" @click="bagian = id">{{ nama }}</Button>
+      </div>
 
       <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
       <p v-if="pesan" role="status" class="text-sm text-green-700">{{ pesan }}</p>
-      <div><Button type="submit">Simpan landing</Button></div>
+      <div><Button type="submit" :size="desktop ? 'md' : 'lg'" :class="!desktop && 'w-full'">Simpan landing</Button></div>
     </form>
   </section>
 </template>

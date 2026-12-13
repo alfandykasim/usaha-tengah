@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import Bidang from './Bidang.vue'
+import { useLayout } from '@/lib/layout'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
+const { desktop } = useLayout()
 const emit = defineEmits<{ tutup: []; keluar: [] }>()
 const lama = ref('')
 const baru = ref('')
@@ -33,16 +35,16 @@ async function kirim() {
 </script>
 
 <template>
-  <form class="kartu mx-auto my-6 flex max-w-sm flex-col gap-3 p-5" @submit.prevent="kirim">
+  <form :class="desktop ? 'kartu mx-auto my-6 max-w-sm p-5' : 'm-4 p-1'" class="flex flex-col gap-3" @submit.prevent="kirim">
     <h2 class="text-lg font-semibold">Ganti kata sandi</h2>
     <Bidang label="Kata sandi lama"><input v-model="lama" type="password" required autocomplete="current-password" aria-label="Kata sandi lama" class="isian" /></Bidang>
     <Bidang label="Kata sandi baru" hint="Minimal 8 karakter dan harus berbeda dari yang lama."><input v-model="baru" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi baru" class="isian" /></Bidang>
     <Bidang label="Ulangi kata sandi baru"><input v-model="ulang" type="password" required autocomplete="new-password" aria-label="Ulangi kata sandi baru" class="isian" /></Bidang>
     <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
     <p v-if="berhasil" role="status" class="text-sm text-green-700">Kata sandi diganti. Sesi di perangkat lain diakhiri.</p>
-    <div class="flex gap-2">
-      <Button type="submit">Simpan</Button>
-      <Button type="button" hierarchy="secondary" @click="emit('tutup')">Tutup</Button>
+    <div :class="desktop ? 'flex gap-2' : 'flex flex-col gap-2'">
+      <Button type="submit" :size="desktop ? 'md' : 'lg'">Simpan</Button>
+      <Button type="button" hierarchy="secondary" :size="desktop ? 'md' : 'lg'" @click="emit('tutup')">Tutup</Button>
     </div>
   </form>
 </template>
