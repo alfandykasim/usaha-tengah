@@ -137,7 +137,7 @@ dokumen/       rencana
 ## 7. Menjaga dua repo tetap sejalan
 
 1. **Sumber kebenaran = crate `usahaku-protocol`** (tipe, daftar tabel sinkron, aturan konflik, pemeriksaan serial). Aplikasi dan server sama-sama memakainya, jadi perbedaan menjadi galat compile.
-2. Mengubah protokol = tag baru crate (`protocol-vX.Y.Z`) di repo UsahaKu; server menaikkan tag-nya di `Cargo.toml`. Keduanya harus compile dan lulus tes sebelum rilis. Karena repo UsahaKu privat, cara CI GitLab mengambilnya (mis. job token GitLab atau deploy token) dipastikan di `P12`.
+2. Mengubah protokol = tag baru crate (`protocol-vX.Y.Z`) di repo UsahaKu; server menaikkan tag-nya di `Cargo.toml`. Keduanya harus compile dan lulus tes sebelum rilis. Karena repo UsahaKu privat, dependensi diambil lewat **SSH** (`ssh://git@gitlab.com/alfandy/usahaku.git`): build lokal memakai ssh-agent, build Docker memakai `docker build --ssh default` (compose sudah mengatur `ssh: [default]`). Saat CI GitLab diaktifkan nanti, tambahkan deploy key atau job token untuk repo UsahaKu.
 3. `openapi.json` dibuat dari kode (utoipa) dan di-commit; CI gagal bila tidak mutakhir. Tipe TypeScript untuk web dibuat darinya.
 4. **Lintas repo hanya endpoint perangkat** (`/aktivasi`, `/lisensi/*`, `/sinkron/*`). Endpoint web (`/auth/*`, `/laporan/*`, `/admin/*`) internal.
 5. Versi API di path; versi skema aplikasi di header `X-Skema-Versi`; server menolak yang di luar rentang dengan `426`.
