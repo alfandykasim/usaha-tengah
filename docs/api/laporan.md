@@ -1,6 +1,6 @@
 # Laporan (P7, P8)
 
-Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan token Supabase Auth.
+Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi Better Auth.
 
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
@@ -20,7 +20,8 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan token Supabase Auth.
 
 ## Aturan
 
-- Tenant ditentukan dari akun (owner) atau header `X-Impersonate-Tenant` (superadmin); **tidak pernah dari parameter**.
+- Tenant ditentukan dari sesi: akun owner, atau sesi impersonate superadmin; **tidak pernah dari parameter**.
+- Berkas ini **internal** (web ↔ server); UsahaKu tidak memakainya.
 - Laporan gabungan menjumlahkan kantor dalam tenant yang sama; tiap baris hasil membawa `kantor_id` bila tidak digabung.
 - Data laporan adalah data **terakhir yang sudah tersinkron**; respons memuat `data_per` (waktu sinkron terakhir tiap kantor) agar pemilik tahu seberapa baru datanya.
 - Bentuk rinci respons ditetapkan saat `P7` dikerjakan dan ditulis di berkas ini sebelum kode digabung.

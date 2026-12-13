@@ -12,11 +12,11 @@ v1.0  Rilis ke pelanggan pertama
 ```
 
 ## Milestone v0.1 — Fondasi (aktif)
-**Tujuan:** proyek bisa dijalankan lokal, terhubung ke Supabase, dan pemilik bisa login.
+**Tujuan:** proyek bisa dijalankan lokal lewat Docker, terhubung ke PostgreSQL, dan pemilik bisa login.
 
-- [ ] **`P1`** — Kerangka monorepo: TypeScript, `server/` (Express), `web/` (Vue 3 + Vite + shadcn-vue), lint, tes — pasangan UsahaKu: -
-- [ ] **`P2`** — Database Supabase: migrasi SQL, RLS, skema tenant/kantor/serial key/perangkat
-- [ ] **`P3`** — Login web dengan Supabase Auth + peran `owner` / `superadmin`
+- [ ] **`P1`** — Kerangka monorepo (pnpm): `server/` Hono + TypeScript, `web/` Vue 3 + Vite + Tailwind v4 + shadcn-vue, Dockerfile + docker-compose, lint, tes — pasangan UsahaKu: -
+- [ ] **`P2`** — Database PostgreSQL: Drizzle + migrasi SQL, skema tenant/kantor/serial key/perangkat/data sinkron
+- [ ] **`P3`** — Login web dengan Better Auth (plugin admin: peran `owner` / `superadmin`)
 
 ## Milestone v0.2 — Lisensi & Sinkron
 **Tujuan:** aplikasi UsahaKu bisa diaktifkan dengan serial key dan mengirim data.
@@ -31,5 +31,5 @@ v1.0  Rilis ke pelanggan pertama
 - [ ] **`P9`** — Superadmin: lihat semua tenant lewat impersonate + log — pasangan `M22`
 
 ## Milestone v1.0 — Rilis
-- [ ] **`P10`** — Deploy Render + CI GitLab + pengingat agar Supabase tidak ter-pause
-- [ ] **`P11`** — Pengerasan: rate limit, audit log, backup database, pemantauan galat
+- [ ] **`P10`** — Deploy gratis pertama dengan domain sendiri + CI GitLab + panduan pindah ke server lokal (`docker compose`)
+- [ ] **`P11`** — Pengerasan: rate limit, audit log, backup database, pemantauan galat, kebijakan privasi

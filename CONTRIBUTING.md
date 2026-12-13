@@ -66,7 +66,7 @@ glab mr create --target-branch main --title "feat(lisensi): ..." --description "
 ## 6. Checklist sebelum minta review
 
 - [ ] Branch dari `main`, MR ke `main`, ada `Closes #<no>`.
-- [ ] Tes lulus (`npm test` setelah `P1`).
+- [ ] Tes lulus (`pnpm test` setelah `P1`).
 - [ ] Kontrak API (`docs/api/`) cocok dengan kode.
 - [ ] Tidak ada rahasia di commit (`.env` tidak ikut).
 - [ ] Dokumen di bagian 5 sudah diperbarui.

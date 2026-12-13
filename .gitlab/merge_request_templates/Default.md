@@ -8,7 +8,7 @@
 
 ## Bukti
 ```bash
-npm test
+pnpm test
 ```
 <!-- hasil tes / contoh permintaan dan respons -->
 
