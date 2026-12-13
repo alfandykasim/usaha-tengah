@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import { KUERI_DESKTOP } from './lib/layout'
+import PengaturanAplikasi from './PengaturanAplikasi.vue'
 import Pengguna from './Pengguna.vue'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -48,4 +49,22 @@ test('Pengguna desktop: formulir sebaris dan matriks berupa tabel', async () => 
   expect(w.find('table').exists()).toBe(true)
   expect(w.find('[data-testid=buka-tambah-pengguna]').exists()).toBe(false)
   w.unmount()
+})
+
+test('Pengaturan aplikasi: akun tampil dan pilihan tampilan bisa diatur ulang', async () => {
+  localStorage.setItem('usahaku.tampilan.kas', 'kartu')
+  const w = mount(PengaturanAplikasi, {
+    props: {
+      email: 'p@x.id',
+      role: 'owner',
+      tenant: 'Warung',
+      impersonasi: false,
+    },
+  })
+  expect(w.text()).toContain('p@x.id')
+  expect(w.text()).toContain('Pemilik')
+  await w.get('[data-testid=atur-ulang-tampilan]').trigger('click')
+  expect(localStorage.getItem('usahaku.tampilan.kas')).toBeNull()
+  await w.get('[data-testid=ganti-sandi]').trigger('click')
+  expect(w.emitted('sandi')).toHaveLength(1)
 })
