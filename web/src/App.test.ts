@@ -126,7 +126,7 @@ test('server mati: login menampilkan pesan yang jelas, bukan "Terjadi kesalahan"
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mati))
   const w = mount(App)
   await flushPromises()
-  await w.get('[data-testid=masuk]').trigger('click')
+  await w.get('[data-testid=masuk]').trigger('click') // landing → form login
   await w.get('input[type=email]').setValue('a@b.id')
   await w.get('input[type=password]').setValue('x')
   await w.get('form').trigger('submit')

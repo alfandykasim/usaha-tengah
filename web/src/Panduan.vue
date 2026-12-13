@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { Button } from '@/components/ui/button'
+
+// role = peran sesi; impersonasi = sedang "Lihat sebagai" (bagian superadmin disembunyikan karena menunya tidak tersedia).
+defineProps<{ role: 'owner' | 'superadmin'; impersonasi: boolean }>()
+defineEmits<{ tutup: [] }>()
+</script>
+
+<template>
+  <main class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6 lg:px-8" data-testid="panduan">
+    <header class="flex items-center justify-between">
+      <h1 class="text-2xl font-semibold">Panduan</h1>
+      <Button variant="outline" @click="$emit('tutup')">Kembali</Button>
+    </header>
+
+    <section class="flex flex-col gap-3" aria-labelledby="p-masuk">
+      <h2 id="p-masuk" class="text-lg font-semibold">1. Masuk</h2>
+      <p>Buka alamat server pusat di peramban, isi <strong>email</strong> dan <strong>kata sandi</strong>, lalu tekan <strong>Masuk</strong>. Akun pemilik dibuatkan oleh penjual aplikasi dengan kata sandi sementara; ganti segera setelah masuk pertama kali.</p>
+      <figure><img src="/panduan/masuk.png" alt="Halaman Masuk dengan isian email dan kata sandi" class="rounded border" /></figure>
+      <p class="text-sm text-gray-600">Bila muncul "Terlalu banyak percobaan", tunggu beberapa menit lalu coba lagi. Lupa kata sandi? Hubungi penjual aplikasi untuk dibuatkan akun baru (belum ada reset lewat email).</p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="p-sandi">
+      <h2 id="p-sandi" class="text-lg font-semibold">2. Ganti kata sandi</h2>
+      <p>Tekan <strong>Ganti kata sandi</strong> di kanan atas, isi kata sandi lama, kata sandi baru (minimal 8 karakter, harus berbeda), dan ulangi kata sandi baru, lalu <strong>Simpan</strong>. Setelah diganti, perangkat lain yang masih masuk dengan akun ini otomatis keluar.</p>
+      <figure><img src="/panduan/ganti-sandi.png" alt="Formulir ganti kata sandi" class="rounded border" /></figure>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="p-laporan">
+      <h2 id="p-laporan" class="text-lg font-semibold">3. Membaca laporan (pemilik)</h2>
+      <p>Setelah masuk, pemilik langsung melihat laporan usahanya. Atur <strong>tanggal</strong> (rentang maksimal setahun) dan pilih <strong>kantor</strong>, atau biarkan "semua kantor" untuk laporan gabungan.</p>
+      <ul class="list-disc pl-6">
+        <li><strong>Kartu di atas</strong>: omzet, jumlah transaksi, kas masuk, dan kas keluar pada rentang tanggal itu.</li>
+        <li><strong>Per hari</strong>: rincian harian dari keempat angka tersebut.</li>
+        <li><strong>Barang terlaris</strong>: jumlah terjual, omzet, dan laba tiap barang. Pada laporan gabungan, barang yang sama dari kantor berbeda muncul satu baris per kantor.</li>
+        <li><strong>Stok</strong>: barang yang menipis (stok sama dengan atau di bawah minimum) berwarna merah.</li>
+        <li><strong>Data terakhir tersinkron</strong>: kapan tiap kantor terakhir mengirim data. Laporan hanya sebaru data yang sudah dikirim aplikasi di kantor.</li>
+      </ul>
+      <figure><img src="/panduan/laporan.png" alt="Halaman laporan pemilik dengan ringkasan, penjualan per barang, dan stok" class="rounded border" /></figure>
+    </section>
+
+    <template v-if="role === 'superadmin' && !impersonasi">
+      <section class="flex flex-col gap-3" aria-labelledby="p-tenant">
+        <h2 id="p-tenant" class="text-lg font-semibold">4. Superadmin: tenant dan serial</h2>
+        <p>Halaman superadmin berisi tiga bagian: <strong>Tenant</strong>, <strong>Serial</strong>, dan <strong>Audit log</strong>.</p>
+        <ol class="list-decimal pl-6">
+          <li><strong>Membuat tenant</strong>: isi nama usaha, email pemilik, dan kata sandi sementara (minimal 8 karakter), lalu <strong>Buat tenant</strong>. Berikan email dan kata sandi itu ke pelanggan.</li>
+          <li><strong>Mendaftarkan serial</strong>: pilih tenant, tempel serial <code>UK1.…</code> yang dibuat dengan alat <code>buat-serial</code>, atur maksimum perangkat, lalu <strong>Daftarkan serial</strong>. Server hanya menyimpan sidik jarinya, bukan teks serial.</li>
+          <li><strong>Mencabut serial</strong>: tekan <strong>Cabut</strong> di daftar serial dan setujui konfirmasinya. Perangkat yang terikat tidak bisa aktivasi atau sinkron lagi; data yang sudah tersinkron tetap ada.</li>
+        </ol>
+        <figure><img src="/panduan/superadmin.png" alt="Halaman superadmin: daftar tenant, form serial, dan audit log" class="rounded border" /></figure>
+      </section>
+
+      <section class="flex flex-col gap-3" aria-labelledby="p-lihat">
+        <h2 id="p-lihat" class="text-lg font-semibold">5. Superadmin: Lihat sebagai pemilik</h2>
+        <p>Tekan <strong>Lihat sebagai</strong> di samping pemilik untuk membuka laporan tenant itu selama 1 jam. Di atas halaman muncul spanduk kuning; tekan <strong>Berhenti</strong> untuk kembali ke akun superadmin. Setiap kali dimulai, kejadiannya tercatat di audit log, dan selama mode ini kata sandi pemilik tidak bisa diubah.</p>
+        <figure><img src="/panduan/lihat-sebagai.png" alt="Spanduk 'Anda melihat sebagai' di atas laporan tenant" class="rounded border" /></figure>
+      </section>
+
+      <section class="flex flex-col gap-3" aria-labelledby="p-audit">
+        <h2 id="p-audit" class="text-lg font-semibold">6. Superadmin: audit log</h2>
+        <p>Bagian <strong>Audit log</strong> di halaman superadmin mencatat siapa melakukan apa dan kapan (login, ganti kata sandi, tenant, serial, impersonate, aktivasi perangkat). Pilih aksi di menu untuk menyaring. Kata sandi dan teks serial tidak pernah dicatat.</p>
+      </section>
+    </template>
+
+    <section class="flex flex-col gap-2" aria-labelledby="p-aplikasi">
+      <h2 id="p-aplikasi" class="text-lg font-semibold">Menghubungkan aplikasi UsahaKu</h2>
+      <p>Aplikasi kasir mengaktifkan serial ke server ini dengan alamat server pusat dan serial pelanggan, lalu mengirim data penjualan di latar belakang bila ada internet. Kasir tetap berjalan penuh tanpa internet. Fitur aktivasi di sisi aplikasi sedang disiapkan.</p>
+    </section>
+  </main>
+</template>

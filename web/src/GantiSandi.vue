@@ -32,11 +32,11 @@ async function kirim() {
 </script>
 
 <template>
-  <form class="mx-auto flex max-w-sm flex-col gap-3 px-4 py-4" @submit.prevent="kirim">
+  <form class="kartu mx-auto my-6 flex max-w-sm flex-col gap-3 p-5" @submit.prevent="kirim">
     <h2 class="text-lg font-semibold">Ganti kata sandi</h2>
-    <input v-model="lama" type="password" required autocomplete="current-password" placeholder="Kata sandi lama" aria-label="Kata sandi lama" class="rounded border px-3 py-2" />
-    <input v-model="baru" type="password" required minlength="8" autocomplete="new-password" placeholder="Kata sandi baru (min. 8 karakter)" aria-label="Kata sandi baru" class="rounded border px-3 py-2" />
-    <input v-model="ulang" type="password" required autocomplete="new-password" placeholder="Ulangi kata sandi baru" aria-label="Ulangi kata sandi baru" class="rounded border px-3 py-2" />
+    <input v-model="lama" type="password" required autocomplete="current-password" placeholder="Kata sandi lama" aria-label="Kata sandi lama" class="isian" />
+    <input v-model="baru" type="password" required minlength="8" autocomplete="new-password" placeholder="Kata sandi baru (min. 8 karakter)" aria-label="Kata sandi baru" class="isian" />
+    <input v-model="ulang" type="password" required autocomplete="new-password" placeholder="Ulangi kata sandi baru" aria-label="Ulangi kata sandi baru" class="isian" />
     <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
     <p v-if="berhasil" role="status" class="text-sm text-green-700">Kata sandi diganti. Sesi di perangkat lain diakhiri.</p>
     <div class="flex gap-2">

@@ -23,11 +23,26 @@ async function masuk() {
 </script>
 
 <template>
-  <form class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 px-4" @submit.prevent="masuk">
-    <h1 class="text-2xl font-semibold">Masuk</h1>
-    <input v-model="email" type="email" required placeholder="Email" class="rounded border px-3 py-2" />
-    <input v-model="kataSandi" type="password" required placeholder="Kata sandi" class="rounded border px-3 py-2" />
-    <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
-    <Button type="submit">Masuk</Button>
-  </form>
+  <div class="grid min-h-screen lg:grid-cols-2">
+    <aside class="hidden flex-col justify-between bg-gradient-to-br from-[#3e135f] via-[#631f99] to-[#8935cb] p-12 text-white lg:flex">
+      <span class="text-xl font-bold">UsahaKu</span>
+      <div>
+        <p class="text-3xl font-bold leading-tight">Pantau usaha Anda dari mana saja.</p>
+        <p class="mt-3 text-white/80">Omzet, kas, dan stok semua kantor dalam satu tempat.</p>
+      </div>
+      <span class="text-sm text-white/60">Kasir offline-first untuk usaha kecil</span>
+    </aside>
+    <main class="flex items-center justify-center bg-muted/40 px-4">
+      <form class="kartu flex w-full max-w-sm flex-col gap-4 p-6" @submit.prevent="masuk">
+        <div>
+          <h1 class="text-2xl font-bold">Masuk</h1>
+          <p class="text-sm text-muted-foreground">Gunakan akun yang diberikan penjual aplikasi.</p>
+        </div>
+        <input v-model="email" type="email" required placeholder="Email" aria-label="Email" autocomplete="username" class="isian" />
+        <input v-model="kataSandi" type="password" required placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password" class="isian" />
+        <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
+        <Button type="submit">Masuk</Button>
+      </form>
+    </main>
+  </div>
 </template>

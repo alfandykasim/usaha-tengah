@@ -6,6 +6,7 @@
 
 - **Dokumen:** butir `P17` (landing page berkonfigurasi: harga, FAQ, kontak) dan kontrak `docs/api/landing.md` ditambahkan.
 
+- **Web (P19):** redesain mengikuti desain Layanan (INA Mohuyula): tema ungu, font Inter, kartu berborder; dasbor memakai layout sidebar (Laporan/Superadmin, Panduan, Ganti kata sandi, Keluar; laci di HP); landing page dan halaman Masuk didesain ulang. Tanpa perubahan API.
 - **Web (P16):** landing page publik untuk pengunjung tanpa sesi (fitur, cara kerja, tombol Masuk); pengguna yang sudah login langsung ke aplikasi.
 
 - **Dokumen:** butir `P16` (landing page publik) ditambahkan ke ROADMAP dan rancangannya ke `dokumen/planning.md` bagian 4.1.
@@ -44,3 +45,4 @@
 - **Server:** `.env` dimuat otomatis saat start (variabel lingkungan yang sudah ada tidak ditimpa); `WEB_DIR` bawaan menjadi `web/dist` dan `.env.example` tidak lagi menimpa `WEB_DIR` image Docker.
 - **Login (P15):** `POST /auth/ganti-kata-sandi` (kata sandi lama diverifikasi dan dibatasi 5 kali salah per 15 menit, sesi lain dicabut, tercatat di audit log, ditolak untuk sesi impersonate) dan form "Ganti kata sandi" di web.
 - **Web:** saat server mati atau proxy membalas 5xx tanpa pesan, login dan halaman lain menampilkan "Server tidak terjangkau…", bukan "Terjadi kesalahan".
+- **Web (P18):** menu **Panduan** dengan tangkapan layar (masuk, ganti kata sandi, laporan, tenant/serial, lihat sebagai); bagian superadmin hanya untuk superadmin. Perbaikan: panel "Ganti kata sandi"/"Panduan" tidak lagi terbawa ke akun berikutnya setelah keluar.
