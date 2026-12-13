@@ -27,7 +27,7 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P6`** — Sinkron masuk (`/api/v1/sinkron/push`), idempoten, per kantor — pasangan `M20`
 
 ## Milestone v0.3 — Laporan & Superadmin
-- [ ] **`P7`** — API laporan: ringkasan, penjualan, kas, stok; per kantor atau gabungan — pasangan `M21`
+- [x] **`P7`** — API laporan: ringkasan, penjualan, kas, stok; per kantor atau gabungan — pasangan `M21`
 - [ ] **`P8`** — Halaman laporan pemilik (Vue) — pasangan `M21`
 - [ ] **`P9`** — Superadmin: lihat semua tenant lewat impersonate + log — pasangan `M22`
 

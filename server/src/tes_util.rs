@@ -26,7 +26,7 @@ pub async fn buat_user(db: &PgPool, email: &str, role: &str) -> Uuid {
     .unwrap()
 }
 
-pub async fn buat_tenant(db: &PgPool, nama: &str, pemilik: Uuid) {
+pub async fn buat_tenant(db: &PgPool, nama: &str, pemilik: Uuid) -> Uuid {
     let id: Uuid = sqlx::query_scalar("INSERT INTO tenants (nama) VALUES ($1) RETURNING id")
         .bind(nama)
         .fetch_one(db)
@@ -38,6 +38,7 @@ pub async fn buat_tenant(db: &PgPool, nama: &str, pemilik: Uuid) {
         .execute(db)
         .await
         .unwrap();
+    id
 }
 
 pub async fn kirim(

@@ -15,18 +15,13 @@ use uuid::Uuid;
 
 use crate::{
     api::{
-        ok, ApiError, DATA_TIDAK_VALID, GALAT_SERVER, PERMINTAAN_SALAH, SERIAL_TIDAK_VALID,
-        TIDAK_DITEMUKAN,
+        ok, ApiError, DATA_TIDAK_VALID, DILARANG, GALAT_SERVER, PERMINTAAN_SALAH,
+        SERIAL_TIDAK_VALID, TIDAK_DITEMUKAN,
     },
     auth::{hash_kata_sandi, sha256_hex, Sesi},
     AppState,
 };
 
-const DILARANG: ApiError = ApiError::new(
-    StatusCode::FORBIDDEN,
-    "DILARANG",
-    "Anda tidak berhak mengakses ini.",
-);
 const EMAIL_SUDAH_ADA: ApiError = ApiError::new(
     StatusCode::CONFLICT,
     "EMAIL_SUDAH_ADA",
