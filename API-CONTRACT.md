@@ -68,3 +68,7 @@ Galat:
 | Landing page | [docs/api/landing.md](docs/api/landing.md) | Publik (baca), superadmin (ubah) | Internal |
 | Pengguna | [docs/api/pengguna.md](docs/api/pengguna.md) | Web (pemilik) | Internal |
 | Profil tenant | [docs/api/pengaturan.md](docs/api/pengaturan.md) | Web (pemilik) | Internal |
+
+## Rancangan API v2 untuk sinkron desktop
+
+Lihat [Kontrak Secret Key dan Personal Token](docs/api/kredensial-sinkron.md) untuk pengganti autentikasi sinkron v1.
