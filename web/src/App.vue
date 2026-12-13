@@ -9,6 +9,7 @@ import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
 import Stok from './Stok.vue'
 import Login from './Login.vue'
+import Pengguna from './Pengguna.vue'
 import Panduan from './Panduan.vue'
 import Panel, { type Halaman } from './Panel.vue'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,7 @@ import { api } from '@/lib/api'
 
 interface Saya {
   email: string
-  role: 'owner' | 'superadmin'
+  role: 'owner' | 'manajer' | 'superadmin'
   tenant: { nama: string } | null
   impersonated_by: string | null
 }
@@ -66,12 +67,13 @@ onMounted(muatSaya)
         <Button size="sm" variant="outline" @click="berhenti">Berhenti</Button>
       </div>
       <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />
-      <Panduan v-else-if="halaman === 'panduan'" :role="saya.role" :impersonasi="!!saya.impersonated_by" @tutup="halaman = 'utama'" />
-      <template v-else-if="saya.role === 'owner'">
+      <Panduan v-else-if="halaman === 'panduan'" :role="saya.role === 'superadmin' ? 'superadmin' : 'owner'" :impersonasi="!!saya.impersonated_by" @tutup="halaman = 'utama'" />
+      <template v-else-if="saya.role !== 'superadmin'">
         <Penjualan v-if="halaman === 'penjualan'" @keluar="saya = false" />
         <Kas v-else-if="halaman === 'kas'" @keluar="saya = false" />
         <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
+        <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" @keluar="saya = false" />
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />

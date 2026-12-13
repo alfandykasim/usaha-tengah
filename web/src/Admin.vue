@@ -37,6 +37,8 @@ const AKSI = [
   'perangkat.aktivasi',
   'perangkat.lepas',
   'landing.ubah',
+  'pengguna.buat',
+  'pengguna.ubah',
   'login.dev',
 ]
 

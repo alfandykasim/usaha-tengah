@@ -233,7 +233,7 @@ async fn login(
         .await
         .unwrap_or(false);
 
-    let Some((user_id, _, role, true)) = user.filter(|_| benar) else {
+    let Some((user_id, verified_hash, _, true)) = user.filter(|_| benar) else {
         state.pembatas.gagal(&email);
         // Email yang diketik dicatat (dipotong); kata sandi tidak pernah.
         let diketik: String = email.chars().take(254).collect();
@@ -248,15 +248,25 @@ async fn login(
         .await?;
         return Err(KREDENSIAL_SALAH);
     };
+    let mut tx = state.db.begin().await?;
+    // Tolak login bila akun berubah saat kata sandi sedang diverifikasi.
+    let role: String = sqlx::query_scalar(
+        "SELECT role FROM users WHERE id = $1 AND aktif AND password_hash = $2 FOR NO KEY UPDATE",
+    )
+    .bind(user_id)
+    .bind(verified_hash)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(KREDENSIAL_SALAH)?;
     state.pembatas.berhasil(&email);
 
     sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND kedaluwarsa < now()")
         .bind(user_id)
-        .execute(&state.db)
+        .execute(&mut *tx)
         .await?;
-    let token = simpan_sesi(&state.db, user_id, None, MASA_SESI_DETIK).await?;
+    let token = simpan_sesi(&mut *tx, user_id, None, MASA_SESI_DETIK).await?;
     catat(
-        &state.db,
+        &mut *tx,
         Some(user_id),
         "login.berhasil",
         None,
@@ -264,6 +274,8 @@ async fn login(
         &ip,
     )
     .await?;
+
+    tx.commit().await?;
 
     let sesi = Sesi {
         id_hash: String::new(),
@@ -337,7 +349,8 @@ async fn ganti_kata_sandi(
         .bind(sesi.user_id)
         .fetch_one(&state.db)
         .await?;
-    let benar = tokio::task::spawn_blocking(move || cocok(&lama, &hash_lama))
+    let checked_hash = hash_lama.clone();
+    let benar = tokio::task::spawn_blocking(move || cocok(&lama, &checked_hash))
         .await
         .unwrap_or(false);
     if !benar {
@@ -351,11 +364,19 @@ async fn ganti_kata_sandi(
 
     // Sesi lain (perangkat lain, atau penyerang yang memegang sesi lama) dicabut; sesi ini tetap.
     let mut tx = state.db.begin().await?;
-    sqlx::query("UPDATE users SET password_hash = $2 WHERE id = $1")
-        .bind(sesi.user_id)
-        .bind(hash_baru)
-        .execute(&mut *tx)
-        .await?;
+    let updated = sqlx::query(
+        "UPDATE users SET password_hash = $2 WHERE id = $1 AND aktif AND password_hash = $3
+         AND EXISTS (SELECT 1 FROM sesi WHERE id_hash = $4 AND kedaluwarsa > now())",
+    )
+    .bind(sesi.user_id)
+    .bind(hash_baru)
+    .bind(hash_lama)
+    .bind(&sesi.id_hash)
+    .execute(&mut *tx)
+    .await?;
+    if updated.rows_affected() == 0 {
+        return Err(SANDI_LAMA_SALAH);
+    }
     let dicabut = sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND id_hash <> $2")
         .bind(sesi.user_id)
         .bind(&sesi.id_hash)

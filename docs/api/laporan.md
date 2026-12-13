@@ -4,11 +4,11 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
-| GET | `/kantor` | owner, superadmin | Daftar kantor milik tenant (superadmin: lewat impersonate). `P7` |
-| GET | `/laporan/ringkasan` | owner, superadmin | Omzet, jumlah transaksi, kas masuk/keluar per periode. `P7` |
-| GET | `/laporan/penjualan` | owner, superadmin | Penjualan per hari / per barang / per kantor. `P7` |
-| GET | `/laporan/kas` | owner, superadmin | Buku kas per periode. `P7` |
-| GET | `/laporan/stok` | owner, superadmin | Stok terakhir dan barang menipis. `P7` |
+| GET | `/kantor` | owner, manajer, superadmin via impersonate | Daftar kantor milik tenant (superadmin: lewat impersonate). `P7` |
+| GET | `/laporan/ringkasan` | owner, manajer, superadmin via impersonate | Omzet, jumlah transaksi, kas masuk/keluar per periode. `P7` |
+| GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
+| GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
+| GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
 
 ## Parameter umum
 
@@ -20,11 +20,11 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 
 ## Aturan
 
-- Tenant ditentukan dari sesi: akun owner, atau sesi impersonate superadmin; **tidak pernah dari parameter**.
+- Tenant ditentukan dari sesi: akun owner atau manajer, atau sesi impersonate superadmin; **tidak pernah dari parameter**.
 - Berkas ini **internal** (web ↔ server); UsahaKu tidak memakainya.
 - Laporan gabungan menjumlahkan kantor dalam tenant yang sama; tiap baris hasil membawa `kantor_id` bila tidak digabung.
 - Data laporan adalah data **terakhir yang sudah tersinkron**; respons memuat `data_per` (waktu sinkron terakhir tiap kantor) agar pemilik tahu seberapa baru datanya.
-- Bukan owner (mis. superadmin tanpa impersonate) → `403` `DILARANG`; tanpa sesi → `401`. `kantor_id` milik tenant lain atau tidak ada → `404` `KANTOR_TIDAK_DITEMUKAN` (sama untuk keduanya).
+- Sesi tanpa akses tenant (mis. superadmin tanpa impersonate) → `403` `DILARANG`; tanpa sesi → `401`. `kantor_id` milik tenant lain atau tidak ada → `404` `KANTOR_TIDAK_DITEMUKAN` (sama untuk keduanya).
 - Semua angka rupiah bulat. Tanggal baris diambil dari tanggal `created_at` di perangkat (waktu lokal perangkat), jadi `dari`/`sampai` dibandingkan langsung dengan tanggal itu.
 - Tanpa `kantor_id` (gabungan) angka kantor dijumlahkan; `kantor_id` di respons bernilai `null`. Barang dan stok tetap per kantor karena id barang lokal tiap database.
 - Transaksi yang dibatalkan (`voided_at` terisi) dan baris yang dihapus tidak dihitung. Baris dengan angka atau tanggal rusak dilewati, bukan menggagalkan laporan.

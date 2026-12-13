@@ -6,7 +6,7 @@ Sumber kebenaran antarmuka antara **server pusat** (repo ini) dan **aplikasi Usa
 
 **Dua jenis endpoint:**
 - **Lintas repo** (kontrak dengan UsahaKu): `/aktivasi`, `/lisensi/*`, `/sinkron/*`. Perubahan di sini wajib Issue pasangan di UsahaKu.
-- **Internal** (web ↔ server, satu repo): `/auth/*`, `/laporan/*`, `/kantor`, `/admin/*`. UsahaKu tidak memakainya; tipe TypeScript untuk web dibuat dari `openapi.json`.
+- **Internal** (web ↔ server, satu repo): `/auth/*`, `/laporan/*`, `/kantor`, `/pengguna/*`, `/admin/*`. UsahaKu tidak memakainya; tipe TypeScript untuk web dibuat dari `openapi.json`.
 
 ## Konvensi
 
@@ -20,10 +20,10 @@ Sumber kebenaran antarmuka antara **server pusat** (repo ini) dan **aplikasi Usa
 | Pemanggil | Cara | Dipakai untuk |
 | :--- | :--- | :--- |
 | Perangkat UsahaKu | `Authorization: Bearer <token_perangkat>` (string buram yang didapat dari aktivasi; klien menyimpannya apa adanya) | `/aktivasi` (tanpa token), `/lisensi/*`, `/sinkron/*` |
-| Pengguna web | **Cookie sesi** (HttpOnly) dari `POST /auth/login`, pada domain yang sama dengan API | `/auth/*`, `/laporan/*`, `/kantor`, `/admin/*` |
+| Pengguna web | **Cookie sesi** (HttpOnly) dari `POST /auth/login`, pada domain yang sama dengan API | `/auth/*`, `/laporan/*`, `/kantor`, `/pengguna/*`, `/admin/*` |
 
-- Peran pengguna web: `owner` (hanya tenantnya) dan `superadmin` (semua tenant).
-- **Impersonate:** superadmin memulai sesi *sebagai pemilik sebuah tenant* lewat `POST /admin/impersonate`. Sesi itu bertanda `impersonated_by`, berlaku 1 jam, dan tercatat di log. Selama sesi itu server memperlakukannya seperti `owner` tenant tersebut. Tidak ada header khusus.
+- Peran pengguna web: `owner` (laporan dan pengelolaan pengguna tenant sendiri), `manajer` (laporan tenant sendiri), dan `superadmin` (pengelolaan pusat).
+- **Impersonate:** superadmin memulai sesi *sebagai pemilik sebuah tenant* lewat `POST /admin/impersonate`. Sesi itu bertanda `impersonated_by`, berlaku 1 jam, dan tercatat di log. Sesi tersebut dapat membaca laporan tenant. Endpoint kelola pengguna dan ganti kata sandi menolaknya. Tidak ada header khusus.
 
 ### Amplop respons
 
@@ -63,6 +63,7 @@ Galat:
 | Lisensi & aktivasi | [docs/api/lisensi.md](docs/api/lisensi.md) | Perangkat | Lintas repo |
 | Sinkron data | [docs/api/sinkron.md](docs/api/sinkron.md) | Perangkat | Lintas repo |
 | Login web | [docs/api/auth.md](docs/api/auth.md) | Web | Internal |
-| Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (owner/superadmin) | Internal |
+| Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (pemilik, manajer, superadmin via impersonate) | Internal |
 | Admin | [docs/api/admin.md](docs/api/admin.md) | Web (superadmin) | Internal |
 | Landing page | [docs/api/landing.md](docs/api/landing.md) | Publik (baca), superadmin (ubah) | Internal |
+| Pengguna | [docs/api/pengguna.md](docs/api/pengguna.md) | Web (pemilik) | Internal |
