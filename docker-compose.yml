@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    env_file: .env
+    depends_on: [db]
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: usaha
+      POSTGRES_PASSWORD: usaha
+      POSTGRES_DB: usaha
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:

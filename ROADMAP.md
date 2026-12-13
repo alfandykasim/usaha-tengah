@@ -14,7 +14,7 @@ v1.0  Rilis ke pelanggan pertama
 ## Milestone v0.1 — Fondasi (aktif)
 **Tujuan:** proyek bisa dijalankan lokal lewat Docker, terhubung ke PostgreSQL, dan pemilik bisa login.
 
-- [ ] **`P1`** — Kerangka monorepo: `server/` Rust (Axum + SQLx), `web/` Vue 3 + Vite + Tailwind v4 + shadcn-vue, Dockerfile + docker-compose, CI GitLab (tes, clippy, build image), `GET /health` — pasangan UsahaKu: -
+- [x] **`P1`** — Kerangka monorepo: `server/` Rust (Axum + SQLx), `web/` Vue 3 + Vite + Tailwind v4 + shadcn-vue, Dockerfile + docker-compose, CI GitLab (tes, clippy, build image), `GET /health` — pasangan UsahaKu: -
 - [ ] **`P2`** — Database PostgreSQL: migrasi SQLx, skema tenant/kantor/serial/perangkat/data sinkron/sesi
 - [ ] **`P3`** — Login web sendiri: argon2, sesi di Postgres, cookie HttpOnly, peran `owner` / `superadmin`, batas percobaan login
 
