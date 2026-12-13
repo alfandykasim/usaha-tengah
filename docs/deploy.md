@@ -1,0 +1,36 @@
+# Panduan Deploy (P10)
+
+Satu image Docker, konfigurasi lewat variabel lingkungan ([.env.example](../.env.example)). Pilihan tempat dan syaratnya: [dokumen/planning.md](../dokumen/planning.md) bagian 3.2 (cek ulang syarat layanan sebelum dipakai).
+
+## 0. Syarat umum
+1. **Domain sendiri** (mis. `pusat.domainanda.com`) diarahkan ke hosting. Aplikasi UsahaKu menyimpan URL ini; selama domain tetap, pindah hosting tidak mengubah apa pun di komputer pelanggan.
+2. **Image dibangun di CI**, bukan di hosting. Aktifkan CI dulu: ganti nama `.gitlab-ci.yml.nonaktif` menjadi `.gitlab-ci.yml`, dan beri CI akses SSH ke repo UsahaKu (deploy key) karena `usahaku-protocol` ada di repo privat. Image masuk ke GitLab Container Registry: `registry.gitlab.com/alfandy/usaha-tengah:<sha>`.
+3. Buat akun superadmin pertama: `usaha-pusat buat-superadmin` (jalankan di dalam container).
+
+## 1. Hosting gratis (database Neon + app di Cloud Run/Render)
+1. **Neon:** buat proyek, salin connection string → `DATABASE_URL` (tambah `?sslmode=require`).
+2. **Cloud Run / Render:** buat layanan dari image di Registry (Registry privat: pakai deploy token GitLab dengan izin `read_registry`).
+3. Isi variabel lingkungan: `DATABASE_URL`, `PUBLIC_URL` (domain Anda, `https://`), `PORT` (sesuai hosting), `SKEMA_VERSI_MIN/MAKS`. `WEB_DIR` sudah `/app/web` di image.
+4. Arahkan domain ke layanan; HTTPS disediakan hosting.
+5. Cek: `GET <PUBLIC_URL>/health` → 200 `{"data":{"status":"ok","db":"ok"}}` (503 bila database mati).
+6. Migrasi dijalankan server saat start; tidak ada langkah manual.
+
+Batas: hosting yang tidur saat sepi membuat permintaan pertama lambat; aplikasi UsahaKu offline-first jadi tetap aman, sinkron hanya tertunda.
+
+## 2. Server sendiri (mini PC, VPS, Raspberry Pi)
+```bash
+cp .env.example .env     # isi PUBLIC_URL, IMAGE, POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml up -d
+curl localhost:3000/health
+```
+Domain: arahkan DNS ke IP server (atau pakai tunnel seperti Cloudflare Tunnel bila tanpa IP publik) dan pasang reverse proxy HTTPS (Caddy/nginx) ke port 3000.
+
+## 3. Pindah dari hosting gratis ke server sendiri
+1. Cadangkan data dari Neon: `pg_dump "$DATABASE_URL" -Fc -f usaha.dump`.
+2. Jalankan compose produksi di server baru (bagian 2), tunggu `db` sehat, lalu pulihkan: `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U usaha -d usaha --clean --if-exists < usaha.dump`.
+3. Cek `GET /health` di alamat server baru.
+4. Pindahkan DNS domain ke server baru. Perangkat UsahaKu tidak perlu diubah; sinkron yang tertunda terkirim otomatis (idempoten).
+5. Matikan layanan lama setelah beberapa hari tanpa lalu lintas.
+
+## 4. Pembaruan
+Ganti `IMAGE` ke tag baru, lalu `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`. Cadangkan database sebelum rilis yang membawa migrasi baru.

@@ -32,5 +32,5 @@ v1.0  Rilis ke pelanggan pertama
 - [ ] **`P9`** — Superadmin: lihat semua tenant lewat impersonate + log — pasangan `M22`
 
 ## Milestone v1.0 — Rilis
-- [ ] **`P10`** — Deploy gratis pertama dengan domain sendiri (image dari CI) + panduan pindah ke server lokal (`docker compose`)
+- [ ] **`P10`** — Deploy gratis pertama dengan domain sendiri (image dari CI) + panduan pindah ke server lokal (`docker compose`) — **panduan dan compose produksi selesai (`docs/deploy.md`); tersisa: aktifkan CI dan deploy sungguhan (butuh akun + domain pemilik)**
 - [ ] **`P11`** — Pengerasan: rate limit, audit log, backup database, pemantauan galat, kebijakan privasi
