@@ -6,6 +6,7 @@ mod auth;
 mod batas;
 mod devlogin;
 mod impersonate;
+mod kredensial;
 mod landing;
 mod laporan;
 mod lisensi;
@@ -42,6 +43,7 @@ pub struct AppState {
     /// Login dev tanpa kata sandi (P20); hanya bisa menyala lewat `devlogin::aktif`.
     pub dev_login: bool,
     hash_palsu: Arc<String>,
+    sinkron_key: Option<Arc<kredensial::SinkronKey>>,
 }
 
 impl AppState {
@@ -55,6 +57,7 @@ impl AppState {
             laju: Arc::default(),
             proxy_terpercaya: false,
             dev_login: false,
+            sinkron_key: None,
             hash_palsu: Arc::new(auth::hash_kata_sandi("hash-palsu")),
         }
     }
@@ -87,11 +90,16 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(laporan::routes())
         .merge(pengguna::routes())
         .merge(pengaturan::routes())
+        .merge(kredensial::routes())
         .merge(landing::routes())
         .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
         .nest(usahaku_protocol::api::API_PREFIX, api)
+        .nest(
+            "/api/v2",
+            sinkron::routes_v2().fallback(|| async { TIDAK_DITEMUKAN }),
+        )
         .fallback_service(spa)
         .with_state(state)
 }
@@ -166,6 +174,17 @@ async fn main() {
     let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "web/dist".into());
     let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
     let mut state = AppState::baru(pool, secure);
+    if let Ok(value) = std::env::var("KUNCI_ENKRIPSI_SINKRON") {
+        if !value.is_empty() {
+            let key =
+                kredensial::SinkronKey::parse(&value).unwrap_or_else(|message| panic!("{message}"));
+            assert!(
+                kredensial::backfill(&state.db, &key).await.is_ok(),
+                "gagal mengisi Secret Key usaha"
+            );
+            state.sinkron_key = Some(Arc::new(key));
+        }
+    }
     let dev = std::env::var("DEV_LOGIN").ok();
     state.dev_login = devlogin::aktif(dev.as_deref(), secure);
     if dev.as_deref() == Some("1") && !state.dev_login {

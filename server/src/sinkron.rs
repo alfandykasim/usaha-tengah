@@ -17,6 +17,7 @@ use usahaku_protocol::{
 
 use crate::{
     api::{ok, ApiError, DATA_TIDAK_VALID, PERMINTAAN_SALAH},
+    kredensial::{self, OfficeAccess},
     lisensi::Perangkat,
     AppState,
 };
@@ -69,11 +70,40 @@ async fn push(
     body: Result<Json<PushRequest>, JsonRejection>,
 ) -> Result<Json<Value>, ApiError> {
     perangkat.pastikan_aktif()?;
+    push_for_office(s, perangkat.kantor_id, headers, body, false).await
+}
+
+async fn push_v2(
+    State(s): State<AppState>,
+    access: OfficeAccess,
+    headers: HeaderMap,
+    body: Result<Json<PushRequest>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    push_for_office(s, access.kantor_id, headers, body, true).await
+}
+
+async fn push_for_office(
+    s: AppState,
+    office: uuid::Uuid,
+    headers: HeaderMap,
+    body: Result<Json<PushRequest>, JsonRejection>,
+    exclude_serial: bool,
+) -> Result<Json<Value>, ApiError> {
     let skema = versi_skema(&headers, s.rentang_skema)?;
     let Json(r) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let id_batch = r.batch_id.trim();
     if r.baris.len() > MAX_BARIS_PER_PUSH || id_batch.is_empty() || id_batch.len() > 100 {
         return Err(DATA_TIDAK_VALID);
+    }
+    if exclude_serial
+        && r.tabel == "shared_settings"
+        && r.baris.iter().any(|row| row.id == "license_serial")
+    {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "SERIAL_DILARANG_DIKIRIM",
+            "Serial lisensi tidak boleh dikirim untuk laporan.",
+        ));
     }
     let jumlah = r.baris.len();
     let mut tolak = Vec::new();
@@ -142,7 +172,7 @@ async fn push(
            SET updated_at = EXCLUDED.updated_at, dihapus = EXCLUDED.dihapus, data = EXCLUDED.data, diterima_pada = now()
            WHERE data_sinkron.updated_at < EXCLUDED.updated_at",
     )
-    .bind(perangkat.kantor_id)
+    .bind(office)
     .bind(&r.tabel)
     .bind(&ids)
     .bind(&waktu)
@@ -155,7 +185,7 @@ async fn push(
         "INSERT INTO status_sinkron (kantor_id, terakhir_sinkron, skema_versi) VALUES ($1, now(), $2)
          ON CONFLICT (kantor_id) DO UPDATE SET terakhir_sinkron = now(), skema_versi = EXCLUDED.skema_versi",
     )
-    .bind(perangkat.kantor_id)
+    .bind(office)
     .bind(i32::try_from(skema).unwrap_or(i32::MAX))
     .execute(&mut *tx)
     .await?;
@@ -173,6 +203,17 @@ async fn push(
 }
 
 async fn status(State(s): State<AppState>, perangkat: Perangkat) -> Result<Json<Value>, ApiError> {
+    status_for_office(s, perangkat.kantor_id).await
+}
+
+async fn status_v2(
+    State(s): State<AppState>,
+    access: OfficeAccess,
+) -> Result<Json<Value>, ApiError> {
+    status_for_office(s, access.kantor_id).await
+}
+
+async fn status_for_office(s: AppState, office: uuid::Uuid) -> Result<Json<Value>, ApiError> {
     let data = sqlx::query_scalar::<_, Value>(
         r#"SELECT json_build_object(
              'terakhir_sinkron', (SELECT to_char(terakhir_sinkron AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
@@ -182,10 +223,19 @@ async fn status(State(s): State<AppState>, perangkat: Perangkat) -> Result<Json<
                                 (SELECT tabel, count(*) AS n FROM data_sinkron
                                  WHERE kantor_id = $1 AND NOT dihapus GROUP BY tabel) x), '{}'::json))"#,
     )
-    .bind(perangkat.kantor_id)
+    .bind(office)
     .fetch_one(&s.db)
     .await?;
     Ok(ok(data))
+}
+
+pub fn routes_v2() -> Router<AppState> {
+    Router::new()
+        .route("/sinkron/hubungkan", post(kredensial::connect))
+        .route("/sinkron/push", post(push_v2))
+        .route("/sinkron/status", get(status_v2))
+        .layer(RequestDecompressionLayer::new().gzip(true))
+        .layer(DefaultBodyLimit::max(MAKS_BADAN))
 }
 
 pub fn routes() -> Router<AppState> {
