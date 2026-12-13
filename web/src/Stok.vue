@@ -3,7 +3,7 @@ import { Alert, Badge } from '@idds/vue'
 import { computed, ref } from 'vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
-import { filterAwal, useMuat } from '@/lib/muat'
+import { filterAwal, kueriKantor, useMuat } from '@/lib/muat'
 
 interface Produk { kantor_id: string; produk_id: number; nama: string; kategori: string; stok: number; min_stok: number; menipis: boolean }
 interface Stok { produk: Produk[] }
@@ -12,7 +12,7 @@ const f = ref(filterAwal())
 const kantor = ref(new Map<string, string>())
 const cari = ref('')
 const hanyaMenipis = ref(false)
-const { data, galat } = useMuat<Stok>(() => `/laporan/stok${f.value.kantorId ? `?kantor_id=${f.value.kantorId}` : ''}`, [() => f.value.kantorId], () => emit('keluar'))
+const { data, galat } = useMuat<Stok>(() => `/laporan/stok${kueriKantor(f.value)}`, [() => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tampil = computed(() => (data.value?.produk ?? []).filter((p) => (!hanyaMenipis.value || p.menipis) && p.nama.toLowerCase().includes(cari.value.trim().toLowerCase())))
 const columns = [
   { label: 'Barang', value: (row: Produk) => row.nama },

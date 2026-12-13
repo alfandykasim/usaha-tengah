@@ -5,7 +5,7 @@ import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import TombolEkspor from './TombolEkspor.vue'
 import { rupiah } from '@/lib/api'
-import { filterAwal, kueri, useMuat } from '@/lib/muat'
+import { filterAwal, kueri, kueriKantor, useMuat } from '@/lib/muat'
 
 interface LabaRugi {
   penjualan: number; retur: number; penjualan_bersih: number; hpp: number; laba_kotor: number
@@ -48,9 +48,9 @@ const tab = ref<(typeof TAB)[number]['id']>('laba-rugi')
 const f = ref(filterAwal())
 const tanpaTanggal = computed(() => tab.value === 'piutang' || tab.value === 'utang-supplier')
 const path = () => tanpaTanggal.value
-  ? `/laporan/${tab.value}${f.value.kantorId ? `?kantor_id=${f.value.kantorId}` : ''}`
+  ? `/laporan/${tab.value}${kueriKantor(f.value)}`
   : `/laporan/${tab.value}?${kueri(f.value)}`
-const { data, galat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId], () => emit('keluar'))
+const { data, galat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tanggal = (iso: string) => (iso ? new Date(iso.replace(' ', 'T')).toLocaleString('id-ID') : '—')
 const kolomAktif = computed(() => (tab.value === 'transaksi' ? kolomTransaksi : tab.value === 'pembelian' ? kolomPembelian : kolomTagihan) as { label: string; value: (r: unknown) => string | number }[])
 const baris = <T,>() => (data.value?.baris ?? []) as T[]

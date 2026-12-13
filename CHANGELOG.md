@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Akun banyak usaha (P47, #62):** satu akun pemilik bisa memegang beberapa usaha. Laporan menggabungkan semua usaha atau memilih satu lewat filter **Usaha** (`tenant_id`). Serial, sambungan sinkron, dan konfigurasi tetap per usaha. Superadmin menghubungkan akun yang sudah ada saat membuat tenant atau lewat Detail Tenant → Pengguna. `/auth/saya` menambah `usaha`. Menu Pengguna dan Pengaturan usaha masih memakai usaha pertama akun.
 - **Superadmin (P46, #61):** tab Ringkasan Detail Tenant menampilkan **Laporan bulan ini** (omzet, transaksi, kas masuk dan keluar) tanpa impersonate.
 - **Superadmin (P45, #58):** kartu **Perlu perhatian** di Dasbor: serial kedaluwarsa atau berakhir ≤30 hari, kantor tidak sinkron >24 jam, dan token berakhir ≤14 hari.
 - **Laporan (P44, #59):** enam laporan setara desktop di menu Laporan keuangan: arus kas, jam ramai, penjualan per kategori, kasir dan shift, pajak (PPN, pembulatan, DPP), serta kerugian barang dan riwayat opname. Endpoint baru `/laporan/arus-kas|jam-ramai|kategori|kasir|pajak|kerugian`.

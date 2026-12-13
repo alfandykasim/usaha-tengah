@@ -9,7 +9,7 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 | POST | `/auth/ganti-kata-sandi` | Sesi (bukan impersonate) | Body `kata_sandi_lama` + `kata_sandi_baru`. `P15` |
 | GET | `/auth/dev/akun` | **Hanya dev** (`DEV_LOGIN=1`) | Daftar akun seed (`*@contoh.id`): `email`, `role`. `P20` |
 | POST | `/auth/dev/masuk` | **Hanya dev** (`DEV_LOGIN=1`) | Body `email` akun seed → cookie sesi + isi seperti `/auth/saya`, tanpa kata sandi. `P20` |
-| GET | `/auth/saya` | Sesi | Pengguna aktif: `id`, `email`, `role`, `tenant`, `impersonated_by`. `P3` |
+| GET | `/auth/saya` | Sesi | Pengguna aktif: `id`, `email`, `role`, `tenant` (usaha pertama), `usaha` (daftar `{id,nama}` semua usaha aktif akun, `P47`), `impersonated_by`. `P3` |
 
 ## Aturan
 
