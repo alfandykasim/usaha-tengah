@@ -1,5 +1,7 @@
 # Lisensi & aktivasi (P5, P12)
 
+Dokumen ini menjelaskan API v1. Alur desktop yang direncanakan memakai [Secret Key dan Personal Token](kredensial-sinkron.md).
+
 Pasangan di UsahaKu: `M19`, `M23`. Aplikasi **sudah** punya lisensi serial offline (`UK1.`, ditandatangani Ed25519, diperiksa tanpa internet; lihat `crates/core/src/license.rs` di UsahaKu). Modul ini **menambah** aktivasi online untuk sinkron; tidak menggantikan pemeriksaan offline.
 
 | Metode | Path | Izin | Keterangan |
