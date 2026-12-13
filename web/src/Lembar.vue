@@ -53,14 +53,14 @@ function tanganiTombol(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex flex-col justify-end bg-black/40" data-testid="lembar" @click.self="emit('tutup')">
+  <div class="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 lg:items-center lg:justify-center lg:p-6" data-testid="lembar" @click.self="emit('tutup')">
     <div
       ref="panel"
       role="dialog"
       aria-modal="true"
       :aria-labelledby="idJudul"
       tabindex="-1"
-      class="flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-background text-foreground shadow-xl outline-none"
+      class="flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-background text-foreground shadow-xl outline-none lg:max-w-xl lg:rounded-2xl"
       @keydown="tanganiTombol"
     >
       <header class="flex shrink-0 items-center justify-between gap-2 border-b py-1 pr-1 pl-4">

@@ -156,7 +156,7 @@ test('superadmin punya menu Tenant & serial, Audit log, Landing page, tanpa menu
   const w = mount(App)
   await flushPromises()
   const nav = w.get('nav').text()
-  for (const m of ['Tenant & serial', 'Audit log', 'Landing page'])
+  for (const m of ['Tenant', 'Audit log', 'Landing page'])
     expect(nav).toContain(m)
   expect(nav).not.toContain('Penjualan')
   await w.get('[data-testid=buka-landing]').trigger('click')

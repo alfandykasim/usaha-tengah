@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Alert, Button, TextField } from '@idds/vue'
+import { Alert, Button } from '@idds/vue'
+import Bidang from './Bidang.vue'
 import { ArrowLeft, Store } from '@lucide/vue'
 import { api } from '@/lib/api'
 
@@ -61,8 +62,8 @@ async function masuk() {
           <h1 class="text-3xl font-bold tracking-tight">Masuk</h1>
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Masuk dengan akun usaha Anda untuk membuka dasbor.</p>
         </div>
-        <TextField v-model="email" label="Email" type="email" autocomplete="username" required />
-        <TextField v-model="kataSandi" label="Kata sandi" type="password" autocomplete="current-password" required />
+        <Bidang label="Email"><input v-model="email" type="email" autocomplete="username" required class="isian min-h-11" /></Bidang>
+        <Bidang label="Kata sandi"><input v-model="kataSandi" type="password" autocomplete="current-password" required class="isian min-h-11" /></Bidang>
         <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
         <Button :disabled="mengirim" size="lg" type="submit">{{ mengirim ? 'Memproses…' : 'Masuk' }}</Button>
         <p class="text-sm leading-relaxed text-muted-foreground">Lupa kata sandi? Hubungi pemilik usaha atau pengelola UsahaKu.</p>
