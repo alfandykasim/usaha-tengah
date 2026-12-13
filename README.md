@@ -33,11 +33,21 @@ cargo run --locked
 cd web && pnpm install && pnpm dev
 ```
 
-**4. Akun pertama:**
+**4. Akun dan login.** Belum ada seeder; akun dibuat dengan perintah dan API di bawah.
+
 ```bash
+# a. Superadmin (kata sandi minimal 8 karakter, dibaca dari stdin)
 printf '%s\n' 'katasandi123' | cargo run --locked -- buat-superadmin admin@contoh.id
+
+# b. Login superadmin; cookie sesi disimpan di berkas cj.txt
+curl -s -c cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/auth/login \
+  -d '{"email":"admin@contoh.id","kata_sandi":"katasandi123"}'
+
+# c. Buat tenant + akun pemilik (kata sandi sementara)
+curl -s -b cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/admin/tenant \
+  -d '{"nama":"Warung Contoh","email":"pemilik@contoh.id","kata_sandi":"sementara-1"}'
 ```
-Login sebagai superadmin (`POST /api/v1/auth/login`), buat tenant dan pemilik lewat `POST /api/v1/admin/tenant`, lalu masuk di web dengan akun pemilik itu. Detail endpoint: [docs/api/](docs/api/).
+Lalu buka web dan masuk dengan `pemilik@contoh.id` / `sementara-1`. Superadmin yang login di web hanya melihat halaman info; laporan tenant dibuka lewat `POST /api/v1/admin/impersonate` (butuh `user_id` pemilik dari respons langkah c). Detail endpoint: [docs/api/](docs/api/).
 
 Laporan butuh data sinkron. Kirim lewat `POST /api/v1/sinkron/push` dengan token perangkat (hasil `POST /api/v1/aktivasi`), atau isi tabel `data_sinkron` langsung dengan SQL.
 
