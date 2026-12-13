@@ -137,12 +137,13 @@ dokumen/       rencana
 ## 7. Menjaga dua repo tetap sejalan
 
 1. **Sumber kebenaran = crate `usahaku-protocol`** (tipe, daftar tabel sinkron, aturan konflik, pemeriksaan serial). Aplikasi dan server sama-sama memakainya, jadi perbedaan menjadi galat compile.
-2. Mengubah protokol = tag baru crate (`protocol-vX.Y.Z`) di repo UsahaKu; server menaikkan tag-nya di `Cargo.toml`. Keduanya harus compile dan lulus tes sebelum rilis.
+2. Mengubah protokol = tag baru crate (`protocol-vX.Y.Z`) di repo UsahaKu; server menaikkan tag-nya di `Cargo.toml`. Keduanya harus compile dan lulus tes sebelum rilis. Karena repo UsahaKu privat, cara CI GitLab mengambilnya (mis. job token GitLab atau deploy token) dipastikan di `P12`.
 3. `openapi.json` dibuat dari kode (utoipa) dan di-commit; CI gagal bila tidak mutakhir. Tipe TypeScript untuk web dibuat darinya.
 4. **Lintas repo hanya endpoint perangkat** (`/aktivasi`, `/lisensi/*`, `/sinkron/*`). Endpoint web (`/auth/*`, `/laporan/*`, `/admin/*`) internal.
 5. Versi API di path; versi skema aplikasi di header `X-Skema-Versi`; server menolak yang di luar rentang dengan `426`.
-6. Perubahan kontrak = Issue di kedua repo, saling tertaut (pasangan ID: `P12` ↔ `M23`, `P4`/`P5` ↔ `M19`, `P6` ↔ `M20`, `P7`/`P8` ↔ `M21`, `P9` ↔ `M22`).
+6. Perubahan kontrak = Issue di kedua repo, saling tertaut lewat referensi lintas proyek GitLab (`alfandy/usahaku#<no>` ↔ `alfandy/usaha-tengah#<no>`); pasangan ID: `P12` ↔ `M23`, `P4`/`P5` ↔ `M19`, `P6` ↔ `M20`, `P7`/`P8` ↔ `M21`, `P9` ↔ `M22`.
 7. Tes kontrak: contoh permintaan/respons di `docs/api/` dijadikan fixture tes.
+8. **Keterkaitan nyata, bukan hafalan:** tiap repo memuat tabel *Repo terkait* di `AGENTS.md` (tautan GitLab + apa yang dibaca di sana); kode dibagi lewat git dependency GitLab; pekerjaan diikat lewat Issue/MR pasangan. Repo baru yang terhubung (aplikasi lain di ekosistem ini) wajib ditambahkan ke tabel di semua repo terkait.
 
 ## 8. Keputusan terbuka
 

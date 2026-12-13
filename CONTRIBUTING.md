@@ -29,7 +29,7 @@ flowchart LR
 
 Template: `.gitlab/issue_templates/Fitur.md`, `Bug.md`. Issue dibuat **sebelum** file diubah. 1 Issue = 1 butir ROADMAP. Judul: `<ID> — <nama>`. Kriteria selesai berupa daftar cek yang bisa dibuktikan.
 
-**Perubahan lintas repo:** bila menyentuh kontrak, buat Issue pasangan di UsahaKu dan saling tautkan di deskripsi. Kontrak disetujui di repo ini dulu, baru UsahaKu mengikuti.
+**Perubahan lintas repo:** bila menyentuh kontrak, buat Issue pasangan di [UsahaKu](https://gitlab.com/alfandy/usahaku) dan saling sebut dengan referensi lintas proyek GitLab (`alfandy/usahaku#<no>` di sini, `alfandy/usaha-tengah#<no>` di sana) di deskripsi Issue dan MR. Kontrak disetujui di repo ini dulu, baru UsahaKu mengikuti.
 
 ## 3. Commit (Conventional Commits, bahasa Indonesia)
 

@@ -2,7 +2,14 @@
 
 UsahaCentrall: server pusat untuk aplikasi **UsahaKu** (kasir & usaha kecil, offline-first). Mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap database kantor, dan menampilkan laporan online per tenant. **Rust (Axum, SQLx) + PostgreSQL**, web Vue 3 + shadcn-vue, dikemas **Docker** supaya bisa jalan di hosting gratis maupun server sendiri.
 
-Repo pasangan: **UsahaKu** (`gitlab.com/alfandy/usahaku`, juga Rust). Aplikasi dan server memakai crate bersama **`usahaku-protocol`**; jangan menulis ulang tipe protokol di sini.
+Aplikasi dan server memakai crate bersama **`usahaku-protocol`**; jangan menulis ulang tipe protokol di sini.
+
+## Repo terkait
+| Repo | Peran | Baca di sana bila pekerjaan menyentuh |
+| :--- | :--- | :--- |
+| [UsahaKu](https://gitlab.com/alfandy/usahaku) (Rust/Tauri) | Aplikasi kasir; klien yang mengaktifkan serial dan mengirim sinkron | lisensi → `crates/core/src/license.rs`; sinkron → `crates/core/src/sync.rs` dan daftar `SYNC_TABLES` di `crates/core/src/schema.rs`; rencana sisi aplikasi → `dokumen/planning.md` bagian 5.1 (butir `M18`–`M23`) |
+
+Bila dokumen UsahaKu berbeda soal protokol, **kontrak di repo ini yang benar**. Pekerjaan yang menyentuh protokol → Issue pasangan di UsahaKu, saling sebut dengan `alfandy/usahaku#<no>`. Repo baru yang terhubung ditambahkan ke tabel ini di semua repo terkait.
 
 ## Aturan kerja
 1. **Ikuti alur [CONTRIBUTING.md](CONTRIBUTING.md): Issue dulu.** Setiap pekerjaan → buat Issue GitLab, lalu branch `<jenis>/<no-issue>-<slug>` dari `main` terbaru. Jangan commit langsung ke `main`.
