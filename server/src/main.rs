@@ -3,6 +3,7 @@ mod api;
 mod audit;
 mod auth;
 mod batas;
+mod devlogin;
 mod impersonate;
 mod landing;
 mod laporan;
@@ -35,6 +36,8 @@ pub struct AppState {
     laju: Arc<batas::PembatasLaju>,
     /// Percayai `X-Forwarded-For` (entri paling kanan) untuk alamat klien; hanya bila ada reverse proxy.
     pub proxy_terpercaya: bool,
+    /// Login dev tanpa kata sandi (P20); hanya bisa menyala lewat `devlogin::aktif`.
+    pub dev_login: bool,
     hash_palsu: Arc<String>,
 }
 
@@ -48,6 +51,7 @@ impl AppState {
             pembatas: Arc::default(),
             laju: Arc::default(),
             proxy_terpercaya: false,
+            dev_login: false,
             hash_palsu: Arc::new(auth::hash_kata_sandi("hash-palsu")),
         }
     }
@@ -70,6 +74,7 @@ async fn health(State(state): State<AppState>) -> (StatusCode, Json<serde_json::
 fn app(state: AppState, web_dir: &str) -> Router {
     let spa = ServeDir::new(web_dir).fallback(ServeFile::new(format!("{web_dir}/index.html")));
     let api = auth::routes()
+        .merge(devlogin::routes())
         .merge(admin::routes())
         .merge(audit::routes())
         .merge(impersonate::routes())
@@ -155,6 +160,11 @@ async fn main() {
     let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "web/dist".into());
     let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
     let mut state = AppState::baru(pool, secure);
+    let dev = std::env::var("DEV_LOGIN").ok();
+    state.dev_login = devlogin::aktif(dev.as_deref(), secure);
+    if dev.as_deref() == Some("1") && !state.dev_login {
+        tracing::warn!("DEV_LOGIN=1 diabaikan karena PUBLIC_URL memakai https");
+    }
     state.proxy_terpercaya = std::env::var("PROXY_TERPERCAYA").is_ok_and(|v| v == "true");
     let dari_env = |nama: &str, bawaan: i64| {
         std::env::var(nama)

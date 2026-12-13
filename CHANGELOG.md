@@ -2,6 +2,10 @@
 
 ## Belum dirilis
 
+- **Auth (P20):** login dev tanpa kata sandi seperti aplikasi Layanan: `DEV_LOGIN=1` mengaktifkan `GET /auth/dev/akun` dan `POST /auth/dev/masuk` (hanya akun seed `*@contoh.id`, mati bila `PUBLIC_URL` https, tercatat `login.dev`); tombol "Masuk sebagai" di halaman login.
+
+- **Dokumen:** butir `P20` (login dev tanpa kata sandi, `DEV_LOGIN=1`) dan kontraknya di `docs/api/auth.md`.
+
 - **Web (P21):** menu dasbor lengkap. Pemilik: Dasbor (kartu, tren omzet, barang terlaris, stok menipis), Penjualan (per hari/barang/kantor), Kas (total, per metode, per hari), Stok (cari, filter menipis), Kantor (status sinkron, tanda usang). Superadmin: Tenant & serial, Audit log, Landing page. Memakai API yang ada, tanpa endpoint baru.
 
 - **Dokumen:** butir `P21` (menu dasbor lengkap) dan rancangannya di `dokumen/planning.md` bagian 4.2.

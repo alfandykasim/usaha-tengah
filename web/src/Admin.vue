@@ -36,6 +36,7 @@ const AKSI = [
   'perangkat.aktivasi',
   'perangkat.lepas',
   'landing.ubah',
+  'login.dev',
 ]
 
 const props = defineProps<{ bagian: 'utama' | 'audit' | 'landing' }>()

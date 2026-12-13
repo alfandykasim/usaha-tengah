@@ -7,6 +7,8 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 | POST | `/auth/login` | Publik (rate limit ketat) | Body `email` + `kata_sandi`; sukses → cookie sesi + isi seperti `/auth/saya`. `P3` |
 | POST | `/auth/logout` | Sesi | Menghapus sesi. `P3` |
 | POST | `/auth/ganti-kata-sandi` | Sesi (bukan impersonate) | Body `kata_sandi_lama` + `kata_sandi_baru`. `P15` |
+| GET | `/auth/dev/akun` | **Hanya dev** (`DEV_LOGIN=1`) | Daftar akun seed (`*@contoh.id`): `email`, `role`. `P20` |
+| POST | `/auth/dev/masuk` | **Hanya dev** (`DEV_LOGIN=1`) | Body `email` akun seed → cookie sesi + isi seperti `/auth/saya`, tanpa kata sandi. `P20` |
 | GET | `/auth/saya` | Sesi | Pengguna aktif: `id`, `email`, `role`, `tenant`, `impersonated_by`. `P3` |
 
 ## Aturan
@@ -27,3 +29,12 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 - Kata sandi lama salah → `403` `SANDI_LAMA_SALAH` (bukan `401`, supaya web tidak mengira sesinya habis). **5 kali salah dalam 15 menit per akun** → `429` `TERLALU_SERING`; selama terkunci kata sandi lama yang benar pun ditolak.
 - Sesi impersonate → `403` `DILARANG`: superadmin tidak boleh mengubah kredensial pemilik.
 - Setelah berhasil, **semua sesi lain** akun itu dicabut (perangkat lain, atau pihak yang memegang sesi lama); sesi yang dipakai tetap. Dicatat di audit log sebagai `kata_sandi.ganti` (detail: jumlah sesi dicabut; kata sandi tidak dicatat).
+
+## Login dev (P20)
+
+Seperti aplikasi Layanan: masuk tanpa kata sandi untuk mencoba tiap peran saat pengembangan.
+
+- Aktif hanya bila **`DEV_LOGIN=1`** di lingkungan **dan** `PUBLIC_URL` bukan `https://`. Selain itu kedua endpoint menjawab `404` `TIDAK_DITEMUKAN` seolah tidak ada, dan server mencatat peringatan saat start bila `DEV_LOGIN=1` ditolak karena https.
+- Hanya akun seed: email berakhiran `@contoh.id` (dibuat `usaha-pusat seed-dev`). Email lain, akun nonaktif, atau akun yang tidak ada → `404`. Akun asli pelanggan tidak bisa dimasuki walau flag menyala.
+- Sesi yang dibuat sama dengan login biasa (cookie `HttpOnly`, 7 hari) dan dicatat di audit log sebagai `login.dev`.
+- Web menampilkan tombol "Masuk sebagai …" di halaman login bila `GET /auth/dev/akun` berhasil; bila `404`, bagian itu tidak tampil.
