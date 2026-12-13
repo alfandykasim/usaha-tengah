@@ -50,3 +50,13 @@ pub const TIDAK_DITEMUKAN: ApiError = ApiError::new(
     "TIDAK_DITEMUKAN",
     "Alamat tidak ditemukan.",
 );
+pub const GALAT_SERVER: ApiError = ApiError::new(
+    StatusCode::INTERNAL_SERVER_ERROR,
+    "GALAT_SERVER",
+    "Terjadi kesalahan di server. Coba lagi nanti.",
+);
+pub const PERMINTAAN_SALAH: ApiError = ApiError::new(
+    StatusCode::BAD_REQUEST,
+    "PERMINTAAN_SALAH",
+    "Permintaan tidak dapat dibaca.",
+);

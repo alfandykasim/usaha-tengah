@@ -22,7 +22,7 @@ v1.0  Rilis ke pelanggan pertama
 **Tujuan:** aplikasi UsahaKu bisa diaktifkan dengan serial dan mengirim data.
 
 - [x] **`P12`** — Pakai crate bersama `usahaku-protocol` di server (git dependency terkunci tag) — pasangan `M23`; **dikerjakan pertama di milestone ini**, syarat `P5` dan `P6`
-- [ ] **`P4`** — Admin: kelola tenant, daftarkan/terbitkan dan cabut serial (setelah keputusan terbuka 1–2) — pasangan `M19`
+- [x] **`P4`** — Admin: kelola tenant, daftarkan/terbitkan dan cabut serial (setelah keputusan terbuka 1–2) — pasangan `M19`
 - [ ] **`P5`** — Aktivasi perangkat dan token perangkat (`/api/v1/aktivasi`) — pasangan `M19`
 - [ ] **`P6`** — Sinkron masuk (`/api/v1/sinkron/push`), idempoten, per kantor — pasangan `M20`
 

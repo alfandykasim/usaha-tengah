@@ -10,7 +10,7 @@ getrandom = "0.4.4"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
 tracing = "0.1.44"
@@ -19,5 +19,6 @@ usahaku-protocol = { git = "ssh://git@gitlab.com/alfandy/usahaku.git", tag = "pr
 uuid = { version = "1.29.3", features = ["serde"] }
 
 [dev-dependencies]
+ed25519-dalek = "2"
 http-body-util = "0.1.5"
 tower = { version = "0.5.3", features = ["util"] }

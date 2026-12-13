@@ -1,0 +1,584 @@
+//! Admin (P4): hanya superadmin. Kontrak: docs/api/admin.md.
+use axum::{
+    extract::{
+        rejection::{JsonRejection, PathRejection, QueryRejection},
+        FromRequestParts, Path, Query, State,
+    },
+    http::{request::Parts, StatusCode},
+    routing::{get, post},
+    Json, Router,
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use usahaku_protocol::{api::kode, serial::parse_serial};
+use uuid::Uuid;
+
+use crate::{
+    api::{ok, ApiError, GALAT_SERVER, PERMINTAAN_SALAH, TIDAK_DITEMUKAN},
+    auth::{hash_kata_sandi, sha256_hex, Sesi},
+    AppState,
+};
+
+const DILARANG: ApiError = ApiError::new(
+    StatusCode::FORBIDDEN,
+    "DILARANG",
+    "Anda tidak berhak mengakses ini.",
+);
+const DATA_TIDAK_VALID: ApiError = ApiError::new(
+    StatusCode::UNPROCESSABLE_ENTITY,
+    "DATA_TIDAK_VALID",
+    "Isi tidak valid. Periksa lagi isian Anda.",
+);
+const EMAIL_SUDAH_ADA: ApiError = ApiError::new(
+    StatusCode::CONFLICT,
+    "EMAIL_SUDAH_ADA",
+    "Email sudah dipakai akun lain.",
+);
+const SERIAL_TIDAK_VALID: ApiError = ApiError::new(
+    StatusCode::BAD_REQUEST,
+    kode::SERIAL_TIDAK_VALID,
+    "Serial tidak valid. Periksa lagi huruf dan angkanya.",
+);
+const SERIAL_SUDAH_TERDAFTAR: ApiError = ApiError::new(
+    StatusCode::CONFLICT,
+    "SERIAL_SUDAH_TERDAFTAR",
+    "Serial ini sudah didaftarkan.",
+);
+const TENANT_TIDAK_DITEMUKAN: ApiError = ApiError::new(
+    StatusCode::NOT_FOUND,
+    "TENANT_TIDAK_DITEMUKAN",
+    "Tenant tidak ditemukan.",
+);
+
+/// Sesi superadmin. Sesi impersonate berperan `owner`, jadi otomatis ditolak.
+pub struct Superadmin;
+
+impl FromRequestParts<AppState> for Superadmin {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+        let sesi = Sesi::from_request_parts(parts, state).await?;
+        if sesi.role != "superadmin" {
+            return Err(DILARANG);
+        }
+        Ok(Self)
+    }
+}
+
+// shortcut: daftar tanpa paginasi, cukup untuk puluhan tenant; tambahkan batas halaman bila membengkak.
+async fn daftar_tenant(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
+    let data = sqlx::query_scalar::<_, Value>(
+        r#"SELECT COALESCE(json_agg(q ORDER BY q.dibuat_pada DESC), '[]'::json) FROM (
+             SELECT t.id, t.nama, t.aktif,
+                    to_char(t.dibuat_pada AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS dibuat_pada,
+                    COALESCE((SELECT json_agg(u.email) FROM tenant_anggota a JOIN users u ON u.id = a.user_id
+                              WHERE a.tenant_id = t.id), '[]'::json) AS pemilik
+             FROM tenants t) q"#,
+    )
+    .fetch_one(&s.db)
+    .await?;
+    Ok(ok(data))
+}
+
+#[derive(Deserialize)]
+struct BuatTenant {
+    nama: String,
+    email: String,
+    kata_sandi: String,
+}
+
+async fn buat_tenant(
+    State(s): State<AppState>,
+    _: Superadmin,
+    body: Result<Json<BuatTenant>, JsonRejection>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let (nama, email) = (b.nama.trim().to_string(), b.email.trim().to_lowercase());
+    if nama.is_empty()
+        || nama.len() > 200
+        || !email.contains('@')
+        || email.len() > 254
+        || !(8..=1024).contains(&b.kata_sandi.len())
+    {
+        return Err(DATA_TIDAK_VALID);
+    }
+    let kata = b.kata_sandi;
+    let hash = tokio::task::spawn_blocking(move || hash_kata_sandi(&kata))
+        .await
+        .map_err(|_| GALAT_SERVER)?;
+
+    let mut tx = s.db.begin().await?;
+    let user_id: Option<Uuid> = sqlx::query_scalar(
+        "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'owner') ON CONFLICT (email) DO NOTHING RETURNING id",
+    )
+    .bind(&email)
+    .bind(hash)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let user_id = user_id.ok_or(EMAIL_SUDAH_ADA)?;
+    let tenant_id: Uuid = sqlx::query_scalar("INSERT INTO tenants (nama) VALUES ($1) RETURNING id")
+        .bind(&nama)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query("INSERT INTO tenant_anggota (user_id, tenant_id) VALUES ($1, $2)")
+        .bind(user_id)
+        .bind(tenant_id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    let data = json!({ "tenant": { "id": tenant_id, "nama": nama }, "pemilik": { "id": user_id, "email": email } });
+    Ok((StatusCode::CREATED, ok(data)))
+}
+
+#[derive(Deserialize)]
+struct FilterSerial {
+    tenant_id: Option<Uuid>,
+    status: Option<String>,
+}
+
+async fn daftar_serial(
+    State(s): State<AppState>,
+    _: Superadmin,
+    filter: Result<Query<FilterSerial>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Query(f) = filter.map_err(|_| PERMINTAAN_SALAH)?;
+    let data = sqlx::query_scalar::<_, Value>(
+        "SELECT COALESCE(json_agg(q ORDER BY q.nama_di_serial, q.id), '[]'::json) FROM (
+           SELECT s.id, s.tenant_id, s.nama_di_serial, s.berakhir::text AS berakhir, s.maks_perangkat, s.status, s.catatan,
+                  (SELECT count(*) FROM perangkat p WHERE p.serial_id = s.id) AS perangkat_terpakai
+           FROM serial_terdaftar s
+           WHERE ($1::uuid IS NULL OR s.tenant_id = $1) AND ($2::text IS NULL OR s.status = $2)) q",
+    )
+    .bind(f.tenant_id)
+    .bind(f.status)
+    .fetch_one(&s.db)
+    .await?;
+    Ok(ok(data))
+}
+
+#[derive(Deserialize)]
+struct DaftarkanSerial {
+    tenant_id: Uuid,
+    serial: String,
+    maks_perangkat: Option<i32>,
+    catatan: Option<String>,
+}
+
+async fn daftarkan_serial(
+    State(s): State<AppState>,
+    _: Superadmin,
+    body: Result<Json<DaftarkanSerial>, JsonRejection>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let maks = b.maks_perangkat.unwrap_or(1);
+    if !(1..=1000).contains(&maks) {
+        return Err(DATA_TIDAK_VALID);
+    }
+    // Spasi/baris baru hasil salin-tempel dibuang, sama seperti pemeriksaan di aplikasi.
+    let serial: String = b.serial.chars().filter(|c| !c.is_whitespace()).collect();
+    let (nama, berakhir) =
+        parse_serial(&serial, &s.kunci_serial).map_err(|_| SERIAL_TIDAK_VALID)?;
+    let ada: Option<i32> = sqlx::query_scalar("SELECT 1 FROM tenants WHERE id = $1")
+        .bind(b.tenant_id)
+        .fetch_optional(&s.db)
+        .await?;
+    ada.ok_or(TENANT_TIDAK_DITEMUKAN)?;
+
+    let hasil = sqlx::query_scalar::<_, Uuid>(
+        "INSERT INTO serial_terdaftar (tenant_id, hash_serial, nama_di_serial, berakhir, maks_perangkat, catatan)
+         VALUES ($1, $2, $3, $4::text::date, $5, $6) ON CONFLICT (hash_serial) DO NOTHING RETURNING id",
+    )
+    .bind(b.tenant_id)
+    .bind(sha256_hex(&serial)) // hanya hash yang disimpan, bukan teks serial
+    .bind(&nama)
+    .bind(&berakhir)
+    .bind(maks)
+    .bind(b.catatan)
+    .fetch_optional(&s.db)
+    .await;
+    let id = match hasil {
+        Ok(id) => id.ok_or(SERIAL_SUDAH_TERDAFTAR)?,
+        // Kelas 22 = data tak sah, mis. tanggal 2030-02-31 di dalam serial yang sah tanda tangannya.
+        Err(e)
+            if e.as_database_error()
+                .and_then(|d| d.code())
+                .is_some_and(|c| c.starts_with("22")) =>
+        {
+            return Err(SERIAL_TIDAK_VALID)
+        }
+        Err(e) => return Err(e.into()),
+    };
+    let data = json!({ "id": id, "tenant_id": b.tenant_id, "nama_di_serial": nama, "berakhir": berakhir, "maks_perangkat": maks, "status": "aktif" });
+    Ok((StatusCode::CREATED, ok(data)))
+}
+
+async fn cabut_serial(
+    State(s): State<AppState>,
+    _: Superadmin,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(id) = id.map_err(|_| TIDAK_DITEMUKAN)?;
+    let diubah = sqlx::query("UPDATE serial_terdaftar SET status = 'dicabut' WHERE id = $1")
+        .bind(id)
+        .execute(&s.db)
+        .await?;
+    if diubah.rows_affected() == 0 {
+        return Err(TIDAK_DITEMUKAN);
+    }
+    Ok(ok(json!({ "id": id, "status": "dicabut" })))
+}
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/admin/tenant", get(daftar_tenant).post(buat_tenant))
+        .route("/admin/serial", get(daftar_serial).post(daftarkan_serial))
+        .route("/admin/serial/{id}/cabut", post(cabut_serial))
+}
+
+#[cfg(test)]
+mod tests {
+    use sqlx::PgPool;
+    use usahaku_protocol::serial::make_serial;
+
+    use super::*;
+    use crate::tes_util::*;
+
+    const KUNCI_RAHASIA: [u8; 32] = [7; 32];
+
+    fn app(db: &PgPool) -> Router {
+        let mut state = AppState::baru(db.clone(), false);
+        state.kunci_serial = ed25519_dalek::SigningKey::from_bytes(&KUNCI_RAHASIA)
+            .verifying_key()
+            .to_bytes();
+        crate::app(state, "/tidak-ada")
+    }
+
+    async fn panggil(
+        db: &PgPool,
+        metode: &str,
+        path: &str,
+        body: Value,
+        cookie: Option<&str>,
+    ) -> (StatusCode, Value) {
+        let (status, _, body) = kirim_ke(app(db), metode, path, body, cookie).await;
+        (status, body)
+    }
+
+    async fn admin(db: &PgPool) -> String {
+        buat_user(db, "admin@x.id", "superadmin").await;
+        masuk(db, "admin@x.id").await
+    }
+
+    async fn tenant_baru(db: &PgPool, cookie: &str, email: &str) -> String {
+        let (status, body) = panggil(
+            db,
+            "POST",
+            "/api/v1/admin/tenant",
+            json!({ "nama": "Warung Maju", "email": email, "kata_sandi": "sementara-1" }),
+            Some(cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        body["data"]["tenant"]["id"].as_str().unwrap().to_string()
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn hanya_superadmin_boleh(db: PgPool) {
+        buat_user(&db, "pemilik@x.id", "owner").await;
+        let owner = masuk(&db, "pemilik@x.id").await;
+        let id = Uuid::nil();
+        let rute = [
+            ("GET", "/api/v1/admin/tenant".to_string()),
+            ("POST", "/api/v1/admin/tenant".to_string()),
+            ("GET", "/api/v1/admin/serial".to_string()),
+            ("POST", "/api/v1/admin/serial".to_string()),
+            ("POST", format!("/api/v1/admin/serial/{id}/cabut")),
+        ];
+        for (metode, path) in rute {
+            let (status, body) = panggil(&db, metode, &path, json!({}), Some(&owner)).await;
+            assert_eq!(
+                (status, body["error"]["kode"].as_str()),
+                (StatusCode::FORBIDDEN, Some("DILARANG")),
+                "owner {metode} {path}"
+            );
+            let (status, _) = panggil(&db, metode, &path, json!({}), None).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "tanpa sesi {metode} {path}"
+            );
+        }
+        // Sesi impersonate berperan owner, jadi tidak bisa memakai admin.
+        let admin_id = buat_user(&db, "admin@x.id", "superadmin").await;
+        let owner_id: Uuid =
+            sqlx::query_scalar("SELECT id FROM users WHERE email = 'pemilik@x.id'")
+                .fetch_one(&db)
+                .await
+                .unwrap();
+        sqlx::query("INSERT INTO sesi (id_hash, user_id, kedaluwarsa, impersonated_by) VALUES ($1, $2, now() + interval '1 hour', $3)")
+            .bind(crate::auth::sha256_hex("imp"))
+            .bind(owner_id)
+            .bind(admin_id)
+            .execute(&db)
+            .await
+            .unwrap();
+        assert_eq!(
+            panggil(&db, "GET", "/api/v1/admin/tenant", json!(null), Some("imp"))
+                .await
+                .0,
+            StatusCode::FORBIDDEN
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn buat_tenant_membuat_pemilik_yang_bisa_masuk(db: PgPool) {
+        let cookie = admin(&db).await;
+        tenant_baru(&db, &cookie, " Pemilik@Warung.id ").await;
+
+        let (status, _, _) = kirim_ke(
+            app(&db),
+            "POST",
+            "/api/v1/auth/login",
+            json!({ "email": "pemilik@warung.id", "kata_sandi": "sementara-1" }),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+
+        let (_, daftar) = panggil(
+            &db,
+            "GET",
+            "/api/v1/admin/tenant",
+            json!(null),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(daftar["data"][0]["nama"], "Warung Maju");
+        assert_eq!(daftar["data"][0]["pemilik"], json!(["pemilik@warung.id"]));
+
+        let ulang = panggil(
+            &db,
+            "POST",
+            "/api/v1/admin/tenant",
+            json!({ "nama": "Lain", "email": "pemilik@warung.id", "kata_sandi": "sementara-1" }),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(
+            (ulang.0, ulang.1["error"]["kode"].as_str()),
+            (StatusCode::CONFLICT, Some("EMAIL_SUDAH_ADA"))
+        );
+        let jumlah: i64 = sqlx::query_scalar("SELECT count(*) FROM tenants")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(jumlah, 1, "tenant gagal tidak boleh tersisa");
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn buat_tenant_menolak_isian_tidak_valid(db: PgPool) {
+        let cookie = admin(&db).await;
+        for body in [
+            json!({ "nama": "", "email": "a@x.id", "kata_sandi": "sementara-1" }),
+            json!({ "nama": "T", "email": "bukan-email", "kata_sandi": "sementara-1" }),
+            json!({ "nama": "T", "email": "a@x.id", "kata_sandi": "pendek" }),
+        ] {
+            assert_eq!(
+                panggil(&db, "POST", "/api/v1/admin/tenant", body, Some(&cookie))
+                    .await
+                    .0,
+                StatusCode::UNPROCESSABLE_ENTITY
+            );
+        }
+        assert_eq!(
+            panggil(
+                &db,
+                "POST",
+                "/api/v1/admin/tenant",
+                json!({ "nama": "T" }),
+                Some(&cookie)
+            )
+            .await
+            .0,
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn daftarkan_serial_menyimpan_hash_bukan_teks(db: PgPool) {
+        let cookie = admin(&db).await;
+        let tenant = tenant_baru(&db, &cookie, "p@x.id").await;
+        let serial = make_serial("Warung Maju", "2030-01-31", &KUNCI_RAHASIA);
+        let kirim_serial = |s: String| json!({ "tenant_id": tenant, "serial": s, "maks_perangkat": 3, "catatan": "lunas" });
+
+        // Serial hasil salin-tempel (spasi/baris baru) tetap diterima.
+        let (status, body) = panggil(
+            &db,
+            "POST",
+            "/api/v1/admin/serial",
+            kirim_serial(format!(" {serial}\n")),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        assert_eq!(
+            (
+                body["data"]["nama_di_serial"].as_str(),
+                body["data"]["berakhir"].as_str()
+            ),
+            (Some("Warung Maju"), Some("2030-01-31"))
+        );
+
+        let tersimpan: String = sqlx::query_scalar("SELECT hash_serial FROM serial_terdaftar")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(tersimpan, crate::auth::sha256_hex(&serial));
+        let (_, daftar) = panggil(
+            &db,
+            "GET",
+            "/api/v1/admin/serial",
+            json!(null),
+            Some(&cookie),
+        )
+        .await;
+        assert!(!daftar.to_string().contains(&serial) && !daftar.to_string().contains("hash"));
+        assert_eq!(
+            (
+                daftar["data"][0]["maks_perangkat"].as_i64(),
+                daftar["data"][0]["perangkat_terpakai"].as_i64()
+            ),
+            (Some(3), Some(0))
+        );
+
+        let ulang = panggil(
+            &db,
+            "POST",
+            "/api/v1/admin/serial",
+            kirim_serial(serial.clone()),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(
+            (ulang.0, ulang.1["error"]["kode"].as_str()),
+            (StatusCode::CONFLICT, Some("SERIAL_SUDAH_TERDAFTAR"))
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn daftarkan_serial_menolak_yang_tidak_sah(db: PgPool) {
+        let cookie = admin(&db).await;
+        let tenant = tenant_baru(&db, &cookie, "p@x.id").await;
+        let sah = make_serial("Warung Maju", "2030-01-31", &KUNCI_RAHASIA);
+        let palsu = make_serial("Warung Maju", "2030-01-31", &[9; 32]);
+        let tanggal_ngawur = make_serial("Warung Maju", "2030-02-31", &KUNCI_RAHASIA);
+        for serial in [
+            palsu,
+            "UK1.ngawur".to_string(),
+            "".to_string(),
+            tanggal_ngawur,
+        ] {
+            let (status, body) = panggil(
+                &db,
+                "POST",
+                "/api/v1/admin/serial",
+                json!({ "tenant_id": tenant, "serial": serial }),
+                Some(&cookie),
+            )
+            .await;
+            assert_eq!(
+                (status, body["error"]["kode"].as_str()),
+                (StatusCode::BAD_REQUEST, Some("SERIAL_TIDAK_VALID"))
+            );
+        }
+        let (status, body) = panggil(
+            &db,
+            "POST",
+            "/api/v1/admin/serial",
+            json!({ "tenant_id": Uuid::nil(), "serial": sah }),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(
+            (status, body["error"]["kode"].as_str()),
+            (StatusCode::NOT_FOUND, Some("TENANT_TIDAK_DITEMUKAN"))
+        );
+        let (status, _) = panggil(
+            &db,
+            "POST",
+            "/api/v1/admin/serial",
+            json!({ "tenant_id": tenant, "serial": sah, "maks_perangkat": 0 }),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        let jumlah: i64 = sqlx::query_scalar("SELECT count(*) FROM serial_terdaftar")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(jumlah, 0);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn cabut_serial_dan_filter_daftar(db: PgPool) {
+        let cookie = admin(&db).await;
+        let tenant = tenant_baru(&db, &cookie, "p@x.id").await;
+        let (_, dibuat) = panggil(&db, "POST", "/api/v1/admin/serial", json!({ "tenant_id": tenant, "serial": make_serial("T", "2030-01-31", &KUNCI_RAHASIA) }), Some(&cookie)).await;
+        let id = dibuat["data"]["id"].as_str().unwrap().to_string();
+
+        let (status, body) = panggil(
+            &db,
+            "POST",
+            &format!("/api/v1/admin/serial/{id}/cabut"),
+            json!({}),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(
+            (status, body["data"]["status"].as_str()),
+            (StatusCode::OK, Some("dicabut"))
+        );
+        let (_, aktif) = panggil(
+            &db,
+            "GET",
+            "/api/v1/admin/serial?status=aktif",
+            json!(null),
+            Some(&cookie),
+        )
+        .await;
+        let (_, dicabut) = panggil(
+            &db,
+            "GET",
+            &format!("/api/v1/admin/serial?status=dicabut&tenant_id={tenant}"),
+            json!(null),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(
+            (
+                aktif["data"].as_array().unwrap().len(),
+                dicabut["data"].as_array().unwrap().len()
+            ),
+            (0, 1)
+        );
+
+        let (status, _) = panggil(
+            &db,
+            "POST",
+            &format!("/api/v1/admin/serial/{}/cabut", Uuid::nil()),
+            json!({}),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _) = panggil(
+            &db,
+            "GET",
+            "/api/v1/admin/serial?tenant_id=bukan-uuid",
+            json!(null),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+}

@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::{
-    api::{ok, ApiError},
+    api::{ok, ApiError, PERMINTAAN_SALAH},
     AppState,
 };
 
@@ -42,11 +42,6 @@ const TERLALU_SERING: ApiError = ApiError::new(
     StatusCode::TOO_MANY_REQUESTS,
     "TERLALU_SERING",
     "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
-);
-const PERMINTAAN_SALAH: ApiError = ApiError::new(
-    StatusCode::BAD_REQUEST,
-    "PERMINTAAN_SALAH",
-    "Permintaan tidak dapat dibaca.",
 );
 const DATA_TIDAK_VALID: ApiError = ApiError::new(
     StatusCode::UNPROCESSABLE_ENTITY,
@@ -257,97 +252,10 @@ pub fn routes() -> Router<AppState> {
 
 #[cfg(test)]
 mod tests {
-    use axum::{body::Body, http::Request};
-    use http_body_util::BodyExt;
     use sqlx::PgPool;
-    use tower::ServiceExt;
 
     use super::*;
-
-    const SANDI: &str = "rahasia-panjang-1";
-
-    async fn buat_user(db: &PgPool, email: &str, role: &str) -> Uuid {
-        sqlx::query_scalar(
-            "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id",
-        )
-        .bind(email)
-        .bind(hash_kata_sandi(SANDI))
-        .bind(role)
-        .fetch_one(db)
-        .await
-        .unwrap()
-    }
-
-    async fn buat_tenant(db: &PgPool, nama: &str, pemilik: Uuid) {
-        let id: Uuid = sqlx::query_scalar("INSERT INTO tenants (nama) VALUES ($1) RETURNING id")
-            .bind(nama)
-            .fetch_one(db)
-            .await
-            .unwrap();
-        sqlx::query("INSERT INTO tenant_anggota (user_id, tenant_id) VALUES ($1, $2)")
-            .bind(pemilik)
-            .bind(id)
-            .execute(db)
-            .await
-            .unwrap();
-    }
-
-    async fn kirim(
-        db: &PgPool,
-        metode: &str,
-        path: &str,
-        body: serde_json::Value,
-        cookie: Option<&str>,
-    ) -> (StatusCode, HeaderMap, serde_json::Value) {
-        let app = crate::app(AppState::baru(db.clone(), false), "/tidak-ada");
-        kirim_ke(app, metode, path, body, cookie).await
-    }
-
-    async fn kirim_ke(
-        app: Router,
-        metode: &str,
-        path: &str,
-        body: serde_json::Value,
-        cookie: Option<&str>,
-    ) -> (StatusCode, HeaderMap, serde_json::Value) {
-        let mut req = Request::builder()
-            .method(metode)
-            .uri(path)
-            .header("content-type", "application/json");
-        if let Some(c) = cookie {
-            req = req.header("cookie", format!("sesi={c}"));
-        }
-        let res = app
-            .oneshot(req.body(Body::from(body.to_string())).unwrap())
-            .await
-            .unwrap();
-        let (status, headers) = (res.status(), res.headers().clone());
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (
-            status,
-            headers,
-            serde_json::from_slice(&bytes).unwrap_or_default(),
-        )
-    }
-
-    async fn masuk(db: &PgPool, email: &str) -> String {
-        let (status, headers, _) = kirim(
-            db,
-            "POST",
-            "/api/v1/auth/login",
-            json!({ "email": email, "kata_sandi": SANDI }),
-            None,
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        let c = headers[header::SET_COOKIE].to_str().unwrap();
-        c.strip_prefix("sesi=")
-            .unwrap()
-            .split(';')
-            .next()
-            .unwrap()
-            .to_string()
-    }
+    use crate::tes_util::*;
 
     #[sqlx::test(migrations = "../migrations")]
     async fn login_benar_membuat_sesi_dengan_cookie_aman(db: PgPool) {
