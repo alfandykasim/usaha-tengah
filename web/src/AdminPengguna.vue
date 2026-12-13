@@ -2,8 +2,10 @@
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
+import Lembar from './Lembar.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
+import { useLayout } from '@/lib/layout'
 
 interface Akun {
   id: string
@@ -14,6 +16,7 @@ interface Akun {
 }
 
 const emit = defineEmits<{ keluar: [] }>()
+const { desktop } = useLayout()
 const akun = ref<Akun[]>([])
 const pencarian = ref('')
 const peran = ref('')
@@ -90,6 +93,12 @@ async function simpan() {
 watch(hasil, (items) => {
   if (sasaran.value && !items.includes(sasaran.value) && !menyimpan.value) tutup()
 })
+// Saat layout berganti, formulir reset pindah antara baris (desktop) dan panel (mobile); isiannya tetap.
+watch(desktop, async () => {
+  if (!sasaran.value) return
+  await nextTick()
+  inputSandi.value?.focus()
+})
 onMounted(muat)
 </script>
 
@@ -104,17 +113,17 @@ onMounted(muat)
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat pengguna…</p>
     <div v-if="galat && !sasaran" class="flex flex-wrap items-center gap-2">
       <p role="alert" class="text-sm text-destructive">{{ galat }}</p>
-      <Button v-if="!siap" hierarchy="secondary" @click="muat">Coba lagi</Button>
+      <Button v-if="!siap" hierarchy="secondary" :class="!desktop && 'min-h-11'" @click="muat">Coba lagi</Button>
     </div>
 
     <section v-if="siap" class="kartu flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="judul-daftar-akun">
       <h2 id="judul-daftar-akun" class="text-lg font-semibold">Daftar pengguna</h2>
-      <div class="grid gap-3 sm:grid-cols-[1fr_12rem]">
+      <div class="grid gap-3" :class="desktop && 'grid-cols-[1fr_12rem]'">
         <Bidang label="Cari email atau nama usaha">
-          <input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" />
+          <input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" :class="!desktop && 'min-h-11'" />
         </Bidang>
         <Bidang label="Peran">
-          <select v-model="peran" :disabled="menyimpan" class="isian">
+          <select v-model="peran" :disabled="menyimpan" class="isian" :class="!desktop && 'min-h-11'">
             <option value="">Semua peran</option>
             <option value="owner">Pemilik</option>
             <option value="manajer">Manajer</option>
@@ -145,5 +154,20 @@ onMounted(muat)
         </li>
       </DaftarRekaman>
     </section>
+
+    <Lembar v-if="!desktop && sasaran" judul="Reset kata sandi" @tutup="tutup">
+      <form class="flex flex-col gap-3" @submit.prevent="simpan">
+        <p class="break-all text-sm font-medium">{{ sasaran.email }}</p>
+        <p class="text-sm">Sesi aktif pengguna ini akan diakhiri. Sampaikan kata sandi sementara secara pribadi.</p>
+        <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
+        <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter.">
+          <input :ref="(el) => { inputSandi = el as HTMLInputElement | null }" v-model="sandi" :disabled="menyimpan" required minlength="8" maxlength="1024" type="password" autocomplete="new-password" class="isian min-h-11" />
+        </Bidang>
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          <Button :disabled="menyimpan" type="button" hierarchy="secondary" class="min-h-11" @click="tutup">Batal</Button>
+          <Button :disabled="menyimpan" type="submit" class="min-h-11">{{ menyimpan ? 'Mereset…' : 'Reset dan akhiri sesi' }}</Button>
+        </div>
+      </form>
+    </Lembar>
   </main>
 </template>

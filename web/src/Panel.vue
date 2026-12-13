@@ -1,34 +1,38 @@
 <script setup lang="ts">
 import { BookOpen, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
+import { useLayout } from '@/lib/layout'
 
 export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
-const terbuka = ref(false) // laci sidebar di HP
 
-const ciut = ref(false)
+// Desktop: sidebar tetap di kiri (bisa diciutkan). Mobile: bilah atas dengan tombol menu yang membuka laci.
+// Isi halaman (slot) berada di posisi yang sama pada kedua template, jadi halaman, filter, dan isian
+// yang belum disimpan tidak hilang saat layout beralih.
+const { desktop } = useLayout()
+const terbuka = ref(false) // laci menu di mobile
+const ciut = ref(false) // sidebar ciut di desktop
+const ringkas = computed(() => desktop.value && ciut.value)
 const tombolMenu = ref<HTMLElement | null>(null)
 const tutupMenu = ref<HTMLElement | null>(null)
-let breakpoint: MediaQueryList | undefined
-function ukuranBerubah() {
-  if (breakpoint?.matches) terbuka.value = false
-}
-onMounted(() => {
-  breakpoint = window.matchMedia('(min-width: 768px)')
-  breakpoint.addEventListener('change', ukuranBerubah)
+const sidebar = ref<HTMLElement | null>(null)
+
+// Laci tidak ada di desktop: tutup saat beralih ke desktop, fokus pindah ke menu halaman aktif.
+watch(desktop, (d) => {
+  if (d) terbuka.value = false
 })
-onUnmounted(() => breakpoint?.removeEventListener('change', ukuranBerubah))
 
 const namaPeran = { owner: 'Pemilik', manajer: 'Manajer', superadmin: 'Superadmin' }
 
 watch(terbuka, async (buka) => {
   await nextTick()
-  const tombol = buka ? tutupMenu.value : tombolMenu.value
-  tombol?.focus()
+  if (buka) tutupMenu.value?.focus()
+  else if (desktop.value) sidebar.value?.querySelector<HTMLElement>('[aria-current=page]')?.focus()
+  else tombolMenu.value?.focus()
 })
 
 function tanganiMenu(e: KeyboardEvent) {
@@ -72,6 +76,7 @@ const menu = computed(() => [
   { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, tid: 'buka-panduan' },
   ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Ganti kata sandi', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
 ])
+const judul = computed(() => menu.value.find((m) => m.id === props.halaman)?.label)
 
 function pilih(h: Halaman) {
   emit('pilih', h)
@@ -85,13 +90,16 @@ async function keluar() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-muted md:flex">
+  <div class="min-h-dvh bg-muted" :class="desktop && 'flex'" :data-tata="desktop ? 'desktop' : 'mobile'">
     <a href="#konten-panel" class="sr-only z-[60] rounded-lg bg-background p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Lewati ke konten</a>
-    <div v-if="terbuka" class="fixed inset-0 z-40 bg-black/40 md:hidden" aria-hidden="true" @click="terbuka = false"></div>
+    <div v-if="!desktop && terbuka" class="fixed inset-0 z-40 bg-black/40" aria-hidden="true" @click="terbuka = false"></div>
     <aside
       id="sidebar-panel"
-      class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-sidebar text-sidebar-foreground transition-[transform,width] motion-reduce:transition-none md:visible md:sticky md:top-0 md:h-dvh md:shrink-0 md:translate-x-0"
-      :class="[terbuka ? 'visible translate-x-0' : 'invisible -translate-x-full', ciut ? 'md:w-[4.5rem]' : 'md:w-64']"
+      ref="sidebar"
+      class="flex flex-col border-r bg-sidebar text-sidebar-foreground"
+      :class="desktop
+        ? ['sticky top-0 h-dvh shrink-0 transition-[width] motion-reduce:transition-none', ciut ? 'w-[4.5rem]' : 'w-64']
+        : ['fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transition-transform motion-reduce:transition-none', terbuka ? 'visible translate-x-0' : 'invisible -translate-x-full']"
       aria-label="Navigasi panel"
       :role="terbuka ? 'dialog' : undefined"
       :aria-modal="terbuka || undefined"
@@ -100,12 +108,12 @@ async function keluar() {
       <div class="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
         <div class="flex items-center gap-2">
           <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><Store :size="20" aria-hidden="true" /></span>
-          <span class="font-bold tracking-tight" :class="ciut && 'md:sr-only'">UsahaKu</span>
+          <span class="font-bold tracking-tight" :class="ringkas && 'sr-only'">UsahaKu</span>
         </div>
-        <button ref="tutupMenu" type="button" class="rounded-lg p-2 hover:bg-accent md:hidden" aria-label="Tutup menu" @click="terbuka = false"><X :size="18" aria-hidden="true" /></button>
+        <button v-if="!desktop" ref="tutupMenu" type="button" class="grid size-11 place-items-center rounded-lg hover:bg-accent" aria-label="Tutup menu" @click="terbuka = false"><X :size="18" aria-hidden="true" /></button>
       </div>
       <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="Menu utama">
-        <p class="px-3 pt-2 pb-1 text-xs font-semibold text-muted-foreground" :class="ciut && 'md:sr-only'">{{ role === 'superadmin' ? 'Administrasi' : 'Ruang kerja' }}</p>
+        <p class="px-3 pt-2 pb-1 text-xs font-semibold text-muted-foreground" :class="ringkas && 'sr-only'">{{ role === 'superadmin' ? 'Administrasi' : 'Ruang kerja' }}</p>
         <Button
           v-for="m in menu"
           :key="m.id"
@@ -113,39 +121,44 @@ async function keluar() {
           :data-testid="m.tid"
           :aria-current="halaman === m.id ? 'page' : undefined"
           :aria-label="m.label"
-          :title="ciut ? m.label : undefined"
-          class="panel-tautan min-h-10 shrink-0"
-          :class="[halaman === m.id && 'panel-tautan-aktif', ciut && 'md:justify-center']"
+          :title="ringkas ? m.label : undefined"
+          class="panel-tautan shrink-0"
+          :class="[desktop ? 'min-h-10' : 'min-h-11', halaman === m.id && 'panel-tautan-aktif', ringkas && 'panel-tautan-ringkas']"
           @click="pilih(m.id)"
         >
           <component :is="m.ikon" :size="18" class="shrink-0" aria-hidden="true" />
-          <span :class="ciut && 'md:sr-only'">{{ m.label }}</span>
+          <span :class="ringkas && 'sr-only'">{{ m.label }}</span>
         </Button>
       </nav>
       <div class="flex shrink-0 flex-col gap-2 border-t p-3">
-        <div class="px-2 text-xs" :class="ciut && 'md:sr-only'">
+        <div class="px-2 text-xs" :class="ringkas && 'sr-only'">
           <p class="truncate font-semibold">{{ tenant ?? 'Superadmin' }}</p>
           <p class="mt-1 truncate text-muted-foreground">{{ email }}</p>
         </div>
-        <Button hierarchy="tertiary" class="panel-tautan" :class="ciut && 'md:justify-center'" aria-label="Keluar" @click="keluar">
-          <LogOut :size="18" class="shrink-0" aria-hidden="true" /><span :class="ciut && 'md:sr-only'">Keluar</span>
+        <Button hierarchy="tertiary" class="panel-tautan" :class="[!desktop && 'min-h-11', ringkas && 'panel-tautan-ringkas']" aria-label="Keluar" @click="keluar">
+          <LogOut :size="18" class="shrink-0" aria-hidden="true" /><span :class="ringkas && 'sr-only'">Keluar</span>
         </Button>
       </div>
     </aside>
 
     <div class="min-w-0 flex-1" :inert="terbuka || undefined">
-      <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background px-4 md:px-6">
-        <button ref="tombolMenu" type="button" class="rounded-lg p-2 hover:bg-accent md:hidden" :aria-expanded="terbuka" aria-controls="sidebar-panel" aria-label="Buka menu" @click="terbuka = true"><Menu :size="20" aria-hidden="true" /></button>
-        <button type="button" class="hidden rounded-lg p-2 hover:bg-accent md:inline-flex" :aria-label="ciut ? 'Lebarkan sidebar' : 'Ciutkan sidebar'" @click="ciut = !ciut">
+      <header v-if="desktop" class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background px-6" data-testid="bilah-desktop">
+        <button type="button" class="inline-flex rounded-lg p-2 hover:bg-accent" :aria-label="ciut ? 'Lebarkan sidebar' : 'Ciutkan sidebar'" @click="ciut = !ciut">
           <PanelLeftOpen v-if="ciut" :size="20" aria-hidden="true" /><PanelLeftClose v-else :size="20" aria-hidden="true" />
         </button>
         <nav aria-label="Jejak halaman" class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span class="hidden text-muted-foreground sm:inline">Panel</span>
-          <ChevronRight :size="14" class="hidden text-muted-foreground sm:block" aria-hidden="true" />
-          <span class="truncate font-semibold" aria-current="page">{{ menu.find((m) => m.id === halaman)?.label }}</span>
+          <span class="text-muted-foreground">Panel</span>
+          <ChevronRight :size="14" class="text-muted-foreground" aria-hidden="true" />
+          <span class="truncate font-semibold" aria-current="page">{{ judul }}</span>
         </nav>
         <Badge variant="brand" size="sm">{{ namaPeran[role] }}</Badge>
       </header>
+      <header v-else class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-2" data-testid="bilah-mobile">
+        <button ref="tombolMenu" type="button" class="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent" :aria-expanded="terbuka" aria-controls="sidebar-panel" aria-label="Buka menu" @click="terbuka = true"><Menu :size="20" aria-hidden="true" /></button>
+        <p class="min-w-0 flex-1 truncate font-semibold" data-testid="judul-halaman">{{ judul }}</p>
+        <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ namaPeran[role] }}</Badge>
+      </header>
+      <slot name="spanduk" />
       <div id="konten-panel" class="panel-halaman" tabindex="-1"><slot /></div>
     </div>
   </div>
@@ -153,8 +166,6 @@ async function keluar() {
 
 <style scoped>
 .panel-tautan { justify-content: flex-start; gap: .75rem; }
+.panel-tautan-ringkas { justify-content: center; }
 .panel-tautan-aktif { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
-@media (min-width: 768px) {
-  .panel-tautan.md\:justify-center { justify-content: center; }
-}
 </style>

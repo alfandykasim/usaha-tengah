@@ -17,6 +17,7 @@ import Panduan from './Panduan.vue'
 import Panel, { type Halaman } from './Panel.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
+import { useLayout } from '@/lib/layout'
 
 interface Saya {
   email: string
@@ -29,6 +30,7 @@ interface Saya {
 const saya = ref<Saya | null | false>(null)
 const halaman = ref<Halaman>('utama')
 const bukaLogin = ref(false) // landing → form login
+const { desktop } = useLayout()
 
 const muatSaya = () =>
   api<Saya>('/auth/saya').then(
@@ -60,15 +62,22 @@ onMounted(muatSaya)
       @pilih="halaman = $event"
       @keluar="saya = false"
     >
-      <div
-        v-if="saya.impersonated_by"
-        role="status"
-        data-testid="spanduk"
-        class="flex items-center justify-between gap-3 bg-amber-100 px-4 py-2 text-sm text-amber-900"
-      >
-        <span>Anda melihat sebagai {{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
-        <Button size="sm" hierarchy="secondary" @click="berhenti">Berhenti</Button>
-      </div>
+      <template v-if="saya.impersonated_by" #spanduk>
+        <!-- Desktop: spanduk di atas konten. Mobile: identitas ringkas di bawah bilah atas. -->
+        <div
+          role="status"
+          data-testid="spanduk"
+          class="flex items-center justify-between gap-3 bg-amber-100 text-sm text-amber-900"
+          :class="desktop ? 'px-6 py-2' : 'px-4 py-1'"
+        >
+          <span v-if="desktop">Anda melihat sebagai {{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
+          <span v-else class="min-w-0 flex-1">
+            <span class="block text-xs">Melihat sebagai</span>
+            <span class="block truncate font-medium">{{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
+          </span>
+          <Button size="sm" hierarchy="secondary" :class="!desktop && 'min-h-11 shrink-0'" @click="berhenti">Berhenti</Button>
+        </div>
+      </template>
       <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />
       <Panduan v-else-if="halaman === 'panduan'" :role="saya.role === 'superadmin' ? 'superadmin' : 'owner'" :impersonasi="!!saya.impersonated_by" @tutup="halaman = 'utama'" />
       <template v-else-if="saya.role !== 'superadmin'">
