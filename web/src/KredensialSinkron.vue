@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DaftarRekaman from './components/DaftarRekaman.vue'
 import { ref } from 'vue'
 import { Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
@@ -140,7 +141,7 @@ function salin(value: string) {
           <Button type="button" hierarchy="secondary" class="justify-self-start" :disabled="sibuk" @click="salin(token)">Salin Personal Token</Button>
         </div>
 
-        <ul v-if="daftar.token.length" class="grid gap-2">
+        <DaftarRekaman v-if="daftar.token.length" resource="token-sinkron" label="token sinkron">
           <li v-for="t in daftar.token" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
             <span>{{ t.nama }} <span class="text-sm text-muted-foreground">({{ t.kantor }})</span></span>
             <Button v-if="cabutId !== t.id" type="button" hierarchy="secondary" :disabled="sibuk" @click="cabutId = t.id">Cabut</Button>
@@ -150,7 +151,7 @@ function salin(value: string) {
               <Button type="button" :disabled="sibuk" @click="cabut(t.id)">Cabut token</Button>
             </template>
           </li>
-        </ul>
+        </DaftarRekaman>
       </template>
     </template>
   </section>

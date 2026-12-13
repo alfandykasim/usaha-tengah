@@ -5,6 +5,7 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
 | GET | `/admin/tenant` | superadmin | Daftar tenant. `P4` |
+| GET | `/admin/tenant/{id}` | superadmin | Detail profil, pengguna, kantor, dan serial satu tenant. `P30` |
 | POST | `/admin/tenant` | superadmin | Buat tenant dan akun pemilik (email + kata sandi sementara). `P4` |
 | GET | `/admin/pengguna` | superadmin | Daftar pemilik dan manajer lintas tenant. `P25` |
 | POST | `/admin/pengguna/{id}/reset-kata-sandi` | superadmin | Reset kata sandi satu akun tenant dan akhiri sesinya. `P25` |
@@ -23,6 +24,11 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 
 - `POST /admin/tenant` — body `{ "nama", "email", "kata_sandi" }` (kata sandi sementara, 8–1024 karakter) → `201 { "tenant": {id, nama}, "pemilik": {id, email} }`. Email sudah ada → `409` `EMAIL_SUDAH_ADA`; isian tidak valid → `422` `DATA_TIDAK_VALID`. Tenant dan akun dibuat dalam satu transaksi.
 - `GET /admin/tenant` → daftar `{ id, nama, aktif, dibuat_pada, pemilik: [{ id, email }] }`, terbaru dulu. Daftar `pemilik` memuat akun berperan `owner` (`id` pemilik dipakai untuk `POST /admin/impersonate`).
+- `GET /admin/tenant/{id}` → `200` berisi `{ id, nama, aktif, email_kontak, telepon, pengguna, kantor, serial }`. Kontak opsional bernilai `null` bila belum diisi. Daftar kosong dikembalikan sebagai `[]`.
+  - `pengguna`: `[{ id, email, role, aktif }]` untuk pemilik dan manajer.
+  - `kantor`: `[{ id, nama, terakhir_sinkron }]` dengan waktu UTC atau `null`.
+  - `serial`: `[{ id, nama, berakhir, status, maks_perangkat, perangkat_terpakai }]`. Nilai serial, hash, dan kredensial tidak disertakan.
+  - Tenant yang tidak ditemukan atau ID tidak sah → `404` `TENANT_TIDAK_DITEMUKAN`. Sesi yang tidak sah → `401`. Hanya superadmin yang masuk langsung dapat mengaksesnya.
 - `GET /admin/pengguna` → daftar `{ id, email, role, aktif, tenants: [{ id, nama }] }` untuk akun `owner` dan `manajer` yang memiliki tenant. Urut menurut email. Akun nonaktif disertakan.
 - `POST /admin/pengguna/{id}/reset-kata-sandi` — body `{ "kata_sandi": "..." }` (8–1024 byte) → `200 {"data":{"id":"..."}}`. ID akun superadmin, akun tanpa tenant, atau akun yang tidak ditemukan mendapat `404`. JSON salah bentuk mendapat `400` dan panjang kata sandi yang tidak sah mendapat `422`. Status akun tetap sama. Semua sesi akun, termasuk sesi **Lihat sebagai** untuk akun tersebut, dicabut bersama perubahan kata sandi dan audit. Sesi pemilik, manajer, dan **Lihat sebagai** tidak dapat memanggil endpoint ini.
 - `GET /admin/monitor-sinkron` → `200` dengan `data` berupa daftar `{ tenant_id, tenant, kantor_id, kantor, terakhir_sinkron, skema_versi, status }`, urut nama tenant dan kantor. Nama tenant dan kantor ada pada `tenant` dan `kantor`. Tenant aktif tanpa kantor punya satu baris dengan `kantor_id` dan `kantor` bernilai `null`. `terakhir_sinkron` berupa waktu UTC, dan nilainya `null` bila belum ada. `skema_versi` berupa angka atau `null`. Status dihitung saat permintaan diterima:

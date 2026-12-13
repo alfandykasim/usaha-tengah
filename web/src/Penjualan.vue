@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Alert } from '@idds/vue'
 import { computed, ref } from 'vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
 import { filterAwal, kueri, useMuat } from '@/lib/muat'
@@ -16,10 +17,21 @@ const { data, galat } = useMuat<{ baris: Baris[] }>(
   [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, per],
   () => emit('keluar'),
 )
-const kolom = computed(() =>
+type Column = { label: string; value: (row: Baris) => string | number | undefined }
+const kolom = computed<Column[]>(() =>
   per.value === 'barang'
-    ? [['Barang', (b: Baris) => b.nama], ['Jumlah', (b: Baris) => b.qty], ['Omzet', (b: Baris) => rupiah(b.omzet ?? 0)], ['Laba', (b: Baris) => rupiah(b.laba ?? 0)]]
-    : [[per.value === 'hari' ? 'Tanggal' : 'Kantor', (b: Baris) => b.periode ?? b.nama], ['Penjualan', (b: Baris) => rupiah(b.penjualan ?? 0)], ['Retur', (b: Baris) => rupiah(b.retur ?? 0)], ['Transaksi', (b: Baris) => b.jumlah_transaksi]],
+    ? [
+        { label: 'Barang', value: (row) => row.nama },
+        { label: 'Jumlah', value: (row) => row.qty },
+        { label: 'Omzet', value: (row) => rupiah(row.omzet ?? 0) },
+        { label: 'Laba', value: (row) => rupiah(row.laba ?? 0) },
+      ]
+    : [
+        { label: per.value === 'hari' ? 'Tanggal' : 'Kantor', value: (row) => row.periode ?? row.nama },
+        { label: 'Penjualan', value: (row) => rupiah(row.penjualan ?? 0) },
+        { label: 'Retur', value: (row) => rupiah(row.retur ?? 0) },
+        { label: 'Transaksi', value: (row) => row.jumlah_transaksi },
+      ],
 )
 </script>
 
@@ -35,10 +47,12 @@ const kolom = computed(() =>
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <section class="kartu overflow-x-auto p-4" data-testid="tabel-penjualan">
       <p v-if="data && !data.baris.length" class="text-sm text-muted-foreground">Belum ada penjualan pada rentang ini.</p>
-      <table v-else-if="data" class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
-        <thead><tr class="text-left"><th v-for="[k] in kolom" :key="String(k)">{{ k }}</th></tr></thead>
-        <tbody><tr v-for="(b, i) in data.baris" :key="i"><td v-for="[k, ambil] in kolom" :key="String(k)">{{ (ambil as (b: Baris) => unknown)(b) }}<span v-if="k === 'Barang' && !f.kantorId && b.kantor_id && kantor.has(b.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(b.kantor_id) }}</span></td></tr></tbody>
-      </table>
+      <TabelRekaman v-else-if="data" resource="penjualan" label="penjualan" :rows="data.baris" :columns="kolom">
+        <template #field="{ row, column, value }">
+          {{ value ?? '—' }}
+          <span v-if="column === 'Barang' && !f.kantorId && row.kantor_id && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>
+        </template>
+      </TabelRekaman>
     </section>
   </main>
 </template>

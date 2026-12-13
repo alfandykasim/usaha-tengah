@@ -118,7 +118,7 @@ function serverPalsu() {
     return Promise.resolve(ok({ produk: [] }))
   })
   vi.stubGlobal('fetch', fetchMock)
-  return { posts, diminta }
+  return { posts, diminta, fetchMock }
 }
 
 test('superadmin melihat tenant dan serial dengan pemakaian perangkat', async () => {
@@ -185,7 +185,7 @@ test('Lihat sebagai memulai impersonate dan menampilkan spanduk', async () => {
   const { posts } = serverPalsu()
   const w = mount(App)
   await flushPromises()
-  await w.get('[data-testid=tenant] button').trigger('click')
+  await w.get('[data-testid=tenant] button:not([aria-label])').trigger('click')
   await flushPromises()
   expect(posts.at(-1)).toEqual({
     url: '/api/v1/admin/impersonate',
@@ -328,4 +328,51 @@ test('monitor sinkron menyaring status dan mempertahankan filter saat layout ber
     ),
   ).toHaveLength(1)
   wrapper.unmount()
+})
+
+test('detail tenant terbuka dari Kartu dan pilihan mode tetap tersimpan', async () => {
+  const { fetchMock: base } = serverPalsu()
+  const response = {
+    id: 't1',
+    nama: 'Warung',
+    aktif: true,
+    email_kontak: 'kontak@x.id',
+    telepon: null,
+    pengguna: [{ id: 'u1', email: 'p@x.id', role: 'owner', aktif: true }],
+    kantor: [{ id: 'k1', nama: 'Cabang Utama', terakhir_sinkron: null }],
+    serial: [],
+  }
+  const fetchMock = vi.fn((url: string, init?: RequestInit) =>
+    url.endsWith('/admin/tenant/t1')
+      ? Promise.resolve(ok(response))
+      : base(url, init),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  const key = 'usahaku.tampilan.admin-tenant'
+  try {
+    const wrapper = mount(App)
+    await flushPromises()
+    const toggle = wrapper.get('[aria-label="Tampilan tenant"]')
+    await toggle.get('button[aria-pressed="true"]').trigger('click')
+    const card = toggle
+      .findAll('button')
+      .find((button) => button.text() === 'Kartu')
+    await card?.trigger('click')
+    expect(localStorage.getItem(key)).toBe('kartu')
+
+    await wrapper.get('[aria-label="Detail Warung"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('#detail-tenant-judul').text()).toBe('Warung')
+    expect(wrapper.text()).toContain('kontak@x.id')
+    expect(wrapper.text()).toContain('Cabang Utama')
+    const back = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Kembali ke tenant')
+    await back?.trigger('click')
+    expect(wrapper.find('#detail-tenant-judul').exists()).toBe(false)
+    expect(toggle.get('button[aria-pressed="true"]').text()).toBe('Kartu')
+    wrapper.unmount()
+  } finally {
+    localStorage.removeItem(key)
+  }
 })
