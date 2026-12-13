@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Dokumen:** butir `P21` (menu dasbor lengkap) dan rancangannya di `dokumen/planning.md` bagian 4.2.
+
 - **Landing (P17):** isi landing diatur superadmin dari web: judul, fitur, langkah, paket harga, FAQ, WhatsApp/email, footer. `GET /landing` (publik), `PUT /admin/landing` (superadmin, audit `landing.ubah`), migrasi 0005; landing menyembunyikan harga/FAQ/kontak bila kosong. `seed-dev` mengisi paket contoh.
 
 - **Dokumen:** butir `P17` (landing page berkonfigurasi: harga, FAQ, kontak) dan kontrak `docs/api/landing.md` ditambahkan.

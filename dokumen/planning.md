@@ -115,6 +115,24 @@ dokumen/       rencana
 - **Teknis:** `P16` hanya `web/`; `P17` menambah satu tabel, dua endpoint, dan form di halaman admin. Tanpa pustaka routing baru. Satu alamat (`/`): `App.vue` memilih tampilan: belum tahu sesi → kosong, ada sesi → aplikasi, tanpa sesi → landing, tombol Masuk → `Login`. Tautan langsung ke `/masuk` belum ada (tambahkan routing bila perlu).
 - **Teks UI** bahasa Indonesia; layout responsif dan bisa dipakai keyboard (tombol dan tautan asli, kontras cukup).
 
+### 4.2 Menu dasbor (`P21`)
+
+Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint baru). Filter tanggal dan kantor sama di semua halaman laporan.
+
+| Peran | Menu | Isi | Sumber data |
+| :--- | :--- | :--- | :--- |
+| Pemilik | **Dasbor** | Kartu omzet, transaksi, kas masuk/keluar; tren omzet per hari; 5 barang terlaris; barang menipis; status sinkron | `/laporan/ringkasan`, `/laporan/penjualan?per=barang`, `/laporan/stok` |
+| Pemilik | **Penjualan** | Per hari / per barang / per kantor (pilihan tampilan), penjualan, retur, laba barang | `/laporan/penjualan` |
+| Pemilik | **Kas** | Total masuk, keluar, saldo; per metode bayar; per periode | `/laporan/kas` |
+| Pemilik | **Stok** | Semua barang, cari nama, filter hanya yang menipis | `/laporan/stok` |
+| Pemilik | **Kantor** | Daftar kantor dan waktu sinkron terakhir; tanda "usang" bila lebih dari 24 jam atau belum pernah | `/kantor` |
+| Superadmin | **Tenant & serial** | Seperti halaman superadmin sekarang | `/admin/tenant`, `/admin/serial` |
+| Superadmin | **Audit log** | Catatan aksi + filter | `/admin/audit-log` |
+| Superadmin | **Landing page** | Pengaturan isi landing (`P17`) | `/landing`, `/admin/landing` |
+| Semua | **Panduan**, **Ganti kata sandi** | Tetap | - |
+
+Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh endpoint baru): daftar perangkat per tenant untuk pemilik, ekspor CSV/PDF, grafik interaktif.
+
 ## 5. Skema database (Postgres) — rencana `P2`
 
 | Tabel | Isi |
