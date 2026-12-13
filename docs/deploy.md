@@ -34,3 +34,7 @@ Domain: arahkan DNS ke IP server (atau pakai tunnel seperti Cloudflare Tunnel bi
 
 ## 4. Pembaruan
 Ganti `IMAGE` ke tag baru, lalu `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`. Cadangkan database sebelum rilis yang membawa migrasi baru.
+
+## Alamat klien dan batas permintaan
+
+Login (20/menit) dan aktivasi (10/menit) dibatasi per alamat IP. Tanpa reverse proxy server membaca alamat dari koneksi. **Di belakang reverse proxy atau hosting yang menambahkan `X-Forwarded-For`**, isi `PROXY_TERPERCAYA=true` supaya yang dipakai adalah entri paling kanan header itu; tanpa ini semua klien tampak berasal dari alamat proxy dan berbagi satu batas. Jangan aktifkan bila server bisa dijangkau langsung tanpa proxy, karena klien bisa memalsukan header.

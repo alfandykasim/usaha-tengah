@@ -1,6 +1,7 @@
 mod admin;
 mod api;
 mod auth;
+mod batas;
 mod impersonate;
 mod laporan;
 mod lisensi;
@@ -28,6 +29,9 @@ pub struct AppState {
     /// Rentang `X-Skema-Versi` (versi skema database lokal UsahaKu) yang diterima sinkron.
     pub rentang_skema: (i64, i64),
     pembatas: Arc<auth::PembatasLogin>,
+    laju: Arc<batas::PembatasLaju>,
+    /// Percayai `X-Forwarded-For` (entri paling kanan) untuk alamat klien; hanya bila ada reverse proxy.
+    pub proxy_terpercaya: bool,
     hash_palsu: Arc<String>,
 }
 
@@ -39,6 +43,8 @@ impl AppState {
             kunci_serial: usahaku_protocol::serial::PUBLIC_KEY,
             rentang_skema: (1, 1000),
             pembatas: Arc::default(),
+            laju: Arc::default(),
+            proxy_terpercaya: false,
             hash_palsu: Arc::new(auth::hash_kata_sandi("hash-palsu")),
         }
     }
@@ -122,6 +128,7 @@ async fn main() {
     let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "../web/dist".into());
     let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
     let mut state = AppState::baru(pool, secure);
+    state.proxy_terpercaya = std::env::var("PROXY_TERPERCAYA").is_ok_and(|v| v == "true");
     let dari_env = |nama: &str, bawaan: i64| {
         std::env::var(nama)
             .ok()
@@ -136,9 +143,12 @@ async fn main() {
         .await
         .expect("gagal membuka port");
     tracing::info!("mendengarkan di port {port}");
-    axum::serve(listener, app(state, &web_dir))
-        .await
-        .expect("server berhenti");
+    axum::serve(
+        listener,
+        app(state, &web_dir).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .expect("server berhenti");
 }
 
 #[cfg(test)]
