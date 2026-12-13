@@ -118,3 +118,8 @@
     @apply border-b last:border-b-0 hover:bg-accent/60;
   }
 }
+
+/* Cetak laporan: sembunyikan navigasi dan tombol agar PDF hanya berisi laporan. */
+@media print {
+  aside, .tombol-ekspor, [aria-label='Navigasi panel'] { display: none !important; }
+}

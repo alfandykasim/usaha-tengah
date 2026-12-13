@@ -3,6 +3,7 @@ import { Alert } from '@idds/vue'
 import { computed, ref } from 'vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
+import TombolEkspor from './TombolEkspor.vue'
 import { rupiah } from '@/lib/api'
 import { filterAwal, kueri, useMuat } from '@/lib/muat'
 
@@ -44,6 +45,7 @@ const kolom = computed<Column[]>(() =>
         <option value="hari">Per hari</option><option value="barang">Per barang</option><option value="kantor">Per kantor</option>
       </select>
     </div>
+    <TombolEkspor v-if="data" :nama="`penjualan-${per}`" :kolom="kolom" :baris="data.baris" />
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <section class="kartu overflow-x-auto p-4" data-testid="tabel-penjualan">
       <p v-if="data && !data.baris.length" class="text-sm text-muted-foreground">Belum ada penjualan pada rentang ini.</p>

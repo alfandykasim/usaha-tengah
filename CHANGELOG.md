@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P42, #56):** laporan Penjualan dan Laporan keuangan punya tombol **Unduh CSV (Excel)** dan **Cetak / simpan PDF**. Sisi klien; tanpa perubahan API.
 - **Laporan pemilik (P41, #54):** menu Laporan keuangan dengan Laba rugi, Transaksi, Pembelian, Piutang pelanggan, dan Utang supplier dari data sinkron. Laba bersih berupa perkiraan (HPP retur dan selisih stok belum dihitung).
 - **Web (P40, #55):** pemilik dan manajer punya menu **Pengaturan aplikasi**: akun (email, peran, usaha, ganti kata sandi), atur ulang pilihan tampilan Daftar/Kartu, dan tentang aplikasi.
 - **Pengaturan sistem (P38, #52)** — Superadmin dapat menyimpan rentang skema sinkron dan kunci penerbit terenkripsi di database, lalu kembali ke bawaan server. Migrasi `0011` berjalan saat server dimulai.
