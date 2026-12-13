@@ -111,6 +111,9 @@ async fn buat_tenant(
         .bind(&nama)
         .fetch_one(&mut *tx)
         .await?;
+    if let Some(key) = s.sinkron_key.as_deref() {
+        crate::kredensial::ensure_secret(&mut tx, key, tenant_id).await?;
+    }
     sqlx::query("INSERT INTO tenant_anggota (user_id, tenant_id) VALUES ($1, $2)")
         .bind(user_id)
         .bind(tenant_id)

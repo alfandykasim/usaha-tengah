@@ -169,12 +169,13 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 | :--- | :--- |
 | `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`manajer`/`superadmin`), `aktif`, `dibuat_pada` |
 | `sesi` | `id_hash`, `user_id`, `kedaluwarsa`, `impersonated_by` (null bila sesi biasa), `dibuat_pada` |
-| `tenants` | `id`, `nama`, `email_kontak`, `telepon`, `dibuat_pada`, `aktif` |
+| `tenants` | `id`, `nama`, `email_kontak`, `telepon`, `dibuat_pada`, `aktif`, `secret_sinkron` (terenkripsi) |
 | `tenant_anggota` | `user_id`, `tenant_id` (pemilik tenant); superadmin tidak terikat tenant |
 | `kantor` | `id`, `tenant_id`, `nama`, `dibuat_pada` |
 | `serial_terdaftar` | `id`, `tenant_id`, `hash_serial`, `nama_di_serial`, `berakhir`, `maks_perangkat` (bawaan 1), `status` (`aktif`/`dicabut`), `catatan` |
 | `perangkat` | `id`, `serial_id`, `kantor_id`, `device_id`, `nama`, `platform`, `token_hash`, `terakhir_terlihat` |
 | `data_sinkron` | PK `(kantor_id, tabel, row_id)`; `updated_at`, `dihapus`, `data jsonb`, `diterima_pada` |
+| `token_sinkron` | `id`, `kantor_id`, `nama`, hash token, waktu terbit dan pencabutan |
 | `status_sinkron` | per kantor: `terakhir_sinkron`, `skema_versi` |
 | `impersonate_log` | `aktor`, `tenant_id`, `waktu` |
 
@@ -186,7 +187,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 
 **Aktivasi:** serial diterbitkan (lihat keputusan terbuka 1) → admin mendaftarkannya ke tenant → pelanggan mengisi *URL server pusat* dan serial di aplikasi → `POST /aktivasi` → server memeriksa tanda tangan serial dengan **kode yang sama** dengan aplikasi, memeriksa kuota perangkat → token perangkat + kantor tersimpan di aplikasi. Aplikasi tetap berjalan offline dengan pemeriksaan serial yang sudah ada; server hanya untuk sinkron.
 
-**Sinkron:** aplikasi mengantre baris `synced = 0` per tabel, mengirim bertahap (maks 500 baris) di latar belakang bila ada koneksi; server upsert idempoten (`updated_at` terbaru menang); aplikasi menandai terkirim. Gagal/timeout → coba lagi nanti; kasir tidak terganggu.
+**Sinkron laporan:** pemilik membuat token per kantor → desktop mengonfirmasi identitas usaha dan kantor melalui API v2 → pengirim memakai kursor pusat per tabel, dengan batch maksimal 500 baris di latar belakang. Server melakukan upsert idempoten berdasarkan `updated_at`. Kursor maju setelah server mengakui batch. Pembahasan detail ada di [kredensial sinkron](../docs/api/kredensial-sinkron.md).
 
 **Laporan:** pemilik login → Vue memanggil `/laporan/*` → server menentukan tenant dari sesi → kueri gabungan atau per kantor.
 
