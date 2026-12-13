@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 
@@ -14,9 +14,33 @@ interface Serial {
   status: string
 }
 
+interface Catatan {
+  id: number
+  waktu: string
+  aktor: { email: string } | null
+  aksi: string
+  target: string | null
+  ip: string | null
+}
+
+const AKSI = [
+  'login.berhasil',
+  'login.gagal',
+  'logout',
+  'tenant.buat',
+  'serial.daftar',
+  'serial.cabut',
+  'impersonate.mulai',
+  'impersonate.berhenti',
+  'perangkat.aktivasi',
+  'perangkat.lepas',
+]
+
 const emit = defineEmits<{ keluar: []; lihat: [] }>()
 const tenant = ref<Tenant[]>([])
 const serial = ref<Serial[]>([])
+const audit = ref<Catatan[]>([])
+const filterAksi = ref('')
 const galat = ref('')
 const tenantBaru = ref({ nama: '', email: '', kata_sandi: '' })
 const serialBaru = ref({ tenant_id: '', serial: '', maks_perangkat: 1, catatan: '' })
@@ -28,9 +52,15 @@ function tangani(e: unknown) {
   galat.value = (e as Error).message
 }
 
+const urlAudit = () => `/admin/audit-log${filterAksi.value ? `?aksi=${encodeURIComponent(filterAksi.value)}` : ''}`
+
 async function muat() {
   try {
-    ;[tenant.value, serial.value] = await Promise.all([api<Tenant[]>('/admin/tenant'), api<Serial[]>('/admin/serial')])
+    ;[tenant.value, serial.value, audit.value] = await Promise.all([
+      api<Tenant[]>('/admin/tenant'),
+      api<Serial[]>('/admin/serial'),
+      api<Catatan[]>(urlAudit()),
+    ])
   } catch (e) {
     tangani(e)
   }
@@ -81,6 +111,15 @@ async function keluar() {
   emit('keluar')
 }
 
+async function muatAudit() {
+  try {
+    audit.value = await api<Catatan[]>(urlAudit())
+  } catch (e) {
+    tangani(e)
+  }
+}
+
+watch(filterAksi, muatAudit)
 onMounted(muat)
 </script>
 
@@ -129,6 +168,26 @@ onMounted(muat)
         <input v-model="serialBaru.catatan" placeholder="Catatan (opsional)" aria-label="Catatan" class="rounded border px-3 py-2" />
         <Button type="submit">Daftarkan serial</Button>
       </form>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="h-audit">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="h-audit" class="text-lg font-semibold">Audit log</h2>
+        <select v-model="filterAksi" aria-label="Filter aksi" class="rounded border px-3 py-2">
+          <option value="">Semua aksi</option>
+          <option v-for="a in AKSI" :key="a" :value="a">{{ a }}</option>
+        </select>
+      </div>
+      <p v-if="!audit.length" class="text-sm text-gray-500">Belum ada catatan.</p>
+      <ul data-testid="audit" class="flex flex-col gap-1 text-sm">
+        <li v-for="c in audit" :key="c.id" class="flex flex-wrap gap-x-3 rounded border px-3 py-1">
+          <time :datetime="c.waktu">{{ c.waktu.replace('T', ' ').replace('Z', ' UTC') }}</time>
+          <strong>{{ c.aksi }}</strong>
+          <span>{{ c.aktor?.email ?? '—' }}</span>
+          <span v-if="c.target" class="text-gray-500">{{ c.target }}</span>
+          <span v-if="c.ip" class="text-gray-500">{{ c.ip }}</span>
+        </li>
+      </ul>
     </section>
   </main>
 </template>

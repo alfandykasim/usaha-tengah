@@ -47,7 +47,26 @@ function serverPalsu() {
       status: 'aktif',
     },
   ]
+  const catatan = [
+    {
+      id: 2,
+      waktu: '2026-12-13T09:00:00Z',
+      aktor: null,
+      aksi: 'login.gagal',
+      target: null,
+      ip: '1.2.3.4',
+    },
+    {
+      id: 1,
+      waktu: '2026-12-13T08:00:00Z',
+      aktor: { email: 'a@x.id' },
+      aksi: 'tenant.buat',
+      target: 't1',
+      ip: null,
+    },
+  ]
   const posts: { url: string; body: unknown }[] = []
+  const diminta: string[] = []
   let sebagai: Record<string, unknown> = admin
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     if (init?.method === 'POST')
@@ -55,6 +74,13 @@ function serverPalsu() {
         url,
         body: init.body ? JSON.parse(String(init.body)) : undefined,
       })
+    if (url.includes('/admin/audit-log')) {
+      diminta.push(url)
+      const aksi = new URL(url, 'http://x').searchParams.get('aksi')
+      return Promise.resolve(
+        ok(catatan.filter((c) => !aksi || c.aksi === aksi)),
+      )
+    }
     if (url.endsWith('/auth/saya')) return Promise.resolve(ok(sebagai))
     if (url.endsWith('/admin/impersonate')) {
       sebagai = pemilik
@@ -92,7 +118,7 @@ function serverPalsu() {
     return Promise.resolve(ok({ produk: [] }))
   })
   vi.stubGlobal('fetch', fetchMock)
-  return { posts }
+  return { posts, diminta }
 }
 
 test('superadmin melihat tenant dan serial dengan pemakaian perangkat', async () => {
@@ -166,4 +192,20 @@ test('Lihat sebagai memulai impersonate dan menampilkan spanduk', async () => {
     body: { user_id: 'u1' },
   })
   expect(w.get('[data-testid=spanduk]').text()).toContain('p@x.id')
+})
+
+test('audit log tampil dan filter aksi meminta ulang ke server', async () => {
+  const { diminta } = serverPalsu()
+  const w = mount(App)
+  await flushPromises()
+  const awal = w.get('[data-testid=audit]').text()
+  expect(awal).toContain('login.gagal')
+  expect(awal).toContain('1.2.3.4')
+  expect(awal).toContain('a@x.id')
+  await w.get('select[aria-label="Filter aksi"]').setValue('tenant.buat')
+  await flushPromises()
+  expect(diminta.at(-1)).toBe('/api/v1/admin/audit-log?aksi=tenant.buat')
+  const disaring = w.get('[data-testid=audit]').text()
+  expect(disaring).toContain('tenant.buat')
+  expect(disaring).not.toContain('login.gagal')
 })
