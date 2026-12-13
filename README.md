@@ -92,7 +92,7 @@ Semua lewat variabel lingkungan; daftar dan artinya ada di [.env.example](.env.e
    ```
 
 2. Isi `KUNCI_ENKRIPSI_SINKRON` di `.env` server dengan hasil tersebut. Siapkan alamat HTTPS dan isi `PUBLIC_URL` dengan alamat itu. Jalankan ulang server agar migrasi dan pengisian Secret Key untuk usaha lama berjalan. Jika memakai Docker Compose, buat ulang kontainer `app` agar membaca variabel yang baru.
-3. Masuk sebagai pemilik di UsahaCentrall. Buka **Pengaturan usaha → Kelola sambungan**, tampilkan Secret Key usaha, lalu buat Personal Token untuk kantor yang akan mengirim data.
+3. Masuk sebagai Superadmin. Di **Admin → Sinkron laporan UsahaKu**, pilih usaha, tampilkan Secret Key, lalu buat Personal Token untuk kantor dan cetak lembar serah terima untuk pemilik. Satu kantor hanya terhubung ke satu database; lepas ikatan di halaman yang sama bila komputer diganti.
 4. Di UsahaKu desktop, buka **Pengaturan → Backup & sinkron → Server pusat**. Isi URL HTTPS, Secret Key usaha, dan Personal Token kantor.
 
 Cadangkan kunci enkripsi di penyimpanan rahasia di luar database. Gunakan nilai yang sama di seluruh instance dan saat memindahkan server atau memulihkan database. Jika kunci diganti atau hilang, server tidak dapat membaca Secret Key yang dienkripsi sebelumnya. Lihat [kontrak kredensial sinkron](docs/api/kredensial-sinkron.md).

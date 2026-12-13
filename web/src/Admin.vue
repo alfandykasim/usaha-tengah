@@ -5,6 +5,7 @@ import { onMounted, ref, watch } from 'vue'
 import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
 import Bidang from './Bidang.vue'
+import KredensialSinkron from './KredensialSinkron.vue'
 import Lembar from './Lembar.vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
@@ -47,6 +48,10 @@ const AKSI = [
   'pengguna.ubah',
   'pengguna.reset_admin',
   'login.dev',
+  'sinkron.kantor_buat',
+  'sinkron.token_buat',
+  'sinkron.token_cabut',
+  'sinkron.ikatan_lepas',
 ]
 
 const props = defineProps<{ bagian: 'utama' | 'audit' | 'landing' }>()
@@ -209,6 +214,8 @@ onMounted(muat)
         <div class="sm:col-span-3"><Button type="submit">Buat tenant</Button></div>
       </form>
     </section>
+
+    <div v-if="bagian === 'utama' && tenant.length" v-show="!selectedTenant"><KredensialSinkron :key="tenant.length" :tenant="tenant" /></div>
 
     <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-serial">
       <div class="flex flex-wrap items-center justify-between gap-2">
