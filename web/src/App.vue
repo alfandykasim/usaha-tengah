@@ -6,6 +6,7 @@ import AdminPengguna from './AdminPengguna.vue'
 import GantiSandi from './GantiSandi.vue'
 import Landing from './Landing.vue'
 import Dasbor from './Dasbor.vue'
+import LaporanKeuangan from './LaporanKeuangan.vue'
 import Kantor from './Kantor.vue'
 import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
@@ -89,6 +90,7 @@ onMounted(muatSaya)
         <Penjualan v-if="halaman === 'penjualan'" @keluar="saya = false" />
         <Kas v-else-if="halaman === 'kas'" @keluar="saya = false" />
         <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
+        <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
         <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" @keluar="saya = false" />
         <PengaturanUsaha
