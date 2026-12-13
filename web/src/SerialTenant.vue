@@ -106,9 +106,9 @@ const cabut = async () => {
         <h2 id="h-serial-tenant" class="text-lg font-semibold">Serial</h2>
         <p class="text-sm text-muted-foreground">Serial mengaktifkan aplikasi kasir. {{ serial.length ? `${aktifCount} dari ${serial.length} serial aktif.` : 'Belum ada serial.' }}</p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <Button class="min-h-11" :prefix-icon="Plus" data-testid="buka-buat-serial" @click="buka('buat')">Buat serial</Button>
-        <Button hierarchy="secondary" class="min-h-11" data-testid="buka-daftar-serial" @click="buka('daftar')">Daftarkan serial</Button>
+      <div class="action-group">
+        <Button :prefix-icon="Plus" data-testid="buka-buat-serial" @click="buka('buat')">Buat serial</Button>
+        <Button hierarchy="secondary" data-testid="buka-daftar-serial" @click="buka('daftar')">Daftarkan serial</Button>
       </div>
     </div>
 
@@ -117,7 +117,7 @@ const cabut = async () => {
 
     <div v-if="hasil" class="grid gap-2 rounded-xl border border-primary/40 bg-accent/50 p-4" role="status" data-testid="serial-baru">
       <Bidang label="Serial baru" hint="Salin sekarang; teks serial tidak bisa dilihat lagi."><textarea class="isian" readonly rows="3" :value="hasil"></textarea></Bidang>
-      <div class="flex flex-wrap gap-2">
+      <div class="action-group">
         <Button type="button" hierarchy="secondary" @click="salin">Salin serial</Button>
         <Button type="button" hierarchy="tertiary" @click="hasil = ''">Tutup</Button>
       </div>
@@ -125,13 +125,13 @@ const cabut = async () => {
 
     <p v-if="!serial.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tenant ini belum punya serial. Tekan <strong>Buat serial</strong> untuk menerbitkan serial baru.</p>
     <DaftarRekaman data-testid="serial" resource="tenant-serial" label="serial">
-      <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+      <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
         <span class="flex min-w-0 flex-col gap-0.5">
           <span class="font-medium wrap-anywhere">{{ s.nama }}</span>
           <span class="text-sm text-muted-foreground">Berlaku sampai {{ tanggal(s.berakhir) }}</span>
           <span class="text-sm text-muted-foreground">Perangkat {{ s.perangkat_terpakai }} dari {{ s.maks_perangkat }}</span>
         </span>
-        <span class="flex items-center gap-3">
+        <span class="flex items-center justify-between gap-3">
           <Badge :variant="status(s).variant" size="sm">{{ status(s).teks }}</Badge>
           <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" :aria-label="`Cabut serial ${s.nama}`" @click="akanDicabut = s">Cabut</Button>
         </span>
@@ -146,9 +146,9 @@ const cabut = async () => {
         <Bidang label="Berlaku sampai" hint="Setelah tanggal ini aplikasi tidak bisa diaktifkan."><input v-model="buat.berakhir" type="date" required :min="hariIni()" class="isian min-h-11" /></Bidang>
         <Bidang label="Maksimum perangkat" hint="Jumlah perangkat kasir yang boleh memakai serial ini."><input v-model.number="buat.maks_perangkat" type="number" min="1" max="1000" required class="isian min-h-11" /></Bidang>
         <Bidang label="Catatan (opsional)"><input v-model="buat.catatan" maxlength="200" class="isian min-h-11" /></Bidang>
-        <div class="flex flex-wrap justify-end gap-2 pt-1">
-          <Button type="button" hierarchy="secondary" class="min-h-11" @click="formulir = ''">Batal</Button>
-          <Button type="submit" class="min-h-11" :disabled="sibuk">{{ sibuk ? 'Membuat…' : 'Buat serial' }}</Button>
+        <div class="action-group pt-2">
+          <Button type="button" hierarchy="secondary" @click="formulir = ''">Batal</Button>
+          <Button type="submit" :disabled="sibuk">{{ sibuk ? 'Membuat…' : 'Buat serial' }}</Button>
         </div>
       </form>
     </Lembar>
@@ -160,9 +160,9 @@ const cabut = async () => {
         <Bidang label="Serial" hint="Tempel serial yang diterbitkan, diawali UK1."><textarea v-model="daftar.serial" required rows="3" class="isian"></textarea></Bidang>
         <Bidang label="Maksimum perangkat" hint="Jumlah perangkat kasir yang boleh memakai serial ini."><input v-model.number="daftar.maks_perangkat" type="number" min="1" max="1000" required class="isian min-h-11" /></Bidang>
         <Bidang label="Catatan (opsional)"><input v-model="daftar.catatan" maxlength="200" class="isian min-h-11" /></Bidang>
-        <div class="flex flex-wrap justify-end gap-2 pt-1">
-          <Button type="button" hierarchy="secondary" class="min-h-11" @click="formulir = ''">Batal</Button>
-          <Button type="submit" class="min-h-11" :disabled="sibuk">{{ sibuk ? 'Mendaftarkan…' : 'Daftarkan serial' }}</Button>
+        <div class="action-group pt-2">
+          <Button type="button" hierarchy="secondary" @click="formulir = ''">Batal</Button>
+          <Button type="submit" :disabled="sibuk">{{ sibuk ? 'Mendaftarkan…' : 'Daftarkan serial' }}</Button>
         </div>
       </form>
     </Lembar>
@@ -173,8 +173,8 @@ const cabut = async () => {
         <p>Cabut serial <strong>{{ akanDicabut.nama }}</strong>? Perangkat yang sudah terikat tidak bisa aktivasi ulang.</p>
       </div>
       <template #aksi>
-        <Button type="button" hierarchy="secondary" class="min-h-11" @click="akanDicabut = null">Batal</Button>
-        <Button type="button" class="min-h-11" data-testid="konfirmasi-cabut" :disabled="sibuk" @click="cabut">Cabut serial</Button>
+        <Button type="button" hierarchy="secondary" @click="akanDicabut = null">Batal</Button>
+        <Button type="button" data-testid="konfirmasi-cabut" :disabled="sibuk" @click="cabut">Cabut serial</Button>
       </template>
     </Lembar>
   </section>

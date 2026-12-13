@@ -76,7 +76,7 @@ onMounted(muatSaya)
             <span class="block text-xs">Melihat sebagai</span>
             <span class="block truncate font-medium">{{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
           </span>
-          <Button size="sm" hierarchy="secondary" :class="!desktop && 'min-h-11 shrink-0'" @click="berhenti">Berhenti</Button>
+          <Button size="sm" hierarchy="secondary" :class="!desktop && 'shrink-0'" @click="berhenti">Berhenti</Button>
         </div>
       </template>
       <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />

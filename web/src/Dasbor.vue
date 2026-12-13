@@ -64,7 +64,7 @@ const lowStockColumns = [
     <FilterLaporan v-model="f" />
     <div v-if="galat" class="flex flex-wrap items-center gap-3">
       <Alert role="alert" variant="critical" :message="galat" class="flex-1" />
-      <Button hierarchy="secondary" :class="!desktop && 'min-h-11'" @click="ulangi">Coba lagi</Button>
+      <Button hierarchy="secondary" @click="ulangi">Coba lagi</Button>
     </div>
     <p v-else-if="!ringkasan.data.value" role="status" class="text-sm text-muted-foreground">Memuat ringkasan usaha…</p>
 
