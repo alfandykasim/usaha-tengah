@@ -20,6 +20,20 @@ const laporan = {
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('tanpa sesi menampilkan landing, tombol Masuk membuka form login', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(tolak(401, 'Sesi tidak valid')),
+  )
+  const w = mount(App)
+  await flushPromises()
+  expect(w.find('input[type=email]').exists()).toBe(false)
+  expect(w.get('h1').text()).toContain('Kasir untuk usaha kecil')
+  await w.get('[data-testid=masuk]').trigger('click')
+  expect(w.find('input[type=email]').exists()).toBe(true)
+  expect(w.find('h1').text()).toBe('Masuk')
+})
+
 test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
   const fetchMock = vi
     .fn()
@@ -28,6 +42,7 @@ test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
   vi.stubGlobal('fetch', fetchMock)
   const w = mount(App)
   await flushPromises()
+  await w.get('[data-testid=masuk]').trigger('click')
   await w.get('input[type=email]').setValue('a@b.id')
   await w.get('input[type=password]').setValue('salah')
   await w.get('form').trigger('submit')
@@ -59,6 +74,7 @@ test('dengan sesi menampilkan ringkasan laporan dalam rupiah', async () => {
   const w = mount(App)
   await flushPromises()
   expect(w.get('[data-testid=ringkasan]').text()).toContain('150.000')
+  expect(w.text()).not.toContain('Kasir untuk usaha kecil')
 })
 
 test('sesi impersonate menampilkan spanduk, berhenti kembali ke superadmin', async () => {
