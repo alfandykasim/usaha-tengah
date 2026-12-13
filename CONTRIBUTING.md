@@ -38,7 +38,7 @@ Template: `.gitlab/issue_templates/Fitur.md`, `Bug.md`. Issue dibuat **sebelum**
 ```
 
 - Jenis: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
-- Modul: `lisensi`, `sinkron`, `laporan`, `admin`, `auth`, `db`, `web`, `server`, `deploy`, `kontrak`
+- Modul: `lisensi`, `sinkron`, `laporan`, `admin`, `auth`, `db`, `web`, `server`, `deploy`, `kontrak`, `protokol`
 - Contoh: `feat(lisensi): aktivasi perangkat dengan serial key (P5)`
 
 ## 4. Merge Request
@@ -66,7 +66,7 @@ glab mr create --target-branch main --title "feat(lisensi): ..." --description "
 ## 6. Checklist sebelum minta review
 
 - [ ] Branch dari `main`, MR ke `main`, ada `Closes #<no>`.
-- [ ] Tes lulus (`pnpm test` setelah `P1`).
+- [ ] `cargo test` dan `cargo clippy -- -D warnings` lulus (setelah `P1`); tes web bila menyentuh `web/`.
 - [ ] Kontrak API (`docs/api/`) cocok dengan kode.
 - [ ] Tidak ada rahasia di commit (`.env` tidak ikut).
 - [ ] Dokumen di bagian 5 sudah diperbarui.

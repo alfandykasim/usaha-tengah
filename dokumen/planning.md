@@ -1,10 +1,10 @@
 # Rencana (planning.md) — UsahaCentrall
 
-Rencana induk server pusat UsahaKu. Antrean kerja ada di [ROADMAP.md](../ROADMAP.md); kontrak antarmuka di [API-CONTRACT.md](../API-CONTRACT.md). Rencana sisi aplikasi ada di repo UsahaKu (`dokumen/planning.md` bagian 5.1, butir `M18`–`M22`).
+Rencana induk server pusat UsahaKu. Antrean kerja ada di [ROADMAP.md](../ROADMAP.md); kontrak antarmuka di [API-CONTRACT.md](../API-CONTRACT.md). Rencana sisi aplikasi ada di repo UsahaKu (`dokumen/planning.md` bagian 5.1, butir `M18`–`M23`).
 
 ## 1. Tujuan
 
-1. Menerbitkan **serial key** untuk tiap aplikasi UsahaKu yang terjual.
+1. Menerima **serial** UsahaKu yang terjual, mengikatnya ke tenant, dan mengaktifkan perangkat untuk sinkron.
 2. Menerima **sinkron data** dari tiap database kantor (satu arah, kantor → pusat) tanpa mengganggu kasir.
 3. Menampilkan **laporan online** per kantor atau gabungan bagi pemilik tenant.
 4. Memberi **superadmin** (penjual) akses ke semua tenant lewat **impersonate** yang tercatat.
@@ -18,39 +18,45 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | Tenant | Satu pelanggan (pemilik usaha). Punya 1 atau lebih kantor. |
 | Kantor | Satu database sumber UsahaKu (SQLite, atau MySQL bersama untuk beberapa perangkat). Lima kantor = lima sinkron terpisah. |
 | Perangkat | Satu pemasangan aplikasi (exe/Android/Linux). |
-| Serial key | Kunci aktivasi, terikat ke tenant, dengan batas jumlah perangkat. |
+| Serial | Kunci lisensi UsahaKu (`UK1.…`, bertanda tangan Ed25519). Sudah ada di aplikasi; server pusat menambah aktivasi online di atasnya. |
+| Crate protokol | `usahaku-protocol`: kode Rust yang dipakai bersama oleh aplikasi dan server (tipe data, daftar tabel sinkron, aturan konflik, pemeriksaan serial). |
 | Owner / superadmin | Peran pengguna web. |
 
 ## 3. Teknologi dan keputusan
 
 **Prinsip pemilihan:**
-1. **Gratis dulu, tetapi tidak terkunci vendor.** Seluruh aplikasi = satu image Docker + satu PostgreSQL standar. Pindah dari hosting gratis ke server sendiri cukup mengganti variabel lingkungan dan domain.
-2. **Ringan dan cepat.** Tanpa SSR dan tanpa kerangka berat; halaman laporan adalah SPA statis yang disajikan server yang sama.
-3. **Tipe data dipakai bersama** oleh server dan web, supaya bagian-bagian aplikasi tidak saling salah paham.
+1. **Satu bahasa dengan aplikasi.** UsahaKu sudah Rust. Server memakai kode dan tipe yang sama, sehingga perbedaan pemahaman ketahuan saat *compile*, bukan di komputer pelanggan (aplikasi terpasang paling sulit diperbarui).
+2. **Gratis dulu, tetapi tidak terkunci vendor.** Satu biner di satu image Docker + satu PostgreSQL standar. Pindah dari hosting gratis ke server sendiri cukup mengganti variabel lingkungan dan domain.
+3. **Ringan dan cepat.** Satu biner kecil dan hemat memori; web berupa berkas statis yang disajikan biner yang sama.
 4. **Mutakhir tetapi mapan**, bukan eksperimen.
 
 | Hal | Pilihan | Alasan |
 | :--- | :--- | :--- |
-| Runtime | Node.js LTS | Ada di semua hosting dan mudah dikemas Docker. |
-| Server | **Hono** (TypeScript) | Ringan; kode yang sama dapat berjalan di Node.js, Bun, Deno, Cloudflare Workers, Vercel, dan AWS Lambda; klien RPC bertipe otomatis untuk web. |
-| Validasi & kontrak | **Zod** + OpenAPI otomatis (`@hono/zod-openapi`) | Spesifikasi API dibuat dari kode, jadi tidak bisa menyimpang dari kenyataan. |
-| Database | **PostgreSQL standar** + **Drizzle ORM** (migrasi SQL di repo) | Hanya Postgres biasa, tanpa SDK khusus vendor; bisa di Neon, Supabase, atau Postgres di server sendiri. |
-| Login web | **Better Auth** + plugin admin | Akun tersimpan di database sendiri (ikut pindah bersama datanya); plugin admin menyediakan peran dan **impersonate** bawaan. |
-| Web | **Vue 3 + Vite + Tailwind CSS v4 + shadcn-vue** (Reka UI) | Tampilan modern dan ringan; grafik laporan memakai komponen chart shadcn-vue (Unovis). |
-| Repo | Satu repo (monolit), pnpm workspace: `server/`, `web/` | Kontrak dan tipe di satu tempat. |
-| Tes & mutu | Vitest, Biome | Ditetapkan final saat `P1`. |
-| Kemasan | **Docker**: satu image (API + web) dan `docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
+| Bahasa & server | **Rust** + **Axum** (Tokio) | Sama dengan aplikasi; satu biner; hemat memori. |
+| Kontrak bersama | Crate **`usahaku-protocol`** (di workspace UsahaKu, `M23`) | Tipe permintaan/respons, daftar tabel sinkron, aturan konflik, dan pemeriksaan serial dipakai aplikasi dan server. Server mengambilnya lewat git dependency yang dikunci ke tag. |
+| Database | **PostgreSQL standar** + **SQLx** | Migrasi SQL tertanam (`sqlx::migrate!`), kolom `jsonb` lewat `Json<T>`, metadata kueri disimpan di `.sqlx` agar build tanpa database. |
+| Dokumentasi API & tipe web | **utoipa** + `utoipa-axum` → `openapi.json` → tipe TypeScript untuk web | Spesifikasi dibuat dari kode Rust, jadi tidak bisa menyimpang. |
+| Login web | **Dibuat sendiri**: hash argon2 (sama dengan aplikasi), sesi di tabel Postgres, cookie HttpOnly | Kebutuhan kecil: tanpa login sosial dan tanpa email di tahap awal. Bagian paling sensitif; wajib tes keamanan. |
+| Token perangkat | Token acak (string buram), disimpan ter-hash, bisa dicabut | Sederhana dan bisa dicabut. |
+| Web | **Vue 3 + Vite + Tailwind CSS v4 + shadcn-vue** (Reka UI) | Tampilan modern dan ringan; grafik memakai komponen chart shadcn-vue (Unovis). Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
+| Repo | Satu repo (monolit): `server/` (Cargo) dan `web/` (pnpm) | Kontrak dan tipe di satu tempat. |
+| Tes & mutu | `cargo test`, `cargo clippy`, `cargo fmt`; web: Vitest + Biome | Web ditetapkan final saat `P1`. |
+| Kemasan | **Docker** multi-stage: satu image (biner + berkas web) dan `docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
 | Remote | GitLab `alfandy/usaha-tengah` | Sama seperti UsahaKu. |
 
-**Perubahan dari rencana awal:** Express diganti Hono, Supabase Auth diganti Better Auth. Alasannya portabilitas: Supabase Auth hanya enak dipakai di Supabase, dan menjalankan Supabase sendiri di server lokal berat. Supabase tetap boleh dipakai sebagai **tempat Postgres gratis**.
+**Riwayat keputusan** (agar tidak diperdebatkan ulang):
+1. Rencana awal: Express + Vue + Supabase Auth.
+2. Diganti Hono + Better Auth demi portabilitas (Supabase Auth hanya enak di Supabase).
+3. **Final: Rust + Axum + auth sendiri**, karena aplikasi sudah Rust dan sudah memiliki kode lisensi (`license.rs`), daftar tabel sinkron (`SYNC_TABLES`), dan aturan konflik (`sync.rs`) yang bisa dipakai bersama. Go dipertimbangkan dan tidak dipilih: tidak berbagi kode dengan aplikasi. Kecepatan bahasa **bukan** alasan utama; beban server ini kecil dan penentu kecepatan adalah database.
 
 ### 3.1 Portabilitas (aturan wajib)
 
 1. Semua konfigurasi lewat **variabel lingkungan** (`.env.example`); tidak ada alamat atau kunci di kode.
 2. Hanya fitur PostgreSQL standar; tanpa SDK Supabase/Neon di kode.
-3. Satu image Docker; tidak ada kode khusus platform (mis. fungsi serverless).
-4. Migrasi database = berkas SQL di repo, jalan di Postgres mana pun.
+3. Satu image Docker; tidak ada kode khusus platform.
+4. Migrasi database = berkas SQL di `migrations/`, dijalankan server saat start.
 5. **Pakai domain sendiri sejak hari pertama** (mis. `pusat.domainanda.com` diarahkan ke hosting). Aplikasi UsahaKu menyimpan *URL server pusat*; bila domain tetap, pindah hosting tidak mengubah apa pun di komputer pelanggan. Domain adalah satu-satunya biaya yang disarankan.
+6. **Image dibangun di CI GitLab**, bukan di hosting gratis (build Rust lama dan boros memori); hosting hanya menjalankan image jadi. Dukungan tiap hosting untuk menarik image dipastikan di `P10`.
 
 ### 3.2 Tempat deploy (keadaan Desember 2026; syarat layanan bisa berubah, cek ulang sebelum dipakai)
 
@@ -61,8 +67,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | **Koyeb** | Satu layanan kecil (512 MB) | Laporan tentang perilaku tidur berbeda-beda; cek. |
 | **Oracle Cloud (VM Always Free)** | VM selalu hidup | Daftar ketat; dikelola sendiri. |
 | **Server sendiri** (mini PC, VPS, Raspberry Pi) | Biaya listrik/sewa | `docker compose up -d` + domain/tunnel. |
-| Cloudflare Workers | Belum diuji | Batas CPU paket gratis perlu dicek untuk sinkron massal; bukan pilihan utama. |
-| ~~Vercel Hobby~~ | **Tidak boleh** | Syarat Hobby hanya untuk pemakaian non-komersial; aplikasi ini komersial (jual lisensi). |
+| ~~Vercel Hobby~~ | **Tidak boleh** | Syarat Hobby hanya untuk pemakaian non-komersial; aplikasi ini komersial (jual lisensi). Vercel juga tidak cocok untuk biner Rust yang berjalan terus. |
 | Fly.io, Railway | Tidak lagi gratis penuh | Hanya kredit/uji coba. |
 
 **Database gratis:** Neon (±1 GB per proyek, mati otomatis setelah 5 menit sepi, tidak di-pause mingguan) atau Supabase (±500 MB, bisa **di-pause** bila seminggu sepi). Saran awal: **Neon**; kode tidak berubah bila ganti. Kapasitas gratis habis bila pelanggan banyak; itulah saatnya pindah ke server sendiri atau paket berbayar.
@@ -71,31 +76,30 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 
 1. Siapkan mesin dengan Docker.
 2. `pg_dump` dari database lama, lalu pulihkan ke Postgres di `docker-compose`.
-3. Salin `.env` (ubah `DATABASE_URL` dan `BETTER_AUTH_URL`), jalankan `docker compose up -d`.
+3. Salin `.env` (ubah `DATABASE_URL` dan `PUBLIC_URL`), jalankan `docker compose up -d`.
 4. Arahkan domain ke server (A record atau tunnel); HTTPS lewat reverse proxy (dipilih saat `P10`).
 5. Domain sama → aplikasi pelanggan tidak perlu diubah.
 
 ## 4. Arsitektur
 
 ```
-Aplikasi UsahaKu (per kantor, offline-first)
-   │  HTTPS + token perangkat, bila ada internet
-   ▼
-┌────────────── satu image Docker ──────────────┐
-│ Hono (server/)  ─ Better Auth (/api/auth/*)   │──── PostgreSQL
-│    └─ menyajikan web/ (build Vue)             │     (Neon / Supabase / lokal)
-└────────────────────────────────────────────────┘
-   ▲
-   │ cookie sesi (satu domain dengan API)
-Browser pemilik / superadmin
+Aplikasi UsahaKu (Rust/Tauri, offline-first)        Browser pemilik / superadmin
+   │  HTTPS + token perangkat, bila ada internet         │  cookie sesi
+   ▼                                                     ▼
+┌─────────────────── satu biner Rust (Docker) ───────────────────┐
+│ Axum: /api/v1/…  ·  login & sesi  ·  menyajikan web/ (Vue)     │──── PostgreSQL
+│ memakai crate usahaku-protocol (sama dengan aplikasi)          │     (Neon / Supabase / lokal)
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 Struktur repo (setelah `P1`):
 
 ```
-server/        Hono + TypeScript
+Cargo.toml     workspace Rust
+server/        crate Axum
 web/           Vue 3 + Vite + shadcn-vue
-drizzle/       migrasi SQL
+migrations/    migrasi SQL (SQLx)
+.sqlx/         metadata kueri (di-commit)
 Dockerfile, docker-compose.yml
 docs/api/      kontrak per modul
 dokumen/       rencana
@@ -105,12 +109,13 @@ dokumen/       rencana
 
 | Tabel | Isi |
 | :--- | :--- |
-| `user`, `session`, `account`, `verification` | Dikelola Better Auth. Plugin admin menambah `role`, status blokir, dan `impersonatedBy` di sesi. |
+| `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`superadmin`), `aktif`, `dibuat_pada` |
+| `sesi` | `id_hash`, `user_id`, `kedaluwarsa`, `impersonated_by` (null bila sesi biasa), `dibuat_pada` |
 | `tenants` | `id`, `nama`, `dibuat_pada`, `aktif` |
 | `tenant_anggota` | `user_id`, `tenant_id` (pemilik tenant); superadmin tidak terikat tenant |
 | `kantor` | `id`, `tenant_id`, `nama`, `dibuat_pada` |
-| `serial_keys` | `id`, `tenant_id`, `hash_key`, `maks_perangkat` (bawaan 1), `status` (`aktif`/`dicabut`), `catatan` |
-| `perangkat` | `id`, `serial_key_id`, `kantor_id`, `device_id`, `nama`, `platform`, `terakhir_terlihat` |
+| `serial_terdaftar` | `id`, `tenant_id`, `hash_serial`, `nama_di_serial`, `berakhir`, `maks_perangkat` (bawaan 1), `status` (`aktif`/`dicabut`), `catatan` |
+| `perangkat` | `id`, `serial_id`, `kantor_id`, `device_id`, `nama`, `platform`, `token_hash`, `terakhir_terlihat` |
 | `data_sinkron` | PK `(kantor_id, tabel, row_id)`; `updated_at`, `dihapus`, `data jsonb`, `diterima_pada` |
 | `status_sinkron` | per kantor: `terakhir_sinkron`, `skema_versi` |
 | `impersonate_log` | `aktor`, `tenant_id`, `waktu` |
@@ -121,31 +126,33 @@ dokumen/       rencana
 
 ## 6. Alur utama
 
-**Aktivasi:** admin membuat key → penjual memberikannya ke pelanggan → aplikasi: isi URL server + key → `POST /aktivasi` → token perangkat + kantor → tersimpan di aplikasi.
+**Aktivasi:** serial diterbitkan (lihat keputusan terbuka 1) → admin mendaftarkannya ke tenant → pelanggan mengisi *URL server pusat* dan serial di aplikasi → `POST /aktivasi` → server memeriksa tanda tangan serial dengan **kode yang sama** dengan aplikasi, memeriksa kuota perangkat → token perangkat + kantor tersimpan di aplikasi. Aplikasi tetap berjalan offline dengan pemeriksaan serial yang sudah ada; server hanya untuk sinkron.
 
 **Sinkron:** aplikasi mengantre baris `synced = 0` per tabel, mengirim bertahap (maks 500 baris) di latar belakang bila ada koneksi; server upsert idempoten (`updated_at` terbaru menang); aplikasi menandai terkirim. Gagal/timeout → coba lagi nanti; kasir tidak terganggu.
 
-**Laporan:** pemilik login (Better Auth, cookie sesi) → Vue memanggil `/laporan/*` → server menentukan tenant dari akun → kueri gabungan atau per kantor.
+**Laporan:** pemilik login → Vue memanggil `/laporan/*` → server menentukan tenant dari sesi → kueri gabungan atau per kantor.
 
-**Impersonate:** superadmin memilih pemilik sebuah tenant → Better Auth membuat sesi **sebagai pemilik itu** yang bertanda `impersonatedBy` (bawaan berlaku 1 jam) → web menampilkan spanduk "Anda melihat sebagai …" dengan tombol berhenti → setiap mulai impersonate dicatat di `impersonate_log`.
+**Impersonate:** superadmin memilih pemilik sebuah tenant → server membuat sesi **sebagai pemilik itu** dengan `impersonated_by` terisi (berlaku 1 jam) → web menampilkan spanduk "Anda melihat sebagai …" dengan tombol berhenti → setiap mulai impersonate dicatat di `impersonate_log`.
 
 ## 7. Menjaga dua repo tetap sejalan
 
-1. **Kontrak lintas repo hanya endpoint perangkat** (`/aktivasi`, `/lisensi/*`, `/sinkron/*`). Endpoint web (laporan, admin) bersifat internal; tipenya dibagi lewat klien RPC Hono dalam satu repo.
-2. Kontrak ditulis di repo ini; UsahaKu mengikuti. Setelah `P1`, berkas **`openapi.json` dibuat dari kode** (Zod) dan di-commit; CI gagal bila tidak mutakhir. Berkas `docs/api/` menjelaskan aturannya.
-3. Perubahan kontrak = Issue di kedua repo, saling tertaut (ID butir pasangan: `P4`/`P5` ↔ `M19`, `P6` ↔ `M20`, `P7`/`P8` ↔ `M21`, `P9` ↔ `M22`).
-4. Versi API di path; versi skema aplikasi di header `X-Skema-Versi`; server menolak yang di luar rentang dengan `426`.
-5. Daftar tabel sinkron resmi dipegang `server/` dan disalin ke `docs/api/sinkron.md` saat berubah.
-6. Tes kontrak: contoh permintaan/respons di `docs/api/` dijadikan fixture tes server; aplikasi memakai fixture yang sama untuk server tiruan.
+1. **Sumber kebenaran = crate `usahaku-protocol`** (tipe, daftar tabel sinkron, aturan konflik, pemeriksaan serial). Aplikasi dan server sama-sama memakainya, jadi perbedaan menjadi galat compile.
+2. Mengubah protokol = tag baru crate (`protocol-vX.Y.Z`) di repo UsahaKu; server menaikkan tag-nya di `Cargo.toml`. Keduanya harus compile dan lulus tes sebelum rilis.
+3. `openapi.json` dibuat dari kode (utoipa) dan di-commit; CI gagal bila tidak mutakhir. Tipe TypeScript untuk web dibuat darinya.
+4. **Lintas repo hanya endpoint perangkat** (`/aktivasi`, `/lisensi/*`, `/sinkron/*`). Endpoint web (`/auth/*`, `/laporan/*`, `/admin/*`) internal.
+5. Versi API di path; versi skema aplikasi di header `X-Skema-Versi`; server menolak yang di luar rentang dengan `426`.
+6. Perubahan kontrak = Issue di kedua repo, saling tertaut (pasangan ID: `P12` ↔ `M23`, `P4`/`P5` ↔ `M19`, `P6` ↔ `M20`, `P7`/`P8` ↔ `M21`, `P9` ↔ `M22`).
+7. Tes kontrak: contoh permintaan/respons di `docs/api/` dijadikan fixture tes.
 
 ## 8. Keputusan terbuka
 
-| Hal | Usulan sementara |
-| :--- | :--- |
-| Batas waktu tanpa verifikasi key | Aplikasi tetap penuh (offline-first); tentukan lagi bersama model bisnis (`J16` di UsahaKu). |
-| Key kedaluwarsa / langganan | Belum; hanya `aktif`/`dicabut`. |
-| Email (undangan, lupa kata sandi) | Tahap awal tanpa email: superadmin membuat akun pemilik dengan kata sandi sementara. Layanan email gratis ditambah kemudian. |
-| Privasi data pelanggan di pusat | Perlu kebijakan dan persetujuan sebelum rilis ke pelanggan (`P11`). |
-| Sinkron dua arah (pusat → kantor) | Tidak termasuk v1.0. |
-| Pindah dari JSONB ke tabel bertipe | Bila laporan lambat. |
-| Kapasitas database gratis | Pantau; pindah server sendiri bila mendekati batas. |
+| # | Hal | Usulan sementara |
+| :--- | :--- | :--- |
+| 1 | **Siapa menerbitkan serial dan di mana kunci privatnya.** Sekarang: alat `buat-serial` di komputer pemilik; kunci privat tidak pernah di internet. Pemilik ingin tombol "buat serial" di website. | **Opsi B (usulan):** web menerbitkan serial dengan **kunci penerbit terpisah** yang disimpan sebagai rahasia server; aplikasi menerima **daftar** beberapa kunci publik (kunci lama + kunci web), sehingga kunci web bisa dicabut lewat pembaruan aplikasi dan kunci lama tetap offline. **Opsi A:** kunci tetap offline; web hanya **mendaftarkan** serial yang dibuat dengan `buat-serial` (paling aman, kurang nyaman). Putuskan sebelum `P4`. |
+| 2 | **Format serial.** `UK1.` hanya memuat nama usaha dan tanggal berakhir, dan boleh dipakai banyak perangkat. Pemilik ingin batas perangkat atau key kelompok. | Format baru `UK2.` memuat juga batas perangkat; **batas ditegakkan server saat aktivasi** (aplikasi offline tidak bisa menegakkannya). Serial `UK1.` tetap diterima; batasnya diatur admin saat mendaftarkan (bawaan 1). |
+| 3 | Setelah lisensi berakhir | Sinkron ke pusat berhenti; aplikasi mengikuti aturan lisensi offline yang sudah ada. |
+| 4 | Email (undangan, lupa kata sandi) | Tahap awal tanpa email: superadmin membuat akun pemilik dengan kata sandi sementara. |
+| 5 | Privasi data pelanggan di pusat | Perlu kebijakan dan persetujuan sebelum rilis ke pelanggan (`P11`). |
+| 6 | Sinkron dua arah (pusat → kantor) | Tidak termasuk v1.0. |
+| 7 | Pindah dari JSONB ke tabel bertipe | Bila laporan lambat. |
+| 8 | Kapasitas database gratis | Pantau; pindah server sendiri bila mendekati batas. |

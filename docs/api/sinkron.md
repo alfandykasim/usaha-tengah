@@ -30,7 +30,7 @@ Respons `200`:
 - **Kunci baris di pusat:** `(kantor_id, tabel, id)`. `kantor_id` diambil dari token perangkat, **bukan** dari isi permintaan. `id` dari aplikasi disimpan sebagai teks.
 - **Idempoten & konflik:** baris disimpan bila `updated_at` lebih baru dari yang ada; bila sama/lebih lama → `dilewati`. Mengirim ulang batch yang sama aman. Ini sama dengan aturan sinkron lokal UsahaKu ("`updated_at` terbaru menang").
 - **Hapus:** `dihapus: true` menandai baris hapus (soft); data tetap ada untuk laporan.
-- **Tabel yang diterima** = daftar `SYNC_TABLES` di UsahaKu (47 tabel pada saat draf ini ditulis, dari `crates/core/src/schema.rs`). Tabel di luar daftar → `ditolak` dengan `TABEL_TIDAK_DIKENAL`; **daftar resmi dipegang repo ini** (`server/` memuat `TABEL_SINKRON`) dan UsahaKu menyesuaikan.
+- **Tabel yang diterima** = daftar `SYNC_TABLES` (47 tabel pada saat draf ini ditulis; sekarang di `crates/core/src/schema.rs` UsahaKu) yang dipindahkan ke crate bersama `usahaku-protocol` (`M23`/`P12`), sehingga aplikasi dan server memakai **satu daftar yang sama**. Tabel di luar daftar → `ditolak` dengan `TABEL_TIDAK_DIKENAL`.
 - **Gambar tidak dikirim:** kolom berisi gambar/berkas (foto bukti, KTP, foto cucian, foto barang) dikosongkan oleh aplikasi sebelum kirim; baris metadatanya tetap dikirim. Aplikasi yang mengirim kolom gambar → `422 KOLOM_GAMBAR_DILARANG`.
 - **Tidak boleh mengganggu kasir:** aplikasi mengirim di latar belakang, bertahap, dan hanya bila ada koneksi; server membalas cepat (tulis massal dalam satu transaksi).
 - Header `X-Skema-Versi` wajib; di luar rentang yang didukung → `426`.

@@ -1,19 +1,21 @@
 # Admin (P4, P9)
 
-Pasangan di UsahaKu: `M22`. Hanya peran `superadmin`.
+Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **internal** (web ↔ server); UsahaKu tidak memakainya.
 
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
 | GET | `/admin/tenant` | superadmin | Daftar tenant. `P4` |
 | POST | `/admin/tenant` | superadmin | Buat tenant dan akun pemilik (email + kata sandi sementara). `P4` |
-| GET | `/admin/serial-key` | superadmin | Daftar key (filter tenant/status). `P4` |
-| POST | `/admin/serial-key` | superadmin | Buat key: tenant, `maks_perangkat` (bawaan 1), catatan. `P4` |
-| POST | `/admin/serial-key/:id/cabut` | superadmin | Cabut key (perangkat terikat tidak bisa aktivasi ulang). `P4` |
+| GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
+| POST | `/admin/serial` | superadmin | Daftarkan serial ke tenant: `tenant_id`, `serial`, `maks_perangkat` (bawaan 1), `catatan`. Bila penerbitan di web diputuskan (planning bagian 8, nomor 1), body boleh berisi `nama` + `berakhir` sebagai ganti `serial`. `P4` |
+| POST | `/admin/serial/:id/cabut` | superadmin | Cabut serial (perangkat terikat tidak bisa aktivasi ulang). `P4` |
+| POST | `/admin/impersonate` | superadmin | Body `user_id` (pemilik tenant) → sesi baru sebagai pemilik itu, bertanda `impersonated_by`, berlaku 1 jam. Dicatat. `P9` |
+| POST | `/admin/impersonate/berhenti` | sesi impersonate | Kembali ke sesi superadmin. `P9` |
 | GET | `/admin/impersonate-log` | superadmin | Riwayat impersonate: siapa, tenant, kapan. `P9` |
 
 ## Aturan
 
-- Format key: `UK-XXXX-XXXX-XXXX` (acak kriptografis, tanpa huruf mirip `0/O`, `1/I`). Key disimpan **ter-hash**; teks aslinya hanya ditampilkan sekali saat dibuat.
-- **Impersonate** memakai fitur admin Better Auth: superadmin memilih pemilik sebuah tenant dan mendapat sesi sebagai pemilik itu (bertanda `impersonatedBy`, bawaan 1 jam), lalu bisa berhenti kapan saja. Setiap awal impersonate dicatat (aktor, tenant, waktu). Rute mulai/berhenti dikelola Better Auth di `/api/auth/*`; endpoint di atas hanya menyediakan log.
-- Berkas ini **internal** (web ↔ server); UsahaKu tidak memakainya.
-- Mencabut key tidak menghapus data yang sudah tersinkron.
+- Server hanya menyimpan **hash** serial dan metadatanya (nama di serial, tanggal berakhir); teks serial tidak disimpan setelah didaftarkan.
+- Mencabut serial tidak menghapus data yang sudah tersinkron.
+- Target impersonate hanya akun `owner`; superadmin tidak bisa meng-impersonate superadmin lain.
+- Setiap awal impersonate dicatat otomatis (aktor, tenant, waktu).

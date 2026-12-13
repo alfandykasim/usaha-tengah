@@ -1,6 +1,6 @@
 # Laporan (P7, P8)
 
-Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi Better Auth.
+Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
