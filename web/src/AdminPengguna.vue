@@ -113,7 +113,7 @@ onMounted(muat)
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat pengguna…</p>
     <div v-if="galat && !sasaran" class="flex flex-wrap items-center gap-2">
       <p role="alert" class="text-sm text-destructive">{{ galat }}</p>
-      <Button v-if="!siap" hierarchy="secondary" :class="!desktop && 'min-h-11'" @click="muat">Coba lagi</Button>
+      <Button v-if="!siap" hierarchy="secondary" @click="muat">Coba lagi</Button>
     </div>
 
     <section v-if="siap" class="kartu flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="judul-daftar-akun">
@@ -163,9 +163,9 @@ onMounted(muat)
         <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter.">
           <input :ref="(el) => { inputSandi = el as HTMLInputElement | null }" v-model="sandi" :disabled="menyimpan" required minlength="8" maxlength="1024" type="password" autocomplete="new-password" class="isian min-h-11" />
         </Bidang>
-        <div class="flex flex-wrap justify-end gap-2 pt-2">
-          <Button :disabled="menyimpan" type="button" hierarchy="secondary" class="min-h-11" @click="tutup">Batal</Button>
-          <Button :disabled="menyimpan" type="submit" class="min-h-11">{{ menyimpan ? 'Mereset…' : 'Reset dan akhiri sesi' }}</Button>
+        <div class="action-group pt-2">
+          <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="tutup">Batal</Button>
+          <Button :disabled="menyimpan" type="submit">{{ menyimpan ? 'Mereset…' : 'Reset dan akhiri sesi' }}</Button>
         </div>
       </form>
     </Lembar>
