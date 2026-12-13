@@ -1,16 +1,80 @@
-use axum::{routing::get, Router};
+mod api;
+mod auth;
+
+use std::sync::Arc;
+
+use axum::{extract::State, http::StatusCode, routing::get, Json, Router};
+use serde_json::json;
+use sqlx::PgPool;
 use tower_http::services::{ServeDir, ServeFile};
 
-async fn health() -> &'static str {
-    "ok"
+use api::{ok, TIDAK_DITEMUKAN};
+
+#[derive(Clone)]
+pub struct AppState {
+    pub db: PgPool,
+    /// Cookie sesi diberi `Secure` bila PUBLIC_URL memakai https.
+    pub secure: bool,
+    pembatas: Arc<auth::PembatasLogin>,
+    hash_palsu: Arc<String>,
 }
 
-/// Rute API plus berkas statis web; rute tak dikenal jatuh ke index.html (SPA).
-fn app(web_dir: &str) -> Router {
+impl AppState {
+    pub fn baru(db: PgPool, secure: bool) -> Self {
+        Self {
+            db,
+            secure,
+            pembatas: Arc::default(),
+            hash_palsu: Arc::new(auth::hash_kata_sandi("hash-palsu")),
+        }
+    }
+}
+
+async fn health(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
+    match sqlx::query("SELECT 1").execute(&state.db).await {
+        Ok(_) => (StatusCode::OK, ok(json!({ "status": "ok", "db": "ok" }))),
+        Err(e) => {
+            tracing::error!("health: database tidak terjangkau: {e}");
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                ok(json!({ "status": "error", "db": "error" })),
+            )
+        }
+    }
+}
+
+/// Rute API plus berkas statis web; rute web tak dikenal jatuh ke index.html (SPA), rute `/api` tak dikenal 404 JSON.
+fn app(state: AppState, web_dir: &str) -> Router {
     let spa = ServeDir::new(web_dir).fallback(ServeFile::new(format!("{web_dir}/index.html")));
+    let api = auth::routes().fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
+        .nest("/api/v1", api)
         .fallback_service(spa)
+        .with_state(state)
+}
+
+/// `usaha-pusat buat-superadmin <email>`: kata sandi dibaca dari baris pertama stdin.
+async fn buat_superadmin(db: &PgPool, email: &str) {
+    let mut kata = String::new();
+    std::io::stdin()
+        .read_line(&mut kata)
+        .expect("gagal membaca kata sandi");
+    let kata = kata.trim_end_matches(['\r', '\n']);
+    assert!(kata.len() >= 8, "kata sandi minimal 8 karakter");
+    let hasil =
+        sqlx::query("INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'superadmin')")
+            .bind(email.trim().to_lowercase())
+            .bind(auth::hash_kata_sandi(kata))
+            .execute(db)
+            .await;
+    match hasil {
+        Ok(_) => println!("superadmin dibuat: {email}"),
+        Err(e) => {
+            eprintln!("gagal membuat superadmin: {e}");
+            std::process::exit(1);
+        }
+    }
 }
 
 #[tokio::main]
@@ -26,13 +90,22 @@ async fn main() {
         .run(&pool)
         .await
         .expect("migrasi gagal");
+
+    let args: Vec<String> = std::env::args().collect();
+    if let [_, perintah, email] = args.as_slice() {
+        if perintah == "buat-superadmin" {
+            return buat_superadmin(&pool, email).await;
+        }
+    }
+
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".into());
     let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "../web/dist".into());
+    let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
         .await
         .expect("gagal membuka port");
     tracing::info!("mendengarkan di port {port}");
-    axum::serve(listener, app(&web_dir))
+    axum::serve(listener, app(AppState::baru(pool, secure), &web_dir))
         .await
         .expect("server berhenti");
 }
@@ -40,18 +113,15 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{
-        body::Body,
-        http::{Request, StatusCode},
-    };
+    use axum::{body::Body, http::Request};
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
-    async fn get_path(path: &str) -> (StatusCode, String) {
+    async fn get_path(db: PgPool, path: &str) -> (StatusCode, String) {
         let dir = std::env::temp_dir().join("usaha-pusat-tes");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("index.html"), "<html>web</html>").unwrap();
-        let res = app(dir.to_str().unwrap())
+        let res = app(AppState::baru(db, false), dir.to_str().unwrap())
             .oneshot(Request::get(path).body(Body::empty()).unwrap())
             .await
             .unwrap();
@@ -60,16 +130,34 @@ mod tests {
         (status, String::from_utf8(body.to_vec()).unwrap())
     }
 
-    #[tokio::test]
-    async fn health_ok() {
-        assert_eq!(get_path("/health").await, (StatusCode::OK, "ok".into()));
+    #[sqlx::test(migrations = "../migrations")]
+    async fn health_ok(db: PgPool) {
+        let (status, body) = get_path(db, "/health").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body, r#"{"data":{"db":"ok","status":"ok"}}"#);
     }
 
-    #[tokio::test]
-    async fn rute_tak_dikenal_menyajikan_index() {
-        let (status, body) = get_path("/laporan/ringkasan").await;
+    #[sqlx::test(migrations = "../migrations")]
+    async fn health_503_bila_database_mati(db: PgPool) {
+        db.close().await;
+        assert_eq!(
+            get_path(db, "/health").await.0,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn rute_web_tak_dikenal_menyajikan_index(db: PgPool) {
+        let (status, body) = get_path(db, "/laporan/ringkasan").await;
         assert_eq!(status, StatusCode::OK);
         assert!(body.contains("web"));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn rute_api_tak_dikenal_404_json(db: PgPool) {
+        let (status, body) = get_path(db, "/api/v1/tidak-ada").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(body.contains("TIDAK_DITEMUKAN"));
     }
 }
 

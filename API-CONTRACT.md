@@ -54,7 +54,7 @@ Galat:
 
 ### Healthcheck
 
-`GET /health` (tanpa autentikasi, di luar `/api/v1`) → `200 {"data":{"status":"ok","db":"ok"}}`. Menjalankan satu kueri ringan ke database; juga dipakai penjadwal agar layanan gratis tidak tidur atau database tidak ter-pause.
+`GET /health` (tanpa autentikasi, di luar `/api/v1`) → `200 {"data":{"status":"ok","db":"ok"}}`. Menjalankan satu kueri ringan ke database; bila database tidak terjangkau → `503 {"data":{"status":"error","db":"error"}}`; juga dipakai penjadwal agar layanan gratis tidak tidur atau database tidak ter-pause.
 
 ## Indeks modul
 

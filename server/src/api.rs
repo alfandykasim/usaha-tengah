@@ -1,0 +1,52 @@
+//! Amplop respons sesuai API-CONTRACT.md: `{"data": …}` atau `{"error": {"kode", "pesan"}}`.
+use axum::{
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde::Serialize;
+use serde_json::json;
+
+pub struct ApiError {
+    status: StatusCode,
+    kode: &'static str,
+    pesan: &'static str,
+}
+
+impl ApiError {
+    pub const fn new(status: StatusCode, kode: &'static str, pesan: &'static str) -> Self {
+        Self {
+            status,
+            kode,
+            pesan,
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let body = json!({ "error": { "kode": self.kode, "pesan": self.pesan } });
+        (self.status, Json(body)).into_response()
+    }
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(e: sqlx::Error) -> Self {
+        tracing::error!("galat database: {e}");
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "GALAT_SERVER",
+            "Terjadi kesalahan di server. Coba lagi nanti.",
+        )
+    }
+}
+
+pub fn ok<T: Serialize>(data: T) -> Json<serde_json::Value> {
+    Json(json!({ "data": data }))
+}
+
+pub const TIDAK_DITEMUKAN: ApiError = ApiError::new(
+    StatusCode::NOT_FOUND,
+    "TIDAK_DITEMUKAN",
+    "Alamat tidak ditemukan.",
+);
