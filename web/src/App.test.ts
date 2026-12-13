@@ -97,3 +97,26 @@ test('sesi impersonate menampilkan spanduk, berhenti kembali ke superadmin', asy
   expect(w.find('[data-testid=spanduk]').exists()).toBe(false)
   expect(w.text()).toContain('Superadmin')
 })
+
+test('server mati: login menampilkan pesan yang jelas, bukan "Terjadi kesalahan"', async () => {
+  const mati = {
+    ok: false,
+    status: 502,
+    json: async () => Promise.reject(new Error('bukan JSON')),
+  }
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mati))
+  const w = mount(App)
+  await flushPromises()
+  await w.get('input[type=email]').setValue('a@b.id')
+  await w.get('input[type=password]').setValue('x')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(w.get('[role=alert]').text()).toContain('Server tidak terjangkau')
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+  )
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(w.get('[role=alert]').text()).toContain('Server tidak terjangkau')
+})
