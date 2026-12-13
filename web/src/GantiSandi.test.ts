@@ -103,3 +103,21 @@ test('sesi impersonate tidak melihat tombol ganti kata sandi', async () => {
   await flushPromises()
   expect(w.find('[data-testid=buka-ganti-sandi]').exists()).toBe(false)
 })
+
+test('panel ganti kata sandi tidak terbawa ke akun berikutnya setelah keluar', async () => {
+  server(pemilik, () => ok({}))
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-ganti-sandi]').trigger('click')
+  expect(w.find('input[aria-label="Kata sandi lama"]').exists()).toBe(true)
+  const keluar = w.findAll('button').find((b) => b.text() === 'Keluar')
+  await keluar?.trigger('click')
+  await flushPromises()
+  await w.get('[data-testid=masuk]').trigger('click') // landing → form login
+  await w.get('input[type=email]').setValue('p@x.id')
+  await w.get('input[type=password]').setValue('apa-saja-123')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(w.find('[data-testid=buka-ganti-sandi]').exists()).toBe(true)
+  expect(w.find('input[aria-label="Kata sandi lama"]').exists()).toBe(false)
+})

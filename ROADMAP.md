@@ -38,3 +38,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P14`** — Tampilan audit log di halaman superadmin (filter aksi) — melengkapi `P11`
 - [x] **`P15`** — Ganti kata sandi sendiri (pemilik dan superadmin): endpoint, form web — akun pemilik dibuat dengan kata sandi sementara
 - [x] **`P16`** — Landing page publik: halaman depan untuk pengunjung belum login (apa itu UsahaKu, fitur, cara kerja, tombol Masuk); lihat `dokumen/planning.md` bagian 4.1 — hanya web, tanpa endpoint baru
+- [x] **`P18`** — Menu Panduan di web dengan tangkapan layar (masuk, ganti kata sandi, laporan, superadmin)
