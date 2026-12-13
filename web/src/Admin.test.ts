@@ -128,7 +128,16 @@ function serverPalsu() {
     if (url.endsWith('/admin/serial')) return Promise.resolve(ok(salin(serial)))
     if (url.endsWith('/pratinjau'))
       return Promise.resolve(
-        ok({ dari: '2026-12-01', sampai: '2026-12-14', total: { omzet: 12000, jumlah_transaksi: 3, kas_masuk: 12000, kas_keluar: 0 } }),
+        ok({
+          dari: '2026-12-01',
+          sampai: '2026-12-14',
+          total: {
+            omzet: 12000,
+            jumlah_transaksi: 3,
+            kas_masuk: 12000,
+            kas_keluar: 0,
+          },
+        }),
       )
     if (url.endsWith('/sinkron'))
       return Promise.resolve(ok({ kantor: [], token: [] }))
@@ -180,7 +189,12 @@ test('membuat tenant mengirim isian dan memuat ulang daftar', async () => {
   await flushPromises()
   expect(posts.at(-1)).toEqual({
     url: '/api/v1/admin/tenant',
-    body: { nama: 'Toko Baru', email: 'baru@x.id', kata_sandi: 'sementara-1' },
+    body: {
+      nama: 'Toko Baru',
+      email: 'baru@x.id',
+      kata_sandi: 'sementara-1',
+      akun_ada: false,
+    },
   })
   expect(w.get('[data-testid=tenant]').text()).toContain('Toko Baru')
 })
@@ -397,7 +411,9 @@ test('detail tenant terbuka dari Kartu dan pilihan mode tetap tersimpan', async 
     await flushPromises()
     expect(wrapper.get('#detail-tenant-judul').text()).toBe('Warung')
     expect(wrapper.text()).toContain('kontak@x.id')
-    expect(wrapper.get('[data-testid=pratinjau]').text()).toContain('Laporan bulan ini')
+    expect(wrapper.get('[data-testid=pratinjau]').text()).toContain(
+      'Laporan bulan ini',
+    )
     await wrapper.get('[data-testid=tab-detail-kantor]').trigger('click')
     expect(wrapper.text()).toContain('Cabang Utama')
     const back = wrapper

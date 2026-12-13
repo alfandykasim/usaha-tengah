@@ -1,0 +1,64 @@
+//! SEMENTARA (jangan di-commit): membuat fixture golden untuk tes paritas UsahaCentrall.
+use super::*;
+use crate::central::{CentralHttp, HttpReply};
+use serde_json::{json, Value};
+use std::cell::RefCell;
+
+#[derive(Default)]
+struct Tangkap {
+    baris: RefCell<Vec<Value>>,
+}
+impl CentralHttp for Tangkap {
+    fn post_json(&self, _url: &str, _h: &[(&str, &str)], body: &str) -> std::result::Result<HttpReply, String> {
+        let b: Value = serde_json::from_str(body).unwrap();
+        let n = b["baris"].as_array().unwrap().len();
+        self.baris.borrow_mut().push(b);
+        Ok(HttpReply { status: 200, body: format!(r#"{{ "data": {{ "diterima": {n}, "dilewati": 0, "ditolak": [] }} }}"#) })
+    }
+}
+
+fn sql(db: &Db, q: &str) {
+    db.conn.execute_batch(q).unwrap_or_else(|e| panic!("{e}: {q}"));
+}
+
+#[test]
+fn golden() {
+    let db = Db::open_in_memory().unwrap();
+    db.set_setting("central_url", "https://pusat.contoh.com").unwrap();
+    db.set_setting("central_token", "tok_1").unwrap();
+    let seed = std::fs::read_to_string(std::env::var("GOLDEN_SEED").unwrap()).unwrap();
+    sql(&db, &seed);
+    sql(&db, "INSERT INTO temp.session (user_id) VALUES ('u0')");
+    // Semua baris dianggap sudah lama agar tidak tertahan jendela tunda pengiriman.
+    for t in db.sync_tables().unwrap() {
+        if t.has_updated_at() {
+            sql(&db, &format!("UPDATE {} SET updated_at = '2026-12-01 00:00:00'", t.name));
+        }
+    }
+    let http = Tangkap::default();
+    let laporan = db.push_central_blocking(&http).unwrap();
+    assert!(laporan.stopped.is_none(), "{laporan:?}");
+    let (dari, sampai) = ("2026-12-01", "2026-12-31");
+    let expected = json!({
+        "dari": dari, "sampai": sampai,
+        "report": serde_json::to_value(db.report(dari, sampai).unwrap()).unwrap(),
+        "report_sebelumnya": serde_json::to_value(db.report("2026-11-01", "2026-11-30").unwrap()).unwrap(),
+        "report_kosong": serde_json::to_value(db.report("2027-01-01", "2027-01-31").unwrap()).unwrap(),
+        "chart": serde_json::to_value(db.sales_chart(dari, sampai).unwrap()).unwrap(),
+        "per_barang": serde_json::to_value(db.sales_by_product(dari, sampai).unwrap()).unwrap(),
+        "per_kasir": serde_json::to_value(db.sales_by_user(dari, sampai).unwrap()).unwrap(),
+        "pajak": serde_json::to_value(db.tax_report(dari, sampai).unwrap()).unwrap(),
+        "pajak_tahunan": serde_json::to_value(db.tax_report("2026-11-01", "2026-12-31").unwrap()).unwrap(),
+        "piutang": serde_json::to_value(db.receivables_aging("2026-12-14").unwrap()).unwrap(),
+        "utang_supplier": serde_json::to_value(db.supplier_debts().unwrap()).unwrap(),
+        "shift": serde_json::to_value(db.list_shifts(100).unwrap()).unwrap(),
+        "saldo_kas": serde_json::to_value(db.cash_balances().unwrap()).unwrap(),
+        "opname_o1": serde_json::to_value(db.opname_detail("o1").unwrap()).unwrap(),
+    });
+    let rows: Vec<Value> = http.baris.borrow().iter().flat_map(|b| {
+        let tabel = b["tabel"].clone();
+        b["baris"].as_array().unwrap().iter().map(move |r| { let mut r = r.clone(); r["tabel"] = tabel.clone(); r }).collect::<Vec<_>>()
+    }).collect();
+    let out = json!({ "rows": rows, "expected": expected });
+    std::fs::write(std::env::var("GOLDEN_OUT").unwrap(), serde_json::to_string_pretty(&out).unwrap()).unwrap();
+}

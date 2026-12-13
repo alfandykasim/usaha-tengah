@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import type { Filter } from '@/lib/muat'
 
-interface Kantor { kantor_id: string; nama: string }
+interface Kantor { kantor_id: string; nama: string; tenant_id?: string; tenant?: string }
 defineProps<{ tanpaTanggal?: boolean }>()
 const emit = defineEmits<{ kantor: [Kantor[]] }>()
 const f = defineModel<Filter>({ required: true })
@@ -47,10 +47,23 @@ const labelPeriode = computed(() => {
   if (cepat) return cepat.label
   return f.value.dari === f.value.sampai ? tanggal(f.value.dari) : `${tanggal(f.value.dari)} – ${tanggal(f.value.sampai)}`
 })
-const labelKantor = computed(() => kantor.value.find((k) => k.kantor_id === f.value.kantorId)?.nama ?? 'Semua kantor')
+// Satu akun bisa memegang beberapa usaha: pilihan Usaha hanya muncul bila ada lebih dari satu.
+const usaha = computed(() => [...new Map(kantor.value.filter((k) => k.tenant_id).map((k) => [k.tenant_id, k.tenant ?? ''])).entries()])
+const kantorDari = (tenantId: string) => kantor.value.filter((k) => !tenantId || k.tenant_id === tenantId)
+const namaKantor = (k: Kantor) => (usaha.value.length > 1 && k.tenant ? `${k.nama} (${k.tenant})` : k.nama)
+// Ganti usaha: kantor yang bukan milik usaha itu dilepas supaya laporan tidak kosong secara tak terduga.
+const ubahUsaha = (target: Filter) => {
+  if (target.kantorId && !kantorDari(target.tenantId).some((k) => k.kantor_id === target.kantorId)) target.kantorId = ''
+}
+const labelKantor = computed(() => {
+  const k = kantor.value.find((x) => x.kantor_id === f.value.kantorId)
+  const u = usaha.value.find(([id]) => id === f.value.tenantId)?.[1]
+  return k ? namaKantor(k) : u ? `Semua kantor (${u})` : usaha.value.length > 1 ? 'Semua usaha' : 'Semua kantor'
+})
 
 onMounted(async () => {
-  kantor.value = await api<Kantor[]>('/kantor').catch(() => [])
+  const daftar = await api<Kantor[]>('/kantor').catch(() => [])
+  kantor.value = Array.isArray(daftar) ? daftar : []
   emit('kantor', kantor.value)
 })
 </script>
@@ -71,10 +84,16 @@ onMounted(async () => {
       <Bidang label="Dari"><input v-model="f.dari" type="date" aria-label="Dari" class="isian !w-auto" /></Bidang>
       <Bidang label="Sampai"><input v-model="f.sampai" type="date" aria-label="Sampai" class="isian !w-auto" /></Bidang>
     </template>
+    <Bidang v-if="usaha.length > 1" label="Usaha">
+      <select v-model="f.tenantId" aria-label="Usaha" class="isian !w-auto" @change="ubahUsaha(f)">
+        <option value="">Semua usaha (gabungan)</option>
+        <option v-for="[id, nama] in usaha" :key="id" :value="id">{{ nama }}</option>
+      </select>
+    </Bidang>
     <Bidang label="Kantor">
       <select v-model="f.kantorId" aria-label="Kantor" class="isian !w-auto">
         <option value="">Semua kantor (gabungan)</option>
-        <option v-for="k in kantor" :key="k.kantor_id" :value="k.kantor_id">{{ k.nama }}</option>
+        <option v-for="k in kantorDari(f.tenantId)" :key="k.kantor_id" :value="k.kantor_id">{{ namaKantor(k) }}</option>
       </select>
     </Bidang>
   </div>
@@ -106,10 +125,16 @@ onMounted(async () => {
           <Bidang label="Sampai"><input v-model="draf.sampai" type="date" aria-label="Sampai" class="isian min-h-11" /></Bidang>
         </div>
       </template>
+      <Bidang v-if="usaha.length > 1" label="Usaha">
+        <select v-model="draf.tenantId" aria-label="Usaha" class="isian min-h-11" @change="ubahUsaha(draf)">
+          <option value="">Semua usaha (gabungan)</option>
+          <option v-for="[id, nama] in usaha" :key="id" :value="id">{{ nama }}</option>
+        </select>
+      </Bidang>
       <Bidang label="Kantor">
         <select v-model="draf.kantorId" aria-label="Kantor" class="isian min-h-11">
           <option value="">Semua kantor (gabungan)</option>
-          <option v-for="k in kantor" :key="k.kantor_id" :value="k.kantor_id">{{ k.nama }}</option>
+          <option v-for="k in kantorDari(draf.tenantId)" :key="k.kantor_id" :value="k.kantor_id">{{ namaKantor(k) }}</option>
         </select>
       </Bidang>
     </form>

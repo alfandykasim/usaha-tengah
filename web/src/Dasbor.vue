@@ -7,7 +7,7 @@ import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
-import { filterAwal, kueri, useMuat } from '@/lib/muat'
+import { filterAwal, kueri, kueriKantor, useMuat } from '@/lib/muat'
 
 interface Kantor { kantor_id: string; nama: string; terakhir_sinkron: string | null }
 interface Ringkasan {
@@ -21,10 +21,10 @@ interface Penjualan { baris: { kantor_id: string; produk_id: string; nama: strin
 const emit = defineEmits<{ keluar: [] }>()
 const { desktop } = useLayout()
 const f = ref(filterAwal())
-const dep = [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId]
+const dep = [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId]
 const ringkasan = useMuat<Ringkasan>(() => `/laporan/ringkasan?${kueri(f.value)}`, dep, () => emit('keluar'))
 const barang = useMuat<Penjualan>(() => `/laporan/penjualan?${kueri(f.value, { per: 'barang' })}`, dep, () => emit('keluar'))
-const stok = useMuat<Stok>(() => `/laporan/stok${f.value.kantorId ? `?kantor_id=${f.value.kantorId}` : ''}`, dep, () => emit('keluar'))
+const stok = useMuat<Stok>(() => `/laporan/stok${kueriKantor(f.value)}`, dep, () => emit('keluar'))
 
 const galat = computed(() => ringkasan.galat.value || barang.galat.value || stok.galat.value)
 const kartu = computed(() => {

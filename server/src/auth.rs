@@ -189,11 +189,20 @@ pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Va
     .bind(sesi.user_id)
     .fetch_optional(&state.db)
     .await?;
+    // Satu akun bisa menjadi anggota beberapa usaha; web memakai daftar ini untuk memilih atau menggabungkan laporan.
+    let usaha: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT t.id, t.nama FROM tenant_anggota a JOIN tenants t ON t.id = a.tenant_id
+         WHERE a.user_id = $1 AND t.aktif ORDER BY t.nama, t.id",
+    )
+    .bind(sesi.user_id)
+    .fetch_all(&state.db)
+    .await?;
     Ok(ok(json!({
         "id": sesi.user_id,
         "email": sesi.email,
         "role": sesi.role,
         "tenant": tenant.map(|(id, nama)| json!({ "id": id, "nama": nama })),
+        "usaha": usaha.into_iter().map(|(id, nama)| json!({ "id": id, "nama": nama })).collect::<Vec<_>>(),
         "impersonated_by": sesi.impersonated_by,
     })))
 }
