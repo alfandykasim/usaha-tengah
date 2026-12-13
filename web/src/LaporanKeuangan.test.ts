@@ -147,3 +147,51 @@ test('laporan lanjutan: arus kas, kasir dan kerugian tampil dari data server', a
   expect(w.get('[data-testid=laporan-kerugian]').text()).toContain('Kopi')
   expect(w.text()).toContain('Belum ada data')
 })
+
+test('tab laundry, kos, booking menampilkan ringkasan tiap modul', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: url.includes('/jenis-usaha')
+          ? {
+              ringkasan: {
+                laundry: {
+                  pesanan: 2,
+                  total: 21000,
+                  per_status: [{ status: 'selesai', jumlah: 1 }],
+                },
+                kos: { kamar: 2, terisi: 1, tagihan: 1, total_tagihan: 500000 },
+                booking: { jumlah: 2, pendapatan: 35000, per_status: [] },
+              },
+              data_per: [],
+            }
+          : {
+              penjualan: 0,
+              retur: 0,
+              penjualan_bersih: 0,
+              hpp: 0,
+              laba_kotor: 0,
+              pendapatan_lain: 0,
+              biaya: [],
+              biaya_total: 0,
+              pembelian: 0,
+              laba_bersih: 0,
+              data_per: [],
+            },
+      }),
+    })),
+  )
+  const w = mount(LaporanKeuangan)
+  await flushPromises()
+  await w
+    .findAll('button')
+    .find((b) => b.text() === 'Laundry, kos, booking')
+    ?.trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=jenis-usaha]').text()).toContain(
+    'Kamar terisi 1 dari 2',
+  )
+})

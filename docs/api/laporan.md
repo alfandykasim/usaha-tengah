@@ -10,16 +10,17 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
 | GET | `/laporan/laba-rugi` | sama | Laba rugi periode. `P41` |
+| GET | `/laporan/jenis-usaha` | sama | Ringkasan laundry, kos, booking. `P43` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
 | GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
 | GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P41` |
-| GET | `/laporan/arus-kas` | sama | Uang masuk/keluar per metode dan rekening, modal, prive, refund. `P43` |
-| GET | `/laporan/jam-ramai` | sama | Penjualan per jam (0–23) dan per hari. `P43` |
-| GET | `/laporan/kategori` | sama | Penjualan kasir per kategori barang, retur dikurangkan. `P43` |
-| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci. `P43` |
-| GET | `/laporan/pajak` | sama | PPN, pembulatan, dan DPP penjualan kasir. `P43` |
-| GET | `/laporan/kerugian` | sama | Barang rusak/hilang, selisih opname, dan riwayat opname. `P43` |
+| GET | `/laporan/arus-kas` | sama | Uang masuk/keluar per metode dan rekening, modal, prive, refund. `P44` |
+| GET | `/laporan/jam-ramai` | sama | Penjualan per jam (0–23) dan per hari. `P44` |
+| GET | `/laporan/kategori` | sama | Penjualan kasir per kategori barang, retur dikurangkan. `P44` |
+| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci. `P44` |
+| GET | `/laporan/pajak` | sama | PPN, pembulatan, dan DPP penjualan kasir. `P44` |
+| GET | `/laporan/kerugian` | sama | Barang rusak/hilang, selisih opname, dan riwayat opname. `P44` |
 
 ## Parameter umum
 
@@ -103,7 +104,7 @@ Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 
 `data.baris`: `[{ kantor_id, pihak_id, nama, telepon, total, jumlah, tertua, umur_0_30, umur_31_60, umur_60_lebih }]`, terbesar dulu. Sisa = nilai transaksi belum lunas dikurangi pembayaran. Piutang: penjualan `masuk` berpelanggan; utang: transaksi yang ditautkan ke `purchases`. Umur dihitung dari tanggal transaksi sampai hari ini (server).
 
-### Laporan lanjutan (P43)
+### Laporan lanjutan (P44)
 
 Semua memakai `dari`, `sampai`, `kantor_id` dan membungkus hasil di `data.<kunci>` bersama `data_per`.
 
@@ -113,3 +114,6 @@ Semua memakai `dari`, `sampai`, `kantor_id` dan membungkus hasil di `data.<kunci
 - **`kasir`** → `data.kasir`: `{ kasir: [{user_id,nama,transaksi,penjualan,batal,per_metode}], shift: [{id,kantor,kasir,dibuka,ditutup,modal_awal,seharusnya,dihitung,selisih,catatan}] }`. Nota batal dihitung terpisah dari penjualan.
 - **`pajak`** → `data.baris`: `[{periode,penjualan,ppn,pembulatan,dpp}]`, per hari bila rentang ≤ 31 hari, selain itu per bulan. `dpp = penjualan − ppn − pembulatan`. Biaya layanan dan biaya tambahan belum dipisahkan karena tidak ada kolomnya di data sinkron.
 - **`kerugian`** → `data.kerugian`: `{ rugi, kelebihan, rincian: [{produk,jenis,catatan,qty,nilai,waktu}] (maks 200), opname: [{id,kantor,waktu,pengguna,catatan,dicacah,berubah,selisih_qty,selisih_nilai}] }`. `nilai` = qty × harga modal barang saat ini.
+### GET /laporan/jenis-usaha (P43)
+
+Parameter `dari`, `sampai`, `kantor_id`. `data.ringkasan`: `laundry { pesanan, total, per_status[{status,jumlah}] }` (menurut `created_at`), `kos { kamar, terisi, tagihan, total_tagihan }` (kamar = posisi saat ini, tidak termasuk yang dihapus; tagihan sewa menurut `created_at`), `booking { jumlah, pendapatan, per_status[] }` (menurut `start_at`; pendapatan hanya status `selesai`).
