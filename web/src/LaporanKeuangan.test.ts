@@ -75,6 +75,7 @@ test('laporan lanjutan: arus kas, kasir dan kerugian tampil dari data server', a
               refund: 1500,
               isi_saldo: 0,
               bayar_saldo: 0,
+              saldo_member: 48000,
             },
             data_per: [],
           }
@@ -96,6 +97,7 @@ test('laporan lanjutan: arus kas, kasir dan kerugian tampil dari data server', a
                     kasir: 'Sari',
                     dibuka: '2026-12-14 09:30:00',
                     ditutup: '2026-12-14 17:00:00',
+                    transaksi: 3,
                     modal_awal: 100000,
                     seharusnya: 150000,
                     dihitung: 149000,
@@ -139,10 +141,13 @@ test('laporan lanjutan: arus kas, kasir dan kerugian tampil dari data server', a
   }
   await buka('Arus kas')
   expect(w.get('[data-testid=ringkas-arus-kas]').text()).toContain('Uang masuk')
+  expect(w.get('[data-testid=ringkas-arus-kas]').text()).toContain(
+    'Saldo member',
+  )
   expect(w.text()).toContain('tunai')
   await buka('Kasir & shift')
   expect(w.text()).toContain('Sari')
-  expect(w.text()).toContain('Nota batal')
+  expect(w.text()).toContain('Dibatalkan')
   await buka('Kerugian barang')
   expect(w.get('[data-testid=laporan-kerugian]').text()).toContain('Kopi')
   expect(w.text()).toContain('Belum ada data')
