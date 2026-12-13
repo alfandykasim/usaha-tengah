@@ -1,5 +1,8 @@
+mod admin;
 mod api;
 mod auth;
+#[cfg(test)]
+mod tes_util;
 
 use std::sync::Arc;
 
@@ -15,6 +18,9 @@ pub struct AppState {
     pub db: PgPool,
     /// Cookie sesi diberi `Secure` bila PUBLIC_URL memakai https.
     pub secure: bool,
+    /// Kunci publik pemeriksa serial.
+    /// shortcut: satu kunci; jadi daftar kunci bila penerbitan di web (opsi B) dipilih.
+    pub kunci_serial: [u8; 32],
     pembatas: Arc<auth::PembatasLogin>,
     hash_palsu: Arc<String>,
 }
@@ -24,6 +30,7 @@ impl AppState {
         Self {
             db,
             secure,
+            kunci_serial: usahaku_protocol::serial::PUBLIC_KEY,
             pembatas: Arc::default(),
             hash_palsu: Arc::new(auth::hash_kata_sandi("hash-palsu")),
         }
@@ -46,7 +53,9 @@ async fn health(State(state): State<AppState>) -> (StatusCode, Json<serde_json::
 /// Rute API plus berkas statis web; rute web tak dikenal jatuh ke index.html (SPA), rute `/api` tak dikenal 404 JSON.
 fn app(state: AppState, web_dir: &str) -> Router {
     let spa = ServeDir::new(web_dir).fallback(ServeFile::new(format!("{web_dir}/index.html")));
-    let api = auth::routes().fallback(|| async { TIDAK_DITEMUKAN });
+    let api = auth::routes()
+        .merge(admin::routes())
+        .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
         .nest(usahaku_protocol::api::API_PREFIX, api)

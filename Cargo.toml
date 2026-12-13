@@ -5,5 +5,3 @@ members = ["server"]
 # Hash argon2 sengaja lambat; tanpa optimasi tes login makan belasan detik.
 [profile.dev.package.argon2]
 opt-level = 3
-[profile.dev.package.blake2]
-opt-level = 3

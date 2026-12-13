@@ -13,6 +13,16 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | POST | `/admin/impersonate/berhenti` | sesi impersonate | Kembali ke sesi superadmin. `P9` |
 | GET | `/admin/impersonate-log` | superadmin | Riwayat impersonate: siapa, tenant, kapan. `P9` |
 
+## Rincian P4
+
+Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmin → `403` `DILARANG`; tanpa sesi → `401` `SESI_TIDAK_VALID`. Sesi impersonate tidak boleh memakai endpoint ini.
+
+- `POST /admin/tenant` — body `{ "nama", "email", "kata_sandi" }` (kata sandi sementara, 8–1024 karakter) → `201 { "tenant": {id, nama}, "pemilik": {id, email} }`. Email sudah ada → `409` `EMAIL_SUDAH_ADA`; isian tidak valid → `422` `DATA_TIDAK_VALID`. Tenant dan akun dibuat dalam satu transaksi.
+- `GET /admin/tenant` → daftar `{ id, nama, aktif, dibuat_pada, pemilik: [email] }`, terbaru dulu.
+- `POST /admin/serial` — body `{ "tenant_id", "serial", "maks_perangkat"?, "catatan"? }` → `201 { id, tenant_id, nama_di_serial, berakhir, maks_perangkat, status }`. Serial diperiksa dengan kode yang sama dengan aplikasi (spasi/baris baru dibuang). Tidak sah → `400` `SERIAL_TIDAK_VALID`; tenant tak ada → `404` `TENANT_TIDAK_DITEMUKAN`; sudah terdaftar → `409` `SERIAL_SUDAH_TERDAFTAR`; `maks_perangkat` di luar 1–1000 → `422`. Hanya serial **UK1** yang dibuat dengan `buat-serial` (kunci penerbit tetap offline; planning bagian 8, nomor 1 opsi A).
+- `GET /admin/serial?tenant_id=&status=` → daftar `{ id, tenant_id, nama_di_serial, berakhir ("YYYY-MM-DD"), maks_perangkat, status, catatan, perangkat_terpakai }`. Hash dan teks serial tidak pernah dikembalikan.
+- `POST /admin/serial/{id}/cabut` → `200 { id, status: "dicabut" }`; id tak ada → `404`. Mencabut berulang aman.
+
 ## Aturan
 
 - Server hanya menyimpan **hash** serial dan metadatanya (nama di serial, tanggal berakhir); teks serial tidak disimpan setelah didaftarkan.
