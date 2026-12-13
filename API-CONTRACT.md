@@ -65,3 +65,4 @@ Galat:
 | Login web | [docs/api/auth.md](docs/api/auth.md) | Web | Internal |
 | Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (owner/superadmin) | Internal |
 | Admin | [docs/api/admin.md](docs/api/admin.md) | Web (superadmin) | Internal |
+| Landing page | [docs/api/landing.md](docs/api/landing.md) | Publik (baca), superadmin (ubah) | Internal |

@@ -5,6 +5,7 @@ mod auth;
 mod batas;
 mod devlogin;
 mod impersonate;
+mod landing;
 mod laporan;
 mod lisensi;
 mod seed;
@@ -80,6 +81,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(lisensi::routes())
         .merge(sinkron::routes())
         .merge(laporan::routes())
+        .merge(landing::routes())
         .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))

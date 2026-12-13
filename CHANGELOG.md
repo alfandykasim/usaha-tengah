@@ -6,6 +6,14 @@
 
 - **Dokumen:** butir `P20` (login dev tanpa kata sandi, `DEV_LOGIN=1`) dan kontraknya di `docs/api/auth.md`.
 
+- **Web (P21):** menu dasbor lengkap. Pemilik: Dasbor (kartu, tren omzet, barang terlaris, stok menipis), Penjualan (per hari/barang/kantor), Kas (total, per metode, per hari), Stok (cari, filter menipis), Kantor (status sinkron, tanda usang). Superadmin: Tenant & serial, Audit log, Landing page. Memakai API yang ada, tanpa endpoint baru.
+
+- **Dokumen:** butir `P21` (menu dasbor lengkap) dan rancangannya di `dokumen/planning.md` bagian 4.2.
+
+- **Landing (P17):** isi landing diatur superadmin dari web: judul, fitur, langkah, paket harga, FAQ, WhatsApp/email, footer. `GET /landing` (publik), `PUT /admin/landing` (superadmin, audit `landing.ubah`), migrasi 0005; landing menyembunyikan harga/FAQ/kontak bila kosong. `seed-dev` mengisi paket contoh.
+
+- **Dokumen:** butir `P17` (landing page berkonfigurasi: harga, FAQ, kontak) dan kontrak `docs/api/landing.md` ditambahkan.
+
 - **Web (P19):** redesain mengikuti desain Layanan (INA Mohuyula): tema ungu, font Inter, kartu berborder; dasbor memakai layout sidebar (Laporan/Superadmin, Panduan, Ganti kata sandi, Keluar; laci di HP); landing page dan halaman Masuk didesain ulang. Tanpa perubahan API.
 - **Web (P16):** landing page publik untuk pengunjung tanpa sesi (fitur, cara kerja, tombol Masuk); pengguna yang sudah login langsung ke aplikasi.
 

@@ -76,6 +76,10 @@ pub async fn seed_dev(db: &PgPool) -> Result<bool, sqlx::Error> {
         .execute(&mut *tx)
         .await?;
     }
+    // Paket contoh agar landing menampilkan bagian harga; harga asli diisi superadmin dari web.
+    sqlx::query(r#"UPDATE landing SET konten = '{"paket":[{"nama":"Dasar (contoh)","harga":"Rp 100.000","periode":"per tahun","fitur":["1 kantor","1 perangkat"],"sorot":false},{"nama":"Usaha (contoh)","harga":"Rp 250.000","periode":"per tahun","fitur":["Banyak kantor","3 perangkat","Laporan online"],"sorot":true}],"faq":[{"tanya":"Apakah butuh internet?","jawab":"Kasir tetap jalan tanpa internet; sinkron berjalan saat ada koneksi."}],"whatsapp":"6281234567890","email":"halo@contoh.id","footer":"Data contoh dari seed-dev"}' WHERE id = 1 AND konten = '{}'"#)
+        .execute(&mut *tx)
+        .await?;
     tx.commit().await?;
     Ok(true)
 }

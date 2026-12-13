@@ -1,0 +1,165 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, expect, test, vi } from 'vitest'
+import App from './App.vue'
+
+const ok = (data: unknown) => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ data }),
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const saya = (role: string) => ({
+  email: 'p@x.id',
+  role,
+  tenant: role === 'owner' ? { nama: 'Warung' } : null,
+  impersonated_by: null,
+})
+const kantor = [{ kantor_id: 'k1', nama: 'Pusat', terakhir_sinkron: null }]
+
+function server(role: string) {
+  const diminta: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      diminta.push(url)
+      if (url.includes('/auth/saya')) return Promise.resolve(ok(saya(role)))
+      if (url.endsWith('/kantor')) return Promise.resolve(ok(kantor))
+      if (url.includes('/laporan/kas'))
+        return Promise.resolve(
+          ok({
+            total: { masuk: 500000, keluar: 100000, saldo: 400000 },
+            per_metode: [{ metode: 'tunai', masuk: 500000, keluar: 100000 }],
+            periode: [],
+          }),
+        )
+      if (url.includes('/laporan/stok'))
+        return Promise.resolve(
+          ok({
+            produk: [
+              {
+                kantor_id: 'k1',
+                produk_id: 1,
+                nama: 'Beras',
+                kategori: 'Sembako',
+                stok: 50,
+                min_stok: 5,
+                menipis: false,
+              },
+              {
+                kantor_id: 'k1',
+                produk_id: 2,
+                nama: 'Gula',
+                kategori: 'Sembako',
+                stok: 3,
+                min_stok: 10,
+                menipis: true,
+              },
+            ],
+          }),
+        )
+      if (url.includes('/laporan/penjualan'))
+        return Promise.resolve(
+          ok({
+            baris: url.includes('per=barang')
+              ? [{ nama: 'Beras', qty: 6, omzet: 105000, laba: 33000 }]
+              : [
+                  {
+                    periode: '2026-12-13',
+                    penjualan: 60000,
+                    retur: 0,
+                    jumlah_transaksi: 2,
+                  },
+                ],
+          }),
+        )
+      if (url.includes('/laporan/ringkasan'))
+        return Promise.resolve(
+          ok({
+            data_per: kantor,
+            total: {
+              omzet: 210000,
+              jumlah_transaksi: 6,
+              kas_masuk: 0,
+              kas_keluar: 0,
+            },
+            periode: [
+              {
+                periode: '2026-12-13',
+                omzet: 210000,
+                jumlah_transaksi: 6,
+                kas_masuk: 0,
+                kas_keluar: 0,
+              },
+            ],
+          }),
+        )
+      return Promise.resolve(ok([]))
+    }),
+  )
+  return diminta
+}
+
+test('pemilik punya menu Dasbor, Penjualan, Kas, Stok, Kantor', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  const nav = w.get('nav').text()
+  for (const m of ['Dasbor', 'Penjualan', 'Kas', 'Stok', 'Kantor', 'Panduan'])
+    expect(nav).toContain(m)
+  expect(nav).not.toContain('Audit log')
+  expect(w.get('[data-testid=ringkasan]').text()).toContain('210.000')
+  expect(w.find('[data-testid=tren]').exists()).toBe(true)
+  expect(w.get('[data-testid=menipis]').text()).toContain('Gula')
+})
+
+test('menu Kas dan Stok menampilkan data masing-masing; stok bisa disaring', async () => {
+  const diminta = server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-kas]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=kas-total]').text()).toContain('400.000')
+  expect(diminta.some((u) => u.includes('/laporan/kas?dari='))).toBe(true)
+
+  await w.get('[data-testid=buka-stok]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-stok]').text()).toContain('Beras')
+  await w.get('input[type=checkbox]').setValue(true)
+  expect(w.get('[data-testid=tabel-stok]').text()).not.toContain('Beras')
+  expect(w.get('[data-testid=tabel-stok]').text()).toContain('Gula')
+})
+
+test('menu Penjualan memakai per=hari lalu per=barang saat tampilan diganti', async () => {
+  const diminta = server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-penjualan]').trigger('click')
+  await flushPromises()
+  expect(diminta.some((u) => u.includes('per=hari'))).toBe(true)
+  await w.get('select[aria-label="Tampilkan per"]').setValue('barang')
+  await flushPromises()
+  expect(diminta.some((u) => u.includes('per=barang'))).toBe(true)
+})
+
+test('menu Kantor menandai kantor yang belum pernah sinkron', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-kantor]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=daftar-kantor]').text()).toContain('Data usang')
+})
+
+test('superadmin punya menu Tenant & serial, Audit log, Landing page, tanpa menu laporan', async () => {
+  server('superadmin')
+  const w = mount(App)
+  await flushPromises()
+  const nav = w.get('nav').text()
+  for (const m of ['Tenant & serial', 'Audit log', 'Landing page'])
+    expect(nav).toContain(m)
+  expect(nav).not.toContain('Penjualan')
+  await w.get('[data-testid=buka-landing]').trigger('click')
+  await flushPromises()
+  expect(w.find('[data-testid=admin-landing]').exists()).toBe(true)
+})

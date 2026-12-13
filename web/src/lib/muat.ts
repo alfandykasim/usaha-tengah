@@ -1,0 +1,40 @@
+import { type Ref, ref, type WatchSource, watch } from 'vue'
+import { api } from './api'
+
+// Memuat data halaman; dimuat ulang tiap sumber berubah. Sesi habis (401) → `keluar`.
+export function useMuat<T>(
+  path: () => string | null,
+  sumber: WatchSource[],
+  keluar: () => void,
+) {
+  const data = ref<T>() as Ref<T | undefined>
+  const galat = ref('')
+  async function muat() {
+    const p = path()
+    if (p === null) return
+    galat.value = ''
+    try {
+      data.value = await api<T>(p)
+    } catch (e) {
+      if ((e as { status?: number }).status === 401) return keluar()
+      galat.value = (e as Error).message
+    }
+  }
+  watch(sumber, muat, { immediate: true })
+  return { data, galat, muat }
+}
+
+export interface Filter {
+  dari: string
+  sampai: string
+  kantorId: string
+}
+export const filterAwal = (): Filter => {
+  const hariIni = new Date().toISOString().slice(0, 10)
+  return { dari: `${hariIni.slice(0, 8)}01`, sampai: hariIni, kantorId: '' }
+}
+export const kueri = (f: Filter, tambahan: Record<string, string> = {}) => {
+  const q = new URLSearchParams({ dari: f.dari, sampai: f.sampai, ...tambahan })
+  if (f.kantorId) q.set('kantor_id', f.kantorId)
+  return q.toString()
+}
