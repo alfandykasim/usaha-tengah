@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{ok, ApiError, DATA_TIDAK_VALID, PERMINTAAN_SALAH, SERIAL_TIDAK_VALID},
+    audit::catat,
     auth::{sha256_hex, token_acak},
     batas::{KlienIp, JENDELA, MAKS_AKTIVASI_PER_MENIT},
     AppState,
@@ -241,6 +242,16 @@ async fn aktivasi(
                 .await?;
         }
     }
+    let detail = json!({ "serial_id": serial_id, "tenant_id": tenant_id, "kantor_id": kantor_id, "platform": platform, "ulang": ada.is_some() });
+    catat(
+        &mut *tx,
+        None,
+        "perangkat.aktivasi",
+        Some(device_id.to_string()),
+        detail,
+        &ip,
+    )
+    .await?;
     tx.commit().await?;
 
     let dipakai = if ada.is_some() {
@@ -325,12 +336,24 @@ async fn status(
 /// Melepas perangkat: token mati dan slot kosong lagi. Data yang sudah tersinkron tetap (milik kantor).
 async fn lepas(
     State(s): State<AppState>,
-    Perangkat { id, .. }: Perangkat,
+    KlienIp(ip): KlienIp,
+    Perangkat { id, kantor_id, .. }: Perangkat,
 ) -> Result<Json<Value>, ApiError> {
+    let mut tx = s.db.begin().await?;
     sqlx::query("DELETE FROM perangkat WHERE id = $1")
         .bind(id)
-        .execute(&s.db)
+        .execute(&mut *tx)
         .await?;
+    catat(
+        &mut *tx,
+        None,
+        "perangkat.lepas",
+        Some(id.to_string()),
+        json!({ "kantor_id": kantor_id }),
+        &ip,
+    )
+    .await?;
+    tx.commit().await?;
     Ok(ok(json!({})))
 }
 
