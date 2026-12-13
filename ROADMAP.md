@@ -57,7 +57,8 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P40`** — Menu Pengaturan aplikasi untuk pemilik dan manajer (#55).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P37`** — Seragamkan tombol IDDS dan jarak aksi pada daftar serta formulir (#51).
-- [x] **`P44`** — Notifikasi Superadmin di Dasbor (#58).
+- [x] **`P45`** — Notifikasi Superadmin di Dasbor (#58).
+- [x] **`P44`** — Laporan lanjutan setara desktop: arus kas, jam ramai, kategori, kasir, pajak, kerugian barang (#59).
 - [x] **`P43`** — Ringkasan laundry, kos, dan booking di laporan pemilik (#57).
 - [x] **`P42`** — Ekspor CSV dan cetak PDF laporan pemilik (#56).
 - [x] **`P41`** — Laporan keuangan pemilik: laba rugi, transaksi, pembelian, piutang, utang supplier (#54).

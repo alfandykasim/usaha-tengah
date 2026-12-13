@@ -5,14 +5,40 @@ import PerangkatSinkron from './PerangkatSinkron.vue'
 import RiwayatSinkron from './RiwayatSinkron.vue'
 
 const kirim = (data: unknown) =>
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => ({ data: url.includes('/notifikasi') ? [{ jenis: 'serial_segera', tenant: 'Warung', pesan: 'Serial Lama berakhir 2026-12-20.' }] : data }) })))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: url.includes('/notifikasi')
+          ? [{ jenis: 'serial_segera', tenant: 'Warung', pesan: 'Serial Lama berakhir 2026-12-20.' }]
+          : data,
+      }),
+    })),
+  )
 afterEach(() => vi.unstubAllGlobals())
 
 test('dasbor admin menampilkan angka dan serial segera berakhir', async () => {
   kirim({
-    tenant_aktif: 3, tenant_nonaktif: 0, serial_aktif: 5, serial_hampir_habis: 1, serial_kedaluwarsa: 0,
-    serial_dicabut: 0, kantor: 4, kantor_terikat: 2, sinkron_terlambat: 1, belum_sinkron: 1,
-    serial_segera: [{ id: 's1', tenant: 'Warung', nama: 'Warung Maju', berakhir: '2026-12-30' }],
+    tenant_aktif: 3,
+    tenant_nonaktif: 0,
+    serial_aktif: 5,
+    serial_hampir_habis: 1,
+    serial_kedaluwarsa: 0,
+    serial_dicabut: 0,
+    kantor: 4,
+    kantor_terikat: 2,
+    sinkron_terlambat: 1,
+    belum_sinkron: 1,
+    serial_segera: [
+      {
+        id: 's1',
+        tenant: 'Warung',
+        nama: 'Warung Maju',
+        berakhir: '2026-12-30',
+      },
+    ],
   })
   const w = mount(DasborAdmin)
   await flushPromises()
@@ -22,7 +48,17 @@ test('dasbor admin menampilkan angka dan serial segera berakhir', async () => {
 })
 
 test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => {
-  kirim([{ tenant_id: 't', tenant: 'Warung', kantor_id: 'k', kantor: 'Pusat', mesin: 'Kasir 1', terhubung_pada: '2026-12-13T08:00:00Z', terakhir_pada: '2026-12-13T09:00:00Z' }])
+  kirim([
+    {
+      tenant_id: 't',
+      tenant: 'Warung',
+      kantor_id: 'k',
+      kantor: 'Pusat',
+      mesin: 'Kasir 1',
+      terhubung_pada: '2026-12-13T08:00:00Z',
+      terakhir_pada: '2026-12-13T09:00:00Z',
+    },
+  ])
   const w = mount(PerangkatSinkron)
   await flushPromises()
   expect(w.text()).toContain('Kasir 1')
@@ -31,7 +67,19 @@ test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => 
 })
 
 test('riwayat sinkron menampilkan jumlah ditolak', async () => {
-  kirim([{ id: 1, waktu: '2026-12-13T08:00:00Z', tenant: 'Warung', kantor: 'Pusat', tabel: 'products', diterima: 3, dilewati: 1, ditolak: 2, skema_versi: 42 }])
+  kirim([
+    {
+      id: 1,
+      waktu: '2026-12-13T08:00:00Z',
+      tenant: 'Warung',
+      kantor: 'Pusat',
+      tabel: 'products',
+      diterima: 3,
+      dilewati: 1,
+      ditolak: 2,
+      skema_versi: 42,
+    },
+  ])
   const w = mount(RiwayatSinkron)
   await flushPromises()
   expect(w.get('[data-testid=riwayat] tbody').text()).toContain('products')
