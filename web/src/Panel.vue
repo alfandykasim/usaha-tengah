@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { BookOpen, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Wallet, X } from '@lucide/vue'
+import { BookOpen, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -66,9 +66,12 @@ const menuKelola = [
 ]
 const menuAplikasi = [{ id: 'aplikasi' as const, label: 'Pengaturan aplikasi', ikon: SlidersHorizontal }]
 const menuAdmin = [
+  { id: 'dasbor-admin' as const, label: 'Dasbor', ikon: LayoutDashboard },
   { id: 'utama' as const, label: 'Tenant', ikon: ShieldCheck },
   { id: 'admin-pengguna' as const, label: 'Pengguna', ikon: Users },
   { id: 'monitor-sinkron' as const, label: 'Monitor sinkron', ikon: RefreshCw },
+  { id: 'riwayat-sinkron' as const, label: 'Riwayat sinkron', ikon: History },
+  { id: 'perangkat' as const, label: 'Perangkat sinkron', ikon: Cpu },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
   { id: 'landing' as const, label: 'Landing page', ikon: Globe },
   { id: 'sistem' as const, label: 'Pengaturan sistem', ikon: Settings },
