@@ -73,7 +73,7 @@ defineEmits<{ tutup: [] }>()
       <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-pantau">
         <h2 id="p-pantau" class="text-lg font-semibold">Superadmin: dasbor, riwayat, dan perangkat sinkron</h2>
         <ul class="list-disc pl-6">
-          <li><strong>Dasbor</strong>: jumlah tenant, serial aktif atau hampir habis, kantor terhubung, serta sinkron yang terlambat lebih dari 24 jam. Daftar serial yang segera berakhir ada di bawahnya.</li>
+          <li><strong>Dasbor</strong>: kartu <strong>Perlu perhatian</strong> menampilkan serial kedaluwarsa atau segera berakhir, kantor yang tidak sinkron lebih dari 24 jam, dan token yang segera berakhir. Di bawahnya jumlah tenant, serial aktif atau hampir habis, kantor terhubung, serta sinkron yang terlambat lebih dari 24 jam. Daftar serial yang segera berakhir ada di bawahnya.</li>
           <li><strong>Riwayat sinkron</strong>: 200 pengiriman terakhir dengan jumlah data diterima, dilewati (sudah ada), dan ditolak. Angka ditolak berwarna merah; periksa versi UsahaKu di kantor itu.</li>
           <li><strong>Perangkat sinkron</strong>: database desktop yang terikat ke tiap kantor. Tekan <strong>Lepas ikatan</strong> bila komputer diganti atau rusak.</li>
         </ul>

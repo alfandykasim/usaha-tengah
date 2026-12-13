@@ -7,10 +7,14 @@ import RiwayatSinkron from './RiwayatSinkron.vue'
 const kirim = (data: unknown) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({
+    vi.fn(async (url: string) => ({
       ok: true,
       status: 200,
-      json: async () => ({ data }),
+      json: async () => ({
+        data: url.includes('/notifikasi')
+          ? [{ jenis: 'serial_segera', tenant: 'Warung', pesan: 'Serial Lama berakhir 2026-12-20.' }]
+          : data,
+      }),
     })),
   )
 afterEach(() => vi.unstubAllGlobals())
@@ -40,6 +44,7 @@ test('dasbor admin menampilkan angka dan serial segera berakhir', async () => {
   await flushPromises()
   expect(w.get('[data-testid=ringkasan]').text()).toContain('Tenant aktif3')
   expect(w.text()).toContain('Warung Maju · Warung')
+  expect(w.get('[data-testid=notifikasi]').text()).toContain('Serial Lama berakhir')
 })
 
 test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => {

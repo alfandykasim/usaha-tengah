@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Superadmin (P45, #58):** kartu **Perlu perhatian** di Dasbor: serial kedaluwarsa atau berakhir ≤30 hari, kantor tidak sinkron >24 jam, dan token berakhir ≤14 hari.
 - **Laporan (P44, #59):** enam laporan setara desktop di menu Laporan keuangan: arus kas, jam ramai, penjualan per kategori, kasir dan shift, pajak (PPN, pembulatan, DPP), serta kerugian barang dan riwayat opname. Endpoint baru `/laporan/arus-kas|jam-ramai|kategori|kasir|pajak|kerugian`.
 - **Laporan (P43, #57):** tab Laundry, kos, booking di Laporan keuangan: total dan status pesanan laundry, kamar terisi dan tagihan sewa kos, serta booking dan pendapatan yang selesai.
 - **Web (P42, #56):** laporan Penjualan dan Laporan keuangan punya tombol **Unduh CSV (Excel)** dan **Cetak / simpan PDF**. Sisi klien; tanpa perubahan API.

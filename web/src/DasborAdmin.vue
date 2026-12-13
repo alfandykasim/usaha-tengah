@@ -10,6 +10,7 @@ interface Ringkasan {
 }
 const emit = defineEmits<{ keluar: [] }>()
 const { data, galat } = useMuat<Ringkasan>(() => '/admin/ringkasan', [], () => emit('keluar'))
+const { data: notif } = useMuat<{ jenis: string; tenant: string; pesan: string }[]>(() => '/admin/notifikasi', [], () => emit('keluar'))
 const kartu = (d: Ringkasan) => [
   ['Tenant aktif', d.tenant_aktif], ['Serial aktif', d.serial_aktif], ['Serial hampir habis (30 hari)', d.serial_hampir_habis],
   ['Serial kedaluwarsa', d.serial_kedaluwarsa], ['Kantor', d.kantor], ['Kantor terhubung ke desktop', d.kantor_terikat],
@@ -21,6 +22,13 @@ const kartu = (d: Ringkasan) => [
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
     <header><h1 class="text-2xl font-bold">Dasbor</h1><p class="text-sm text-muted-foreground">Ringkasan tenant, lisensi, dan sinkron seluruh pelanggan.</p></header>
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
+    <section v-if="notif" class="kartu flex flex-col gap-2 p-4" aria-labelledby="h-notif" data-testid="notifikasi">
+      <h2 id="h-notif" class="text-lg font-semibold">Perlu perhatian <span class="text-sm font-normal text-muted-foreground">({{ notif.length }})</span></h2>
+      <p v-if="!notif.length" class="text-sm text-muted-foreground">Tidak ada yang perlu ditindak. Serial, token, dan sinkron semua aman.</p>
+      <ul v-else class="flex flex-col gap-2">
+        <li v-for="(n, i) in notif" :key="i" class="rounded-lg border px-4 py-3 text-sm"><span class="font-medium">{{ n.tenant }}</span> · {{ n.pesan }}</li>
+      </ul>
+    </section>
     <template v-if="data">
       <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="ringkasan">
         <div v-for="[label, nilai] in kartu(data)" :key="label" class="kartu p-4"><dt class="text-sm text-muted-foreground">{{ label }}</dt><dd class="text-2xl font-bold">{{ nilai }}</dd></div>
