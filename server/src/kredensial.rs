@@ -48,6 +48,18 @@ const RATE_LIMIT: ApiError = ApiError::new(
     "Terlalu banyak permintaan. Coba lagi sebentar.",
 );
 
+/// Ubah 64 karakter heksadesimal menjadi 32 byte.
+pub fn hex32(hex: &str) -> Option<[u8; 32]> {
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut bytes = [0; 32];
+    for (i, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()?;
+    }
+    Some(bytes)
+}
+
 pub struct SinkronKey(LessSafeKey);
 
 impl SinkronKey {

@@ -45,7 +45,8 @@ defineEmits<{ tutup: [] }>()
         <p>Buka <strong>Tenant &amp; serial</strong> di sidebar untuk mengelola usaha dan lisensinya. Cari pemilik atau manajer dan reset kata sandinya di menu <strong>Pengguna</strong>.</p>
         <ol class="list-decimal pl-6">
           <li><strong>Membuat tenant</strong>: isi nama usaha, email pemilik, dan kata sandi sementara (minimal 8 karakter), lalu <strong>Buat tenant</strong>. Berikan email dan kata sandi itu ke pelanggan.</li>
-          <li><strong>Mendaftarkan serial</strong>: pilih tenant, tempel serial <code>UK1.…</code> yang dibuat dengan alat <code>buat-serial</code>, atur maksimum perangkat, lalu <strong>Daftarkan serial</strong>. Server hanya menyimpan sidik jarinya, bukan teks serial.</li>
+          <li><strong>Membuat serial</strong>: di kartu <strong>Buat serial baru</strong> pilih tenant, isi nama di serial, tanggal berakhir, dan maksimum perangkat, lalu <strong>Buat serial</strong>. Serial langsung terdaftar dan hanya tampil sekali: salin untuk pelanggan. Kartu ini butuh <code>KUNCI_PENERBIT_SERIAL</code> di server.</li>
+          <li><strong>Mendaftarkan serial</strong> yang dibuat di luar web: pilih tenant, tempel serial <code>UK1.…</code> yang dibuat dengan alat <code>buat-serial</code>, atur maksimum perangkat, lalu <strong>Daftarkan serial</strong>. Server hanya menyimpan sidik jarinya, bukan teks serial.</li>
           <li><strong>Mencabut serial</strong>: tekan <strong>Cabut</strong> di daftar serial dan setujui konfirmasinya. Perangkat yang terikat tidak bisa aktivasi atau sinkron lagi; data yang sudah tersinkron tetap ada.</li>
         </ol>
         <figure><img src="/panduan/superadmin.png" alt="Halaman superadmin: daftar tenant dan form serial" class="rounded border" /></figure>

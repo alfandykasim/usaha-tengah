@@ -98,12 +98,16 @@ function serverPalsu() {
       return Promise.resolve(
         tolak(400, 'Serial tidak valid. Periksa lagi huruf dan angkanya.'),
       )
+    if (url.endsWith('/admin/serial/buat'))
+      return Promise.resolve(ok({ serial: 'UK1.abc' }))
     if (url.includes('/cabut')) {
       serial[0].status = 'dicabut'
       return Promise.resolve(ok({}))
     }
     if (url.endsWith('/admin/tenant')) return Promise.resolve(ok(salin(tenant)))
     if (url.endsWith('/admin/serial')) return Promise.resolve(ok(salin(serial)))
+    if (url.endsWith('/sinkron'))
+      return Promise.resolve(ok({ kantor: [], token: [] }))
     if (url.includes('/kantor')) return Promise.resolve(ok([]))
     if (url.includes('/laporan/ringkasan'))
       return Promise.resolve(
@@ -154,7 +158,7 @@ test('galat server saat mendaftarkan serial ditampilkan', async () => {
   await flushPromises()
   await w.get('select[aria-label="Tenant"]').setValue('t1')
   await w.get('textarea[aria-label="Serial"]').setValue('UK1.ngawur')
-  await w.findAll('form')[1].trigger('submit')
+  await w.findAll('form')[2].trigger('submit')
   await flushPromises()
   expect(w.get('[role=alert]').text()).toBe(
     'Serial tidak valid. Periksa lagi huruf dan angkanya.',
@@ -375,4 +379,16 @@ test('detail tenant terbuka dari Kartu dan pilihan mode tetap tersimpan', async 
   } finally {
     localStorage.removeItem(key)
   }
+})
+
+test('membuat serial menampilkan teks serial sekali', async () => {
+  const { posts } = serverPalsu()
+  const w = mount(App)
+  await flushPromises()
+  await w.get('input[maxlength="80"]').setValue('Warung Maju')
+  await w.get('input[type=date]').setValue('2030-01-31')
+  await w.findAll('form')[1].trigger('submit')
+  await flushPromises()
+  expect(posts.some((p) => p.url.includes('/admin/serial/buat'))).toBe(true)
+  expect((w.get('textarea[readonly]').element as HTMLTextAreaElement).value).toBe('UK1.abc')
 })

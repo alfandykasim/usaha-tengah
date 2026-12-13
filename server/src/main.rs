@@ -34,6 +34,8 @@ pub struct AppState {
     /// Kunci publik pemeriksa serial.
     /// shortcut: satu kunci; jadi daftar kunci bila penerbitan di web (opsi B) dipilih.
     pub kunci_serial: [u8; 32],
+    /// Kunci privat penerbit serial (opsional); tombol "Buat serial" di web mati bila kosong.
+    pub kunci_penerbit: Option<[u8; 32]>,
     /// Rentang `X-Skema-Versi` (versi skema database lokal UsahaKu) yang diterima sinkron.
     pub rentang_skema: (i64, i64),
     pembatas: Arc<auth::PembatasLogin>,
@@ -52,6 +54,7 @@ impl AppState {
             db,
             secure,
             kunci_serial: usahaku_protocol::serial::PUBLIC_KEY,
+            kunci_penerbit: None,
             rentang_skema: (1, 1000),
             pembatas: Arc::default(),
             laju: Arc::default(),
@@ -183,6 +186,16 @@ async fn main() {
                 "gagal mengisi Secret Key usaha"
             );
             state.sinkron_key = Some(Arc::new(key));
+        }
+    }
+    if let Ok(value) = std::env::var("KUNCI_PENERBIT_SERIAL") {
+        if !value.is_empty() {
+            let seed = kredensial::hex32(&value).unwrap_or_else(|| panic!("KUNCI_PENERBIT_SERIAL harus berisi 64 karakter heksadesimal."));
+            assert!(
+                ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key().to_bytes() == state.kunci_serial,
+                "KUNCI_PENERBIT_SERIAL tidak cocok dengan kunci publik aplikasi; serial yang dibuat akan ditolak."
+            );
+            state.kunci_penerbit = Some(seed);
         }
     }
     let dev = std::env::var("DEV_LOGIN").ok();
