@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import Admin from './Admin.vue'
 import Laporan from './Laporan.vue'
 import Login from './Login.vue'
 import { Button } from '@/components/ui/button'
@@ -25,10 +26,6 @@ async function berhenti() {
   saya.value = await api<Saya>('/admin/impersonate/berhenti', { method: 'POST' }).catch(() => false)
 }
 
-async function keluar() {
-  await api('/auth/logout', { method: 'POST' }).catch(() => {})
-  saya.value = false
-}
 
 onMounted(muatSaya)
 </script>
@@ -45,11 +42,7 @@ onMounted(muatSaya)
       <Button size="sm" variant="outline" @click="berhenti">Berhenti</Button>
     </div>
     <Laporan v-if="saya.role === 'owner'" @keluar="saya = false" />
-    <main v-else class="mx-auto flex max-w-md flex-col gap-3 px-4 py-10">
-      <h1 class="text-2xl font-semibold">Superadmin</h1>
-      <p>Laporan tenant dibuka lewat impersonate (<code>POST /admin/impersonate</code>); antarmuka pemilihan tenant belum ada.</p>
-      <Button variant="outline" @click="keluar">Keluar</Button>
-    </main>
+    <Admin v-else @keluar="saya = false" @lihat="muatSaya" />
   </template>
   <Login v-else-if="saya === false" @masuk="muatSaya" />
 </template>
