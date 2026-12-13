@@ -275,6 +275,26 @@ function serverAdmin() {
     }
     if (url.endsWith('/admin/tenant') && init?.method === 'POST')
       return Promise.resolve(ok({}))
+    if (url.endsWith('/admin/tenant/t1'))
+      return Promise.resolve(
+        ok({
+          id: 't1',
+          nama: 'Warung',
+          aktif: true,
+          email_kontak: null,
+          telepon: null,
+          pengguna: [],
+          kantor: [],
+          serial: serial.map((x) => ({
+            id: x.id,
+            nama: x.nama_di_serial,
+            berakhir: x.berakhir,
+            status: x.status,
+            maks_perangkat: x.maks_perangkat,
+            perangkat_terpakai: x.perangkat_terpakai,
+          })),
+        }),
+      )
     if (url.endsWith('/admin/tenant'))
       return Promise.resolve(
         ok([
@@ -318,7 +338,7 @@ function serverAdmin() {
   return posts
 }
 
-test('superadmin mobile: formulir tenant di panel dan isiannya bertahan saat beralih layout', async () => {
+test('superadmin: formulir tenant di panel dan isiannya bertahan saat beralih layout', async () => {
   const ubah = layar('mobile')
   const posts = serverAdmin()
   const w = pasang(App)
@@ -329,12 +349,13 @@ test('superadmin mobile: formulir tenant di panel dan isiannya bertahan saat ber
     .get('[data-testid=lembar] input[aria-label="Nama usaha"]')
     .setValue('Toko Baru')
   await ubah('desktop')
-  expect(w.find('[data-testid=lembar]').exists()).toBe(false)
   expect(
-    (w.get('input[aria-label="Nama usaha"]').element as HTMLInputElement).value,
+    (
+      w.get('[data-testid=lembar] input[aria-label="Nama usaha"]')
+        .element as HTMLInputElement
+    ).value,
   ).toBe('Toko Baru')
   await ubah('mobile')
-  await w.get('[data-testid=buka-tambah-tenant]').trigger('click')
   await w.get('input[aria-label="Email pemilik"]').setValue('baru@x.id')
   await w
     .get('input[aria-label="Kata sandi sementara"]')
@@ -352,10 +373,10 @@ test('superadmin mobile: mencabut serial lewat panel konfirmasi, bukan dialog pe
   vi.stubGlobal('confirm', konfirmasi)
   const w = pasang(App)
   await flushPromises()
-  const cabut = w
-    .findAll('[data-testid=serial] button')
-    .find((b) => b.text() === 'Cabut')
-  await cabut?.trigger('click')
+  await w.get('[aria-label="Kelola Warung"]').trigger('click')
+  await flushPromises()
+  await w.get('[data-testid=tab-detail-serial]').trigger('click')
+  await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
   expect(w.get('[data-testid=lembar]').text()).toContain('Cabut serial Warung?')
   await w.get('[data-testid=konfirmasi-cabut]').trigger('click')
   await flushPromises()

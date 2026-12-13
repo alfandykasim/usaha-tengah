@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Alert, Badge, Button } from '@idds/vue'
-import { ArrowLeft, Building2 } from '@lucide/vue'
+import { ArrowLeft, Building2, KeyRound, LayoutDashboard, RefreshCw, Users } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import KredensialSinkron from './KredensialSinkron.vue'
+import SerialTenant from './SerialTenant.vue'
 import { api } from '@/lib/api'
 
 interface Detail {
@@ -19,6 +20,14 @@ interface Detail {
 
 const props = defineProps<{ tenantId: string }>()
 const emit = defineEmits<{ kembali: []; keluar: []; lihat: [userId: string] }>()
+const TAB = [
+  { id: 'ringkasan', label: 'Ringkasan', ikon: LayoutDashboard },
+  { id: 'pengguna', label: 'Pengguna', ikon: Users },
+  { id: 'kantor', label: 'Kantor', ikon: Building2 },
+  { id: 'serial', label: 'Serial', ikon: KeyRound },
+  { id: 'sinkron', label: 'Sinkron', ikon: RefreshCw },
+] as const
+const tab = ref<(typeof TAB)[number]['id']>('ringkasan')
 const data = ref<Detail | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -43,15 +52,17 @@ watch(() => props.tenantId, load, { immediate: true })
 
 <template>
   <section class="flex min-w-0 flex-col gap-5" aria-labelledby="detail-tenant-judul">
-    <header class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 id="detail-tenant-judul" class="flex items-center gap-2 text-2xl font-bold wrap-anywhere">
-          <Building2 :size="24" class="shrink-0 text-primary" aria-hidden="true" />
-          {{ data?.nama ?? 'Detail tenant' }}
-        </h1>
-        <p class="text-sm text-muted-foreground">Profil usaha, pengguna, kantor, sinkron laporan, dan serial. Tekan Lihat sebagai pada pemilik untuk membuka laporannya.</p>
+    <header class="flex flex-col gap-3">
+      <Button hierarchy="tertiary" size="sm" class="min-h-11 self-start" :prefix-icon="ArrowLeft" @click="emit('kembali')">Semua tenant</Button>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h1 id="detail-tenant-judul" class="flex items-center gap-2 text-2xl font-bold wrap-anywhere">
+            <Building2 :size="24" class="shrink-0 text-primary" aria-hidden="true" />
+            {{ data?.nama ?? 'Detail tenant' }}
+          </h1>
+          <p v-if="data" class="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Badge :variant="data.aktif ? 'success' : 'neutral'" size="sm">{{ data.aktif ? 'Aktif' : 'Nonaktif' }}</Badge>{{ data.email_kontak ?? 'Email kontak belum diisi' }}</p>
+        </div>
       </div>
-      <Button hierarchy="secondary" :prefix-icon="ArrowLeft" @click="emit('kembali')">Kembali ke tenant</Button>
     </header>
 
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">Memuat detail tenant…</p>
@@ -61,55 +72,76 @@ watch(() => props.tenantId, load, { immediate: true })
     </div>
 
     <template v-if="data">
-      <section class="kartu p-4 sm:p-6" aria-labelledby="profil-tenant-judul">
-        <h2 id="profil-tenant-judul" class="mb-3 text-lg font-semibold">Profil usaha</h2>
-        <dl class="grid gap-3 text-sm wrap-anywhere sm:grid-cols-3">
-          <div><dt class="text-muted-foreground">Status</dt><dd><Badge :variant="data.aktif ? 'success' : 'neutral'" size="sm">{{ data.aktif ? 'Aktif' : 'Nonaktif' }}</Badge></dd></div>
-          <div><dt class="text-muted-foreground">Email kontak</dt><dd>{{ data.email_kontak ?? '—' }}</dd></div>
-          <div><dt class="text-muted-foreground">Telepon</dt><dd>{{ data.telepon ?? '—' }}</dd></div>
-        </dl>
-      </section>
+      <div role="tablist" aria-label="Bagian tenant" class="-mx-4 flex gap-1 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0">
+        <button
+          v-for="t in TAB"
+          :id="`tab-${t.id}`"
+          :key="t.id"
+          type="button"
+          role="tab"
+          :aria-selected="tab === t.id"
+          :aria-controls="`panel-${t.id}`"
+          :tabindex="tab === t.id ? 0 : -1"
+          :data-testid="`tab-detail-${t.id}`"
+          class="-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-medium"
+          :class="tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+          @click="tab = t.id"
+        >
+          <component :is="t.ikon" :size="16" aria-hidden="true" />{{ t.label }}
+        </button>
+      </div>
 
-      <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-pengguna">
-        <h2 id="detail-pengguna" class="text-lg font-semibold">Pengguna</h2>
-        <p v-if="!data.pengguna.length" class="text-sm text-muted-foreground">Belum ada pengguna tenant.</p>
-        <DaftarRekaman v-else resource="detail-tenant-pengguna" label="pengguna tenant">
-          <li v-for="user in data.pengguna" :key="user.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-            <div>
-              <p class="font-medium">{{ user.email }}</p>
-              <p class="text-sm text-muted-foreground">{{ user.role === 'owner' ? 'Pemilik' : 'Manajer' }} · {{ user.aktif ? 'Aktif' : 'Nonaktif' }}</p>
+      <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" tabindex="0" class="outline-none">
+        <div v-if="tab === 'ringkasan'" class="grid gap-4 lg:grid-cols-2">
+          <section class="kartu p-4 sm:p-6" aria-labelledby="profil-tenant-judul">
+            <h2 id="profil-tenant-judul" class="mb-3 text-lg font-semibold">Profil usaha</h2>
+            <dl class="grid gap-3 text-sm wrap-anywhere">
+              <div><dt class="text-muted-foreground">Email kontak</dt><dd>{{ data.email_kontak ?? '—' }}</dd></div>
+              <div><dt class="text-muted-foreground">Telepon</dt><dd>{{ data.telepon ?? '—' }}</dd></div>
+            </dl>
+          </section>
+          <section class="kartu p-4 sm:p-6" aria-labelledby="ringkas-judul">
+            <h2 id="ringkas-judul" class="mb-3 text-lg font-semibold">Ringkasan</h2>
+            <ul class="grid grid-cols-3 gap-3 text-center text-sm">
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-2xl font-bold">{{ data.pengguna.length }}</p><p class="text-muted-foreground">Pengguna</p></li>
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-2xl font-bold">{{ data.kantor.length }}</p><p class="text-muted-foreground">Kantor</p></li>
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-2xl font-bold">{{ data.serial.filter((x) => x.status === 'aktif').length }}</p><p class="text-muted-foreground">Serial aktif</p></li>
+            </ul>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <Button v-for="user in data.pengguna.filter((u) => u.role === 'owner' && u.aktif)" v-show="data.aktif" :key="user.id" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai {{ user.email }}</Button>
             </div>
-            <Button v-if="data.aktif && user.aktif && user.role === 'owner'" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai</Button>
-          </li>
-        </DaftarRekaman>
-      </section>
+          </section>
+        </div>
 
-      <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-kantor">
-        <h2 id="detail-kantor" class="text-lg font-semibold">Kantor</h2>
-        <p v-if="!data.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor.</p>
-        <DaftarRekaman v-else resource="detail-tenant-kantor" label="kantor tenant">
-          <li v-for="office in data.kantor" :key="office.id" class="flex flex-wrap justify-between gap-2 rounded-lg border p-3">
-            <p class="font-medium">{{ office.nama }}</p>
-            <p class="text-sm text-muted-foreground">{{ office.terakhir_sinkron ? dateTime.format(new Date(office.terakhir_sinkron)) : 'Belum pernah sinkron' }}</p>
-          </li>
-        </DaftarRekaman>
-      </section>
+        <section v-else-if="tab === 'pengguna'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-pengguna">
+          <h2 id="detail-pengguna" class="text-lg font-semibold">Pengguna</h2>
+          <p v-if="!data.pengguna.length" class="text-sm text-muted-foreground">Belum ada pengguna tenant.</p>
+          <DaftarRekaman v-else resource="detail-tenant-pengguna" label="pengguna tenant">
+            <li v-for="user in data.pengguna" :key="user.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+              <div>
+                <p class="font-medium">{{ user.email }}</p>
+                <p class="text-sm text-muted-foreground">{{ user.role === 'owner' ? 'Pemilik' : 'Manajer' }} · {{ user.aktif ? 'Aktif' : 'Nonaktif' }}</p>
+              </div>
+              <Button v-if="data.aktif && user.aktif && user.role === 'owner'" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai</Button>
+            </li>
+          </DaftarRekaman>
+        </section>
 
-      <KredensialSinkron :tenant="{ id: data.id, nama: data.nama }" />
+        <section v-else-if="tab === 'kantor'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-kantor">
+          <h2 id="detail-kantor" class="text-lg font-semibold">Kantor</h2>
+          <p v-if="!data.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor. Tambahkan di tab Sinkron.</p>
+          <DaftarRekaman v-else resource="detail-tenant-kantor" label="kantor tenant">
+            <li v-for="office in data.kantor" :key="office.id" class="flex flex-wrap justify-between gap-2 rounded-lg border p-3">
+              <p class="font-medium">{{ office.nama }}</p>
+              <p class="text-sm text-muted-foreground">{{ office.terakhir_sinkron ? dateTime.format(new Date(office.terakhir_sinkron)) : 'Belum pernah sinkron' }}</p>
+            </li>
+          </DaftarRekaman>
+        </section>
 
-      <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-serial">
-        <h2 id="detail-serial" class="text-lg font-semibold">Serial</h2>
-        <p v-if="!data.serial.length" class="text-sm text-muted-foreground">Belum ada serial terdaftar.</p>
-        <DaftarRekaman v-else resource="detail-tenant-serial" label="serial tenant">
-          <li v-for="license in data.serial" :key="license.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-            <div>
-              <p class="font-medium">{{ license.nama }}</p>
-              <p class="text-sm text-muted-foreground">Berakhir {{ license.berakhir ?? '—' }} · perangkat {{ license.perangkat_terpakai }}/{{ license.maks_perangkat }}</p>
-            </div>
-            <Badge :variant="license.status === 'aktif' ? 'success' : 'neutral'" size="sm">{{ license.status === 'aktif' ? 'Aktif' : 'Dicabut' }}</Badge>
-          </li>
-        </DaftarRekaman>
-      </section>
+        <SerialTenant v-else-if="tab === 'serial'" :tenant="{ id: data.id, nama: data.nama }" :serial="data.serial" @berubah="load" @keluar="emit('keluar')" />
+
+        <KredensialSinkron v-else :tenant="{ id: data.id, nama: data.nama }" />
+      </div>
     </template>
   </section>
 </template>

@@ -1,27 +1,16 @@
 <script setup lang="ts">
-import { ChevronRight, Plus } from '@lucide/vue'
+import { ChevronRight, Plus, Search } from '@lucide/vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
 import Bidang from './Bidang.vue'
-import BuatSerial from './BuatSerial.vue'
 import Lembar from './Lembar.vue'
-import { Alert, Badge, Button } from '@idds/vue'
+import { Alert, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
 interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
-interface Serial {
-  id: string
-  tenant_id: string
-  nama_di_serial: string
-  berakhir: string
-  maks_perangkat: number
-  perangkat_terpakai: number
-  status: string
-}
-
 interface Catatan {
   id: number
   waktu: string
@@ -56,31 +45,29 @@ const AKSI = [
 ]
 
 const props = defineProps<{ bagian: 'utama' | 'audit' | 'landing' }>()
-const JUDUL = { utama: 'Tenant & serial', audit: 'Audit log', landing: 'Landing page' }
+const JUDUL = { utama: 'Tenant', audit: 'Audit log', landing: 'Landing page' }
 const emit = defineEmits<{ keluar: []; lihat: [] }>()
 const { desktop } = useLayout()
 const selectedTenant = ref<string | null>(null)
 const tenant = ref<Tenant[]>([])
-const serial = ref<Serial[]>([])
 const audit = ref<Catatan[]>([])
 const filterAksi = ref('')
 const galat = ref('')
 const info = ref('') // konfirmasi aksi yang berhasil
 const tenantBaru = ref({ nama: '', email: '', kata_sandi: '' })
-const serialBaru = ref({ tenant_id: '', serial: '', maks_perangkat: 1, catatan: '' })
+const cari = ref('')
 
 // Panel terpisah khusus mobile. Isian formulir tetap disimpan di atas, jadi tidak hilang bila layout beralih.
-const formulir = ref<'' | 'tenant' | 'serial'>('')
-const akanDicabut = ref<Serial | null>(null)
+const formulir = ref<'' | 'tenant'>('')
 const rincian = ref<Catatan | null>(null)
 watch(desktop, (d) => {
-  if (!d) return
-  formulir.value = ''
-  akanDicabut.value = null
-  rincian.value = null
+  if (d) rincian.value = null
 })
 
-const namaTenant = (id: string) => tenant.value.find((t) => t.id === id)?.nama ?? '?'
+const tenantTampil = computed(() => {
+  const q = cari.value.trim().toLowerCase()
+  return q ? tenant.value.filter((t) => t.nama.toLowerCase().includes(q) || t.pemilik.some((p) => p.email.toLowerCase().includes(q))) : tenant.value
+})
 const waktu = (c: Catatan) => c.waktu.replace('T', ' ').replace('Z', ' UTC')
 
 function tangani(e: unknown) {
@@ -92,11 +79,7 @@ const urlAudit = () => `/admin/audit-log${filterAksi.value ? `?aksi=${encodeURIC
 
 async function muat() {
   try {
-    ;[tenant.value, serial.value, audit.value] = await Promise.all([
-      api<Tenant[]>('/admin/tenant'),
-      api<Serial[]>('/admin/serial'),
-      api<Catatan[]>(urlAudit()),
-    ])
+    ;[tenant.value, audit.value] = await Promise.all([api<Tenant[]>('/admin/tenant'), api<Catatan[]>(urlAudit())])
   } catch (e) {
     tangani(e)
   }
@@ -127,36 +110,9 @@ async function buatTenant() {
   if (ok) formulir.value = ''
 }
 
-async function daftarkan() {
-  const ok = await jalankan(async () => {
-    await kirim('/admin/serial', { ...serialBaru.value, catatan: serialBaru.value.catatan || undefined })
-    serialBaru.value = { ...serialBaru.value, serial: '', catatan: '' }
-  }, 'Serial didaftarkan.')
-  if (ok) formulir.value = ''
-}
-
-const pesanCabut = (s: Serial) => `Cabut serial ${s.nama_di_serial}? Perangkat yang sudah terikat tidak bisa aktivasi ulang.`
-const cabutSerial = (s: Serial) => jalankan(() => kirim(`/admin/serial/${s.id}/cabut`), 'Serial dicabut.')
-
-// Desktop memakai dialog konfirmasi peramban; mobile membuka panel konfirmasi sendiri.
-function cabut(s: Serial) {
-  if (!desktop.value) {
-    galat.value = ''
-    akanDicabut.value = s
-    return
-  }
-  if (confirm(pesanCabut(s))) void cabutSerial(s)
-}
-
-async function konfirmasiCabut() {
-  const s = akanDicabut.value
-  if (!s) return
-  if (await cabutSerial(s)) akanDicabut.value = null
-}
-
-function bukaFormulir(jenis: 'tenant' | 'serial') {
+function bukaFormulir() {
   galat.value = ''
-  formulir.value = jenis
+  formulir.value = 'tenant'
 }
 
 async function lihatSebagai(userId: string) {
@@ -184,71 +140,38 @@ onMounted(muat)
 
 <template>
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
-    <header v-if="!selectedTenant">
-      <h1 class="text-2xl font-bold">{{ JUDUL[props.bagian] }}</h1>
-      <p class="text-sm text-muted-foreground">Kelola tenant, serial, dan lihat jejak audit.</p>
+    <header v-if="!selectedTenant" class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold">{{ JUDUL[props.bagian] }}</h1>
+        <p class="text-sm text-muted-foreground">{{ bagian === 'utama' ? 'Satu tenant = satu usaha pelanggan. Buka tenant untuk mengelola pengguna, kantor, serial, dan sinkron.' : 'Kelola tenant, serial, dan lihat jejak audit.' }}</p>
+      </div>
+      <Button v-if="bagian === 'utama'" class="min-h-11" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
     </header>
-    <Alert v-if="galat && !(formulir || akanDicabut)" role="alert" variant="critical" :message="galat" />
+    <Alert v-if="galat && !formulir" role="alert" variant="critical" :message="galat" />
     <Alert v-if="info" role="status" variant="success" :message="info" />
 
     <DetailTenant v-if="selectedTenant" :key="selectedTenant" :tenant-id="selectedTenant" @kembali="selectedTenant = null" @keluar="emit('keluar')" @lihat="lihatSebagai" />
 
-    <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-tenant">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="h-tenant" class="text-lg font-semibold">Tenant</h2>
-        <Button v-if="!desktop" hierarchy="secondary" class="min-h-11" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir('tenant')">Tambah tenant</Button>
+    <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="kartu flex flex-col gap-4 p-4" aria-labelledby="h-tenant">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="h-tenant" class="text-lg font-semibold">Daftar tenant <span class="font-normal text-muted-foreground">({{ tenant.length }})</span></h2>
+        <label v-if="tenant.length > 5" class="relative block w-full sm:w-72">
+          <span class="sr-only">Cari tenant</span>
+          <Search :size="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input v-model="cari" type="search" placeholder="Cari nama atau email pemilik" class="isian !pl-9" />
+        </label>
       </div>
-      <p class="text-sm text-muted-foreground">Satu tenant = satu usaha pelanggan. Tombol "Lihat sebagai" membuka laporan pemilik (1 jam, tercatat di audit log).</p>
-      <p v-if="!tenant.length" class="text-sm text-muted-foreground">Belum ada tenant. {{ desktop ? 'Tambahkan usaha pertama di bawah.' : 'Tekan Tambah tenant untuk usaha pertama.' }}</p>
+      <p v-if="!tenant.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Belum ada tenant. Tekan <strong>Tambah tenant</strong> untuk usaha pertama.</p>
+      <p v-else-if="!tenantTampil.length" class="text-sm text-muted-foreground">Tidak ada tenant yang cocok dengan "{{ cari }}".</p>
       <DaftarRekaman data-testid="tenant" resource="admin-tenant" label="tenant">
-        <li v-for="t in tenant" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
-          <span class="flex flex-col"><span class="font-medium">{{ t.nama }}</span><span class="text-sm text-muted-foreground">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
-          <Button size="sm" hierarchy="secondary" :aria-label="`Detail ${t.nama}`" @click="selectedTenant = t.id">Detail</Button>
-          <Button v-for="p in t.pemilik" :key="p.id" size="sm" hierarchy="secondary" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
-        </li>
-      </DaftarRekaman>
-      <form v-if="desktop" class="grid gap-3 border-t pt-4 sm:grid-cols-3" @submit.prevent="buatTenant">
-        <h3 class="font-medium sm:col-span-3">Tambah tenant baru</h3>
-        <Bidang label="Nama usaha"><input v-model="tenantBaru.nama" required placeholder="mis. Warung Maju" aria-label="Nama usaha" class="isian" /></Bidang>
-        <Bidang label="Email pemilik" hint="Dipakai untuk masuk."><input v-model="tenantBaru.email" type="email" required placeholder="pemilik@usaha.id" aria-label="Email pemilik" class="isian" /></Bidang>
-        <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter. Pemilik diminta menggantinya."><input v-model="tenantBaru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi sementara" class="isian" /></Bidang>
-        <div class="sm:col-span-3"><Button type="submit">Buat tenant</Button></div>
-      </form>
-    </section>
-
-    <BuatSerial v-if="bagian === 'utama' && tenant.length" v-show="!selectedTenant" :tenant="tenant" @dibuat="muat" />
-
-    <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-serial">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="h-serial" class="text-lg font-semibold">Serial</h2>
-        <Button v-if="!desktop" hierarchy="secondary" class="min-h-11" :prefix-icon="Plus" data-testid="buka-daftar-serial" @click="bukaFormulir('serial')">Daftarkan serial</Button>
-      </div>
-      <p v-if="!serial.length" class="text-sm text-muted-foreground">Belum ada serial. {{ desktop ? 'Daftarkan serial yang sudah diterbitkan di bawah.' : 'Tekan Daftarkan serial untuk menambahkannya.' }}</p>
-      <DaftarRekaman data-testid="serial" resource="admin-serial" label="serial">
-        <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
-          <span class="flex flex-col gap-0.5">
-            <span class="font-medium">{{ s.nama_di_serial }} <span class="font-normal text-muted-foreground">· {{ namaTenant(s.tenant_id) }}</span></span>
-            <span class="text-sm text-muted-foreground">Berlaku s/d {{ s.berakhir }} · perangkat {{ s.perangkat_terpakai }}/{{ s.maks_perangkat }}</span>
-          </span>
-          <span class="flex items-center gap-3">
-            <Badge :variant="s.status === 'aktif' ? 'success' : 'neutral'" size="sm">{{ s.status === 'aktif' ? 'Aktif' : 'Dicabut' }}</Badge>
-            <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" @click="cabut(s)">Cabut</Button>
+        <li v-for="t in tenantTampil" :key="t.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+          <span class="flex min-w-0 flex-col"><span class="font-semibold wrap-anywhere">{{ t.nama }}</span><span class="text-sm text-muted-foreground wrap-anywhere">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
+          <span class="flex flex-wrap items-center gap-2">
+            <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
+            <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
           </span>
         </li>
       </DaftarRekaman>
-      <form v-if="desktop" class="grid gap-3 border-t pt-4 sm:grid-cols-2" @submit.prevent="daftarkan">
-        <h3 class="font-medium sm:col-span-2">Daftarkan serial</h3>
-        <Bidang label="Tenant pemilik serial">
-          <select v-model="serialBaru.tenant_id" required aria-label="Tenant" class="isian">
-            <option value="" disabled>Pilih tenant</option>
-            <option v-for="t in tenant" :key="t.id" :value="t.id">{{ t.nama }}</option>
-          </select>
-        </Bidang>
-        <Bidang label="Maksimum perangkat" hint="Berapa perangkat kasir yang boleh memakai serial ini."><input v-model.number="serialBaru.maks_perangkat" type="number" min="1" max="1000" required aria-label="Maksimum perangkat" class="isian" /></Bidang>
-        <Bidang label="Serial" hint="Tempel serial yang diterbitkan, diawali UK1." class="sm:col-span-2"><textarea v-model="serialBaru.serial" required rows="2" aria-label="Serial" class="isian"></textarea></Bidang>
-        <Bidang label="Catatan (opsional)"><input v-model="serialBaru.catatan" aria-label="Catatan" class="isian" /></Bidang>
-        <div class="flex items-end"><Button type="submit">Daftarkan serial</Button></div>
-      </form>
     </section>
 
     <AdminLanding v-if="bagian === 'landing'" @keluar="emit('keluar')" />
@@ -285,7 +208,7 @@ onMounted(muat)
       </ul>
     </section>
 
-    <Lembar v-if="!desktop && formulir === 'tenant'" judul="Tambah tenant baru" @tutup="formulir = ''">
+    <Lembar v-if="formulir === 'tenant'" judul="Tambah tenant baru" @tutup="formulir = ''">
       <form class="flex flex-col gap-3" @submit.prevent="buatTenant">
         <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
         <Bidang label="Nama usaha"><input v-model="tenantBaru.nama" required placeholder="mis. Warung Maju" aria-label="Nama usaha" class="isian min-h-11" /></Bidang>
@@ -296,36 +219,6 @@ onMounted(muat)
           <Button type="submit" class="min-h-11">Buat tenant</Button>
         </div>
       </form>
-    </Lembar>
-
-    <Lembar v-if="!desktop && formulir === 'serial'" judul="Daftarkan serial" @tutup="formulir = ''">
-      <form class="flex flex-col gap-3" @submit.prevent="daftarkan">
-        <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
-        <Bidang label="Tenant pemilik serial">
-          <select v-model="serialBaru.tenant_id" required aria-label="Tenant" class="isian min-h-11">
-            <option value="" disabled>Pilih tenant</option>
-            <option v-for="t in tenant" :key="t.id" :value="t.id">{{ t.nama }}</option>
-          </select>
-        </Bidang>
-        <Bidang label="Maksimum perangkat" hint="Berapa perangkat kasir yang boleh memakai serial ini."><input v-model.number="serialBaru.maks_perangkat" type="number" min="1" max="1000" required aria-label="Maksimum perangkat" class="isian min-h-11" /></Bidang>
-        <Bidang label="Serial" hint="Tempel serial yang diterbitkan, diawali UK1."><textarea v-model="serialBaru.serial" required rows="3" aria-label="Serial" class="isian"></textarea></Bidang>
-        <Bidang label="Catatan (opsional)"><input v-model="serialBaru.catatan" aria-label="Catatan" class="isian min-h-11" /></Bidang>
-        <div class="flex flex-wrap justify-end gap-2 pt-2">
-          <Button type="button" hierarchy="secondary" class="min-h-11" @click="formulir = ''">Batal</Button>
-          <Button type="submit" class="min-h-11">Daftarkan serial</Button>
-        </div>
-      </form>
-    </Lembar>
-
-    <Lembar v-if="!desktop && akanDicabut" judul="Cabut serial" @tutup="akanDicabut = null">
-      <div class="flex flex-col gap-3 text-sm">
-        <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
-        <p>{{ pesanCabut(akanDicabut) }}</p>
-      </div>
-      <template #aksi>
-        <Button type="button" hierarchy="secondary" class="min-h-11" @click="akanDicabut = null">Batal</Button>
-        <Button type="button" class="min-h-11" data-testid="konfirmasi-cabut" @click="konfirmasiCabut">Cabut serial</Button>
-      </template>
     </Lembar>
 
     <Lembar v-if="!desktop && rincian" judul="Rincian audit" @tutup="rincian = null">

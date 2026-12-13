@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import { nextTick, onMounted, ref } from 'vue'
-import { Button } from '@idds/vue'
+import { Badge, Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
 
 interface Ikatan { mesin: string; terhubung_pada: string; terakhir_pada: string }
 interface Kantor { id: string; nama: string; ikatan: Ikatan | null }
-interface Token { id: string; nama: string; kantor: string }
+interface Token { id: string; nama: string; kantor: string; berakhir: string | null }
 
 const props = defineProps<{ tenant: { id: string; nama: string } }>()
 const base = () => `/admin/tenant/${props.tenant.id}/sinkron`
@@ -20,6 +20,15 @@ const token = ref('')
 const kantorId = ref('')
 const kantorBaru = ref('')
 const label = ref('')
+const berlakuHari = ref(365)
+const MASA = [[30, '30 hari'], [90, '3 bulan'], [180, '6 bulan'], [365, '1 tahun'], [730, '2 tahun']] as const
+function masaToken(iso: string | null) {
+  if (!iso) return { teks: 'Tanpa batas waktu', variant: 'neutral' as const }
+  const sisa = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000)
+  if (sisa < 0) return { teks: 'Kedaluwarsa', variant: 'error' as const }
+  if (sisa <= 14) return { teks: `Berakhir ${sisa} hari lagi`, variant: 'warning' as const }
+  return { teks: `Berlaku sampai ${new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'long' })}`, variant: 'success' as const }
+}
 const cabutId = ref('')
 const lepasId = ref('')
 const ulangKonfirmasi = ref(false)
@@ -70,7 +79,7 @@ function buatKantor() {
 function buatToken() {
   void jalankan(async () => {
     token.value = (await api<{ personal_token: string }>(`${base()}/token`, {
-      method: 'POST', body: JSON.stringify({ nama: label.value, kantor_id: kantorId.value }),
+      method: 'POST', body: JSON.stringify({ nama: label.value, kantor_id: kantorId.value, berlaku_hari: berlakuHari.value }),
     })).personal_token
     label.value = ''
     await muat()
@@ -119,91 +128,98 @@ async function buatUlangKunci() {
 </script>
 
 <template>
-  <section class="kartu grid gap-4 p-4 sm:p-6">
-    <h2 class="text-lg font-semibold">Sinkron laporan UsahaKu</h2>
-    <p class="text-sm text-muted-foreground">Sambungkan desktop UsahaKu agar laporan dari kantor bisa dibuka secara online.</p>
-      <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
-      <p v-if="sibuk" role="status" class="text-sm text-muted-foreground">Memproses…</p>
-      <template v-if="daftar">
-        <div class="grid gap-2">
-          <Button type="button" hierarchy="secondary" class="justify-self-start" :disabled="sibuk" @click="tampilkanKunci">
-            {{ secret ? 'Sembunyikan Secret Key' : 'Tampilkan Secret Key' }}
-          </Button>
-          <div v-if="secret" class="flex flex-wrap items-end gap-2">
-            <Bidang label="Secret Key usaha" class="min-w-0 flex-1">
-              <input class="isian" readonly :value="secret" autocomplete="off" spellcheck="false" />
-            </Bidang>
-            <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(secret)">Salin Secret Key</Button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <Button v-if="!ulangKonfirmasi" type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang Secret Key</Button>
-            <template v-else>
-              <p class="text-sm">Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru. Lanjutkan?</p>
-              <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = false">Batal</Button>
-              <Button type="button" :disabled="sibuk" @click="buatUlangKunci">Buat ulang</Button>
-            </template>
-          </div>
+  <div class="flex flex-col gap-5">
+    <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
+    <p v-if="sibuk" role="status" class="text-sm text-muted-foreground">Memproses…</p>
+    <template v-if="daftar">
+      <section class="kartu grid gap-3 p-4 sm:p-5" aria-labelledby="h-secret">
+        <div>
+          <h3 id="h-secret" class="text-lg font-semibold">Secret Key usaha</h3>
+          <p class="text-sm text-muted-foreground">Kunci tetap milik usaha ini. Berikan bersama Personal Token ke aplikasi UsahaKu desktop.</p>
         </div>
+        <div v-if="secret" class="flex flex-wrap items-end gap-2">
+          <Bidang label="Secret Key" class="min-w-0 flex-1"><input class="isian" readonly :value="secret" autocomplete="off" spellcheck="false" /></Bidang>
+          <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(secret)">Salin</Button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="tampilkanKunci">{{ secret ? 'Sembunyikan' : 'Tampilkan Secret Key' }}</Button>
+          <Button v-if="!ulangKonfirmasi" type="button" hierarchy="tertiary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang</Button>
+        </div>
+        <div v-if="ulangKonfirmasi" class="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p class="min-w-0 flex-1">Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru. Lanjutkan?</p>
+          <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = false">Batal</Button>
+          <Button type="button" :disabled="sibuk" @click="buatUlangKunci">Buat ulang</Button>
+        </div>
+      </section>
 
-        <form class="flex flex-wrap items-end gap-2" @submit.prevent="buatKantor">
-          <Bidang label="Nama kantor baru" class="min-w-0 flex-1">
-            <input v-model="kantorBaru" class="isian" required maxlength="120" />
-          </Bidang>
-          <Button type="submit" hierarchy="secondary" :disabled="sibuk || !kantorBaru.trim()">Tambah kantor</Button>
+      <section class="kartu grid gap-3 p-4 sm:p-5" aria-labelledby="h-kantor-sinkron">
+        <div>
+          <h3 id="h-kantor-sinkron" class="text-lg font-semibold">Kantor dan database terhubung</h3>
+          <p class="text-sm text-muted-foreground">Satu kantor hanya menerima satu database. Lepas ikatan bila komputer diganti atau rusak.</p>
+        </div>
+        <ul class="grid gap-2" aria-label="Ikatan database per kantor">
+          <li v-for="k in daftar.kantor" :key="k.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+            <span class="flex min-w-0 flex-col">
+              <span class="font-medium">{{ k.nama }}</span>
+              <span v-if="k.ikatan" class="text-sm text-muted-foreground">Terikat ke {{ k.ikatan.mesin }}, sinkron terakhir {{ waktu(k.ikatan.terakhir_pada) }}</span>
+              <span v-else class="text-sm text-muted-foreground">Belum ada database terhubung</span>
+            </span>
+            <template v-if="k.ikatan">
+              <Button v-if="lepasId !== k.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = k.id">Lepas ikatan</Button>
+              <span v-else class="flex flex-wrap items-center gap-2 text-sm">
+                <span>Database yang terikat berhenti dan database lain bisa menyambung.</span>
+                <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = ''">Batal</Button>
+                <Button type="button" size="sm" :disabled="sibuk" @click="lepas(k.id)">Lepas ikatan</Button>
+              </span>
+            </template>
+          </li>
+        </ul>
+        <p v-if="!daftar.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor. Tambahkan kantor pertama di bawah.</p>
+        <form class="flex flex-wrap items-end gap-2 border-t pt-3" @submit.prevent="buatKantor">
+          <Bidang label="Nama kantor baru" class="min-w-0 flex-1"><input v-model="kantorBaru" class="isian" required maxlength="120" /></Bidang>
+          <Button type="submit" hierarchy="secondary" :disabled="sibuk">Tambah kantor</Button>
         </form>
+      </section>
 
-        <form v-if="daftar.kantor.length" class="grid gap-2 sm:grid-cols-2" @submit.prevent="buatToken">
-          <Bidang label="Kantor">
-            <select v-model="kantorId" class="isian" required>
-              <option v-for="k in daftar.kantor" :key="k.id" :value="k.id">{{ k.nama }}</option>
-            </select>
-          </Bidang>
-          <Bidang label="Label token" hint="Contoh Perangkat kasir utama">
-            <input v-model="label" class="isian" required maxlength="120" />
-          </Bidang>
-          <Button type="submit" class="justify-self-start" :disabled="sibuk || !label.trim()">Buat Personal Token</Button>
+      <section class="kartu grid gap-3 p-4 sm:p-5" aria-labelledby="h-token">
+        <div>
+          <h3 id="h-token" class="text-lg font-semibold">Personal Token</h3>
+          <p class="text-sm text-muted-foreground">Satu token untuk satu kantor dan punya masa berlaku. Nilainya hanya tampil sekali saat dibuat.</p>
+        </div>
+        <form v-if="daftar.kantor.length" class="grid gap-3 sm:grid-cols-3" @submit.prevent="buatToken">
+          <Bidang label="Kantor"><select v-model="kantorId" class="isian" required><option v-for="k in daftar.kantor" :key="k.id" :value="k.id">{{ k.nama }}</option></select></Bidang>
+          <Bidang label="Label token" hint="Contoh: Perangkat kasir utama."><input v-model="label" class="isian" required maxlength="120" /></Bidang>
+          <Bidang label="Masa berlaku"><select v-model.number="berlakuHari" class="isian"><option v-for="[hari, nama] in MASA" :key="hari" :value="hari">{{ nama }}</option></select></Bidang>
+          <div class="sm:col-span-3"><Button type="submit" :disabled="sibuk">Buat Personal Token</Button></div>
         </form>
+        <p v-else class="text-sm text-muted-foreground">Tambahkan kantor dulu agar token bisa dibuat.</p>
 
-        <div v-if="token" class="grid gap-2 rounded-lg border p-3">
-          <Bidang label="Personal Token baru" hint="Salin sekarang. Nilai token hanya ditampilkan saat dibuat.">
-            <input class="isian" readonly :value="token" autocomplete="off" spellcheck="false" />
-          </Bidang>
+        <div v-if="token" class="grid gap-2 rounded-xl border border-primary/40 bg-accent/50 p-4" role="status">
+          <Bidang label="Personal Token baru" hint="Salin sekarang. Nilai token tidak bisa dilihat lagi."><input class="isian" readonly :value="token" autocomplete="off" spellcheck="false" /></Bidang>
           <div class="flex flex-wrap gap-2">
             <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(token)">Salin Personal Token</Button>
             <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="siapkanCetak">Unduh panduan PDF</Button>
           </div>
         </div>
 
-        <ul class="grid gap-2" aria-label="Ikatan database per kantor">
-          <li v-for="k in daftar.kantor" :key="k.id" class="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-            <span>{{ k.nama }}
-              <span v-if="k.ikatan" class="text-sm text-muted-foreground">— terikat ke {{ k.ikatan.mesin }}, sinkron terakhir {{ waktu(k.ikatan.terakhir_pada) }}</span>
-              <span v-else class="text-sm text-muted-foreground">— belum ada database terhubung</span>
-            </span>
-            <template v-if="k.ikatan">
-              <Button v-if="lepasId !== k.id" type="button" hierarchy="secondary" :disabled="sibuk" @click="lepasId = k.id">Lepas ikatan</Button>
-              <template v-else>
-                <p class="text-sm">Database yang terikat berhenti dan database lain bisa menyambung.</p>
-                <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="lepasId = ''">Batal</Button>
-                <Button type="button" :disabled="sibuk" @click="lepas(k.id)">Lepas ikatan</Button>
-              </template>
-            </template>
-          </li>
-        </ul>
-
         <DaftarRekaman v-if="daftar.token.length" resource="token-sinkron" label="token sinkron">
-          <li v-for="t in daftar.token" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-            <span>{{ t.nama }} <span class="text-sm text-muted-foreground">({{ t.kantor }})</span></span>
-            <Button v-if="cabutId !== t.id" type="button" hierarchy="secondary" :disabled="sibuk" @click="cabutId = t.id">Cabut</Button>
-            <template v-else>
-              <p class="text-sm">Semua perangkat yang memakai token ini akan berhenti mengirim.</p>
-              <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="cabutId = ''">Batal</Button>
-              <Button type="button" :disabled="sibuk" @click="cabut(t.id)">Cabut token</Button>
-            </template>
+          <li v-for="t in daftar.token" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+            <span class="flex min-w-0 flex-col"><span class="font-medium">{{ t.nama }}</span><span class="text-sm text-muted-foreground">{{ t.kantor }}</span></span>
+            <span class="flex flex-wrap items-center gap-2">
+              <Badge :variant="masaToken(t.berakhir).variant" size="sm">{{ masaToken(t.berakhir).teks }}</Badge>
+              <Button v-if="cabutId !== t.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = t.id">Cabut</Button>
+              <template v-else>
+                <span class="text-sm">Semua perangkat dengan token ini berhenti mengirim.</span>
+                <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = ''">Batal</Button>
+                <Button type="button" size="sm" :disabled="sibuk" @click="cabut(t.id)">Cabut token</Button>
+              </template>
+            </span>
           </li>
         </DaftarRekaman>
-      </template>
-  </section>
+        <p v-else class="text-sm text-muted-foreground">Belum ada Personal Token aktif.</p>
+      </section>
+    </template>
+  </div>
 
   <section v-if="cetak" class="lembar-cetak" aria-label="Lembar serah terima">
     <h2>Sambungan UsahaKu ke UsahaCentrall</h2>

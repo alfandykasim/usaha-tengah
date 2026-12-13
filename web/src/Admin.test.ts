@@ -104,6 +104,26 @@ function serverPalsu() {
       serial[0].status = 'dicabut'
       return Promise.resolve(ok({}))
     }
+    if (url.endsWith('/admin/tenant/t1'))
+      return Promise.resolve(
+        ok({
+          id: 't1',
+          nama: 'Warung',
+          aktif: true,
+          email_kontak: null,
+          telepon: null,
+          pengguna: [{ id: 'u1', email: 'p@x.id', role: 'owner', aktif: true }],
+          kantor: [],
+          serial: salin(serial).map((x: Record<string, unknown>) => ({
+            id: x.id,
+            nama: x.nama_di_serial,
+            berakhir: x.berakhir,
+            status: x.status,
+            maks_perangkat: x.maks_perangkat,
+            perangkat_terpakai: x.perangkat_terpakai,
+          })),
+        }),
+      )
     if (url.endsWith('/admin/tenant')) return Promise.resolve(ok(salin(tenant)))
     if (url.endsWith('/admin/serial')) return Promise.resolve(ok(salin(serial)))
     if (url.endsWith('/sinkron'))
@@ -125,25 +145,34 @@ function serverPalsu() {
   return { posts, diminta, fetchMock }
 }
 
+async function bukaTab(w: ReturnType<typeof mount>, tab: string) {
+  await w.get('[aria-label="Kelola Warung"]').trigger('click')
+  await flushPromises()
+  await w.get(`[data-testid=tab-detail-${tab}]`).trigger('click')
+  await flushPromises()
+}
+
 test('superadmin melihat tenant dan serial dengan pemakaian perangkat', async () => {
   serverPalsu()
   const w = mount(App)
   await flushPromises()
   expect(w.get('[data-testid=tenant]').text()).toContain('Warung')
   expect(w.get('[data-testid=tenant]').text()).toContain('p@x.id')
-  expect(w.get('[data-testid=serial]').text()).toContain('perangkat 1/2')
+  await bukaTab(w, 'serial')
+  expect(w.get('[data-testid=serial]').text()).toContain('Perangkat 1 dari 2')
 })
 
 test('membuat tenant mengirim isian dan memuat ulang daftar', async () => {
   const { posts } = serverPalsu()
   const w = mount(App)
   await flushPromises()
+  await w.get('[data-testid=buka-tambah-tenant]').trigger('click')
   await w.get('input[aria-label="Nama usaha"]').setValue('Toko Baru')
   await w.get('input[aria-label="Email pemilik"]').setValue('baru@x.id')
   await w
     .get('input[aria-label="Kata sandi sementara"]')
     .setValue('sementara-1')
-  await w.findAll('form')[0].trigger('submit')
+  await w.get('[data-testid=lembar] form').trigger('submit')
   await flushPromises()
   expect(posts.at(-1)).toEqual({
     url: '/api/v1/admin/tenant',
@@ -156,40 +185,36 @@ test('galat server saat mendaftarkan serial ditampilkan', async () => {
   serverPalsu()
   const w = mount(App)
   await flushPromises()
-  await w.get('select[aria-label="Tenant"]').setValue('t1')
-  await w.get('textarea[aria-label="Serial"]').setValue('UK1.ngawur')
-  await w.findAll('form')[2].trigger('submit')
+  await bukaTab(w, 'serial')
+  await w.get('[data-testid=buka-daftar-serial]').trigger('click')
+  await w.get('[data-testid=lembar] textarea').setValue('UK1.ngawur')
+  await w.get('[data-testid=lembar] form').trigger('submit')
   await flushPromises()
-  expect(w.get('[role=alert]').text()).toBe(
+  expect(w.get('[data-testid=lembar] [role=alert]').text()).toBe(
     'Serial tidak valid. Periksa lagi huruf dan angkanya.',
   )
 })
 
-test('mencabut serial meminta konfirmasi lalu memuat ulang', async () => {
+test('mencabut serial meminta konfirmasi di panel lalu memuat ulang', async () => {
   const { posts } = serverPalsu()
-  const konfirmasi = vi
-    .fn()
-    .mockReturnValueOnce(false)
-    .mockReturnValueOnce(true)
-  vi.stubGlobal('confirm', konfirmasi)
   const w = mount(App)
   await flushPromises()
-  const tombol = () => w.get('[data-testid=serial] button')
-  await tombol().trigger('click')
-  await flushPromises()
+  await bukaTab(w, 'serial')
+  await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
+  expect(w.get('[data-testid=lembar]').text()).toContain('Cabut serial Warung?')
   expect(posts.some((p) => p.url.includes('/cabut'))).toBe(false)
-  await tombol().trigger('click')
+  await w.get('[data-testid=konfirmasi-cabut]').trigger('click')
   await flushPromises()
   expect(posts.at(-1)?.url).toBe('/api/v1/admin/serial/s1/cabut')
   expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')
-  expect(w.find('[data-testid=serial] button').exists()).toBe(false)
+  expect(w.find('[aria-label="Cabut serial Warung"]').exists()).toBe(false)
 })
 
 test('Lihat sebagai memulai impersonate dan menampilkan spanduk', async () => {
   const { posts } = serverPalsu()
   const w = mount(App)
   await flushPromises()
-  await w.get('[data-testid=tenant] button:not([aria-label])').trigger('click')
+  await w.get('[aria-label="Lihat sebagai p@x.id"]').trigger('click')
   await flushPromises()
   expect(posts.at(-1)).toEqual({
     url: '/api/v1/admin/impersonate',
@@ -364,14 +389,15 @@ test('detail tenant terbuka dari Kartu dan pilihan mode tetap tersimpan', async 
     await card?.trigger('click')
     expect(localStorage.getItem(key)).toBe('kartu')
 
-    await wrapper.get('[aria-label="Detail Warung"]').trigger('click')
+    await wrapper.get('[aria-label="Kelola Warung"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('#detail-tenant-judul').text()).toBe('Warung')
     expect(wrapper.text()).toContain('kontak@x.id')
+    await wrapper.get('[data-testid=tab-detail-kantor]').trigger('click')
     expect(wrapper.text()).toContain('Cabang Utama')
     const back = wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Kembali ke tenant')
+      .find((button) => button.text() === 'Semua tenant')
     await back?.trigger('click')
     expect(wrapper.find('#detail-tenant-judul').exists()).toBe(false)
     expect(toggle.get('button[aria-pressed="true"]').text()).toBe('Kartu')
@@ -385,10 +411,14 @@ test('membuat serial menampilkan teks serial sekali', async () => {
   const { posts } = serverPalsu()
   const w = mount(App)
   await flushPromises()
+  await bukaTab(w, 'serial')
+  await w.get('[data-testid=buka-buat-serial]').trigger('click')
   await w.get('input[maxlength="80"]').setValue('Warung Maju')
   await w.get('input[type=date]').setValue('2030-01-31')
-  await w.findAll('form')[1].trigger('submit')
+  await w.get('[data-testid=lembar] form').trigger('submit')
   await flushPromises()
   expect(posts.some((p) => p.url.includes('/admin/serial/buat'))).toBe(true)
-  expect((w.get('textarea[readonly]').element as HTMLTextAreaElement).value).toBe('UK1.abc')
+  expect(
+    (w.get('textarea[readonly]').element as HTMLTextAreaElement).value,
+  ).toBe('UK1.abc')
 })

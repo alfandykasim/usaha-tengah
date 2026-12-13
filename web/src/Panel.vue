@@ -65,7 +65,7 @@ const menuKelola = [
   { id: 'pengaturan' as const, label: 'Pengaturan usaha', ikon: Settings },
 ]
 const menuAdmin = [
-  { id: 'utama' as const, label: 'Tenant & serial', ikon: ShieldCheck },
+  { id: 'utama' as const, label: 'Tenant', ikon: ShieldCheck },
   { id: 'admin-pengguna' as const, label: 'Pengguna', ikon: Users },
   { id: 'monitor-sinkron' as const, label: 'Monitor sinkron', ikon: RefreshCw },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
