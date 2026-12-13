@@ -57,15 +57,49 @@ defineEmits<{ tutup: [] }>()
         <figure><img src="/panduan/lihat-sebagai.png" alt="Spanduk 'Anda melihat sebagai' di atas laporan tenant" class="rounded border" /></figure>
       </section>
 
+      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-sinkron">
+        <h2 id="p-sinkron" class="text-lg font-semibold">6. Superadmin: sinkron laporan UsahaKu</h2>
+        <p>Buka <strong>Tenant &amp; serial</strong>, lalu kartu <strong>Sinkron laporan UsahaKu</strong>. Bila kartu menampilkan "belum diaktifkan", isi <code>KUNCI_ENKRIPSI_SINKRON</code> di server (<code>openssl rand -hex 32</code>) dan jalankan ulang server.</p>
+        <ol class="list-decimal pl-6">
+          <li>Pilih usaha, tekan <strong>Kelola sambungan</strong>, lalu <strong>Tambah kantor</strong> bila kantornya belum ada.</li>
+          <li>Pilih kantor, isi label, tekan <strong>Buat Personal Token</strong>. Token hanya tampil sekali: salin atau tekan <strong>Cetak lembar serah terima</strong> untuk diberikan ke pemilik. Token lupa? Cabut lalu buat baru.</li>
+          <li>Pemilik membuka UsahaKu desktop → <strong>Pengaturan → Backup &amp; sinkron → Server pusat</strong>, mengisi alamat HTTPS, Secret Key, dan Personal Token, lalu <strong>Hubungkan</strong>. Data terkirim otomatis saat ada internet.</li>
+          <li>Satu kantor hanya menerima satu database. Bila komputer diganti atau rusak, tekan <strong>Lepas ikatan</strong> pada kantor itu, lalu sambungkan ulang.</li>
+        </ol>
+      </section>
+
       <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-audit">
-        <h2 id="p-audit" class="text-lg font-semibold">6. Superadmin: audit log</h2>
+        <h2 id="p-audit" class="text-lg font-semibold">7. Superadmin: audit log</h2>
         <p>Menu <strong>Audit log</strong> di sidebar superadmin mencatat siapa melakukan apa dan kapan (login, ganti kata sandi, tenant, serial, impersonate, aktivasi perangkat). Pilih aksi di filter untuk menyaring. Kata sandi dan teks serial tidak pernah dicatat.</p>
       </section>
     </template>
 
-    <section class="flex flex-col gap-2" aria-labelledby="p-aplikasi">
-      <h2 id="p-aplikasi" class="text-lg font-semibold">Menghubungkan aplikasi UsahaKu</h2>
-      <p>Aplikasi kasir mengaktifkan serial ke server ini dengan alamat server pusat dan serial pelanggan, lalu mengirim data penjualan di latar belakang bila ada internet. Kasir tetap berjalan penuh tanpa internet. Fitur aktivasi di sisi aplikasi sedang disiapkan.</p>
+    <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-aplikasi">
+      <h2 id="p-aplikasi" class="text-lg font-semibold">Menghubungkan aplikasi UsahaKu (sinkron laporan)</h2>
+      <p>Sinkron bersifat opsional. Kasir tetap berjalan penuh tanpa internet dan tanpa sambungan ke server ini. Bila disambungkan, UsahaKu mengirim data di latar belakang saat ada internet sehingga laporan bisa dibuka di sini.</p>
+      <h3 class="font-medium">Yang Anda butuhkan</h3>
+      <p>Penyedia aplikasi (superadmin) memberi Anda <strong>lembar serah terima</strong> berisi alamat server, <strong>Secret Key</strong> usaha, dan <strong>Personal Token</strong> kantor. Simpan lembar itu di tempat aman dan jangan dibagikan.</p>
+      <h3 class="font-medium">Langkah di UsahaKu desktop</h3>
+      <ol class="list-decimal pl-6">
+        <li>Masuk sebagai pemilik, buka <strong>Pengaturan → Backup &amp; sinkron → Server pusat</strong>.</li>
+        <li>Isi <strong>alamat server</strong> (diawali <code>https://</code>), <strong>Secret Key</strong>, dan <strong>Personal Token</strong> dari lembar.</li>
+        <li>Tekan <strong>Hubungkan</strong>. Bila berhasil, nama usaha dan kantor tampil. Data lama ikut terkirim bertahap.</li>
+        <li>Buka laporan di situs ini setelah beberapa menit. Kartu <strong>Data terakhir tersinkron</strong> menunjukkan kapan kantor terakhir mengirim.</li>
+      </ol>
+      <h3 class="font-medium">Aturan penting</h3>
+      <ul class="list-disc pl-6">
+        <li><strong>Satu kantor hanya untuk satu database.</strong> Memasang kredensial yang sama di komputer lain, atau di salinan database, ditolak ("Kantor ini sudah terhubung ke database lain").</li>
+        <li><strong>Ganti atau rusaknya komputer:</strong> minta superadmin menekan <strong>Lepas ikatan</strong> untuk kantor itu, lalu sambungkan ulang di komputer baru.</li>
+        <li><strong>Token hilang:</strong> token lama tidak bisa dilihat lagi. Minta superadmin mencabutnya dan menerbitkan yang baru.</li>
+        <li>Tombol <strong>Putuskan</strong> di desktop hanya menghapus kredensial dari komputer itu; ikatan di server tetap sampai dilepas superadmin.</li>
+      </ul>
+      <h3 class="font-medium">Bila gagal</h3>
+      <ul class="list-disc pl-6">
+        <li><strong>"Kredensial sinkron tidak valid"</strong>: token dicabut, atau Secret Key/token salah ketik. Periksa lembar atau minta token baru.</li>
+        <li><strong>"Kantor sudah terhubung ke database lain"</strong>: minta superadmin melepas ikatan.</li>
+        <li><strong>"Sinkron laporan belum diaktifkan di server"</strong>: superadmin perlu mengaktifkan fitur di server.</li>
+        <li><strong>"Terlalu banyak permintaan"</strong>: tunggu beberapa menit, aplikasi mencoba lagi sendiri.</li>
+      </ul>
     </section>
   </main>
 </template>
