@@ -176,3 +176,43 @@ test('login dev: tanpa DEV_LOGIN (404) bagian dev tidak tampil', async () => {
   await flushPromises()
   expect(w.find('[data-testid=akun-dev]').exists()).toBe(false)
 })
+
+test.each([
+  ['owner', null, true],
+  ['manajer', null, false],
+  ['owner', 'admin-id', false],
+] as const)(
+  'menu Pengguna untuk %s dengan impersonasi %s',
+  async (role, impersonated_by, visible) => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url.endsWith('/auth/saya')
+          ? ok({
+              email: 'pemilik@contoh.id',
+              role,
+              tenant: { nama: 'Toko' },
+              impersonated_by,
+            })
+          : url.endsWith('/pengguna')
+            ? ok([{ id: '1', email: 'pemilik@contoh.id', role, aktif: true }])
+            : ok({ ...laporan, baris: [], produk: [] }),
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const w = mount(App)
+    await flushPromises()
+    const menu = w.find('[data-testid=buka-pengguna]')
+    expect(menu.exists()).toBe(visible)
+    if (visible) {
+      await menu.trigger('click')
+      await flushPromises()
+      expect(w.get('[data-testid=matriks]').text()).toContain('Manajer')
+      expect(w.get('[data-testid=pengguna]').text()).toContain('(Anda)')
+    } else {
+      expect(
+        fetchMock.mock.calls.some(([url]) => url.endsWith('/pengguna')),
+      ).toBe(false)
+    }
+    w.unmount()
+  },
+)

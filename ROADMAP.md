@@ -44,3 +44,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P20`** — Login dev tanpa kata sandi (`DEV_LOGIN=1`), hanya akun seed `*@contoh.id`, mati di produksi — mengikuti aplikasi Layanan; kontrak di `docs/api/auth.md`
 - [x] **`P21`** — Menu dasbor lengkap: pemilik (Dasbor, Penjualan, Kas, Stok, Kantor), superadmin (Tenant & serial, Audit log, Landing page); hanya web, memakai API yang ada; lihat `dokumen/planning.md` bagian 4.2
 - [x] **`P22`** — Perbaikan keramahan pengguna di web (label isian, pesan Indonesia, filter dan grafik terbaca)
+- [x] **`P23`** — Kelola pengguna tenant, peran Manajer, serta matriks hak akses di web. Kontrak di `docs/api/pengguna.md`.

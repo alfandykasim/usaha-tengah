@@ -8,6 +8,7 @@ mod impersonate;
 mod landing;
 mod laporan;
 mod lisensi;
+mod pengguna;
 mod seed;
 mod sinkron;
 #[cfg(test)]
@@ -81,6 +82,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(lisensi::routes())
         .merge(sinkron::routes())
         .merge(laporan::routes())
+        .merge(pengguna::routes())
         .merge(landing::routes())
         .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()

@@ -20,7 +20,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | Perangkat | Satu pemasangan aplikasi (exe/Android/Linux). |
 | Serial | Kunci lisensi UsahaKu (`UK1.…`, bertanda tangan Ed25519). Sudah ada di aplikasi; server pusat menambah aktivasi online di atasnya. |
 | Crate protokol | `usahaku-protocol`: kode Rust yang dipakai bersama oleh aplikasi dan server (tipe data, daftar tabel sinkron, aturan konflik, pemeriksaan serial). |
-| Owner / superadmin | Peran pengguna web. |
+| Pemilik / manajer / superadmin | Peran pengguna web. |
 
 ## 3. Teknologi dan keputusan
 
@@ -137,7 +137,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 
 | Tabel | Isi |
 | :--- | :--- |
-| `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`superadmin`), `aktif`, `dibuat_pada` |
+| `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`manajer`/`superadmin`), `aktif`, `dibuat_pada` |
 | `sesi` | `id_hash`, `user_id`, `kedaluwarsa`, `impersonated_by` (null bila sesi biasa), `dibuat_pada` |
 | `tenants` | `id`, `nama`, `dibuat_pada`, `aktif` |
 | `tenant_anggota` | `user_id`, `tenant_id` (pemilik tenant); superadmin tidak terikat tenant |
