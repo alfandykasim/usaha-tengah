@@ -16,6 +16,7 @@ import PerangkatSinkron from './PerangkatSinkron.vue'
 import RiwayatSinkron from './RiwayatSinkron.vue'
 import MonitorSinkron from './MonitorSinkron.vue'
 import PengaturanUsaha from './PengaturanUsaha.vue'
+import PengaturanAplikasi from './PengaturanAplikasi.vue'
 import Pengguna from './Pengguna.vue'
 import Panduan from './Panduan.vue'
 import Panel, { type Halaman } from './Panel.vue'
@@ -95,6 +96,7 @@ onMounted(muatSaya)
           @keluar="saya = false"
           @tersimpan="saya.tenant && (saya.tenant.nama = $event)"
         />
+        <PengaturanAplikasi v-else-if="halaman === 'aplikasi'" :email="saya.email" :role="saya.role" :tenant="saya.tenant?.nama ?? null" :impersonasi="!!saya.impersonated_by" @sandi="halaman = 'sandi'" />
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <SystemSettings v-else-if="halaman === 'sistem'" @keluar="saya = false" />
