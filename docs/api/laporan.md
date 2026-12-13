@@ -10,6 +10,7 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
 | GET | `/laporan/laba-rugi` | sama | Laba rugi periode. `P41` |
+| GET | `/laporan/jenis-usaha` | sama | Ringkasan laundry, kos, booking. `P43` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
 | GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
@@ -96,3 +97,7 @@ Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 ### GET /laporan/piutang, /laporan/utang-supplier
 
 `data.baris`: `[{ kantor_id, pihak_id, nama, telepon, total, jumlah, tertua, umur_0_30, umur_31_60, umur_60_lebih }]`, terbesar dulu. Sisa = nilai transaksi belum lunas dikurangi pembayaran. Piutang: penjualan `masuk` berpelanggan; utang: transaksi yang ditautkan ke `purchases`. Umur dihitung dari tanggal transaksi sampai hari ini (server).
+
+### GET /laporan/jenis-usaha (P43)
+
+Parameter `dari`, `sampai`, `kantor_id`. `data.ringkasan`: `laundry { pesanan, total, per_status[{status,jumlah}] }` (menurut `created_at`), `kos { kamar, terisi, tagihan, total_tagihan }` (kamar = posisi saat ini, tidak termasuk yang dihapus; tagihan sewa menurut `created_at`), `booking { jumlah, pendapatan, per_status[] }` (menurut `start_at`; pendapatan hanya status `selesai`).
