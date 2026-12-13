@@ -3,6 +3,7 @@ import { Alert, Button } from '@idds/vue'
 import { computed, ref } from 'vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
+import TombolEkspor from './TombolEkspor.vue'
 import { rupiah } from '@/lib/api'
 import { filterAwal, kueri, useMuat } from '@/lib/muat'
 
@@ -28,6 +29,7 @@ const path = () => tanpaTanggal.value
   : `/laporan/${tab.value}?${kueri(f.value)}`
 const { data, galat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId], () => emit('keluar'))
 const tanggal = (iso: string) => (iso ? new Date(iso.replace(' ', 'T')).toLocaleString('id-ID') : '—')
+const kolomAktif = computed(() => (tab.value === 'transaksi' ? kolomTransaksi : tab.value === 'pembelian' ? kolomPembelian : kolomTagihan) as { label: string; value: (r: unknown) => string | number }[])
 const baris = <T,>() => (data.value?.baris ?? []) as T[]
 
 const kolomTransaksi = [
@@ -62,6 +64,7 @@ const ringkasan = computed(() => {
       <Button v-for="t in TAB" :key="t.id" :hierarchy="tab === t.id ? 'primary' : 'secondary'" :aria-pressed="tab === t.id" class="min-h-11" @click="tab = t.id">{{ t.label }}</Button>
     </div>
     <FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" />
+    <TombolEkspor v-if="data" :nama="tab" :kolom="ringkasan ? undefined : kolomAktif" :baris="ringkasan ? undefined : baris<unknown>()" />
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <template v-if="data">
       <section v-if="ringkasan" class="kartu p-4" data-testid="laba-rugi">
