@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Dokumen:** butir `P20` (login dev tanpa kata sandi, `DEV_LOGIN=1`) dan kontraknya di `docs/api/auth.md`.
+
 - **Web (P19):** redesain mengikuti desain Layanan (INA Mohuyula): tema ungu, font Inter, kartu berborder; dasbor memakai layout sidebar (Laporan/Superadmin, Panduan, Ganti kata sandi, Keluar; laci di HP); landing page dan halaman Masuk didesain ulang. Tanpa perubahan API.
 - **Web (P16):** landing page publik untuk pengunjung tanpa sesi (fitur, cara kerja, tombol Masuk); pengguna yang sudah login langsung ke aplikasi.
 
