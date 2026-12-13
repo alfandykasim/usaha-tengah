@@ -7,7 +7,7 @@ defineEmits<{ tutup: [] }>()
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6" data-testid="panduan">
+  <main class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6 lg:px-8" data-testid="panduan">
     <header class="flex items-center justify-between">
       <h1 class="text-2xl font-semibold">Panduan</h1>
       <Button variant="outline" @click="$emit('tutup')">Kembali</Button>
