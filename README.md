@@ -39,7 +39,7 @@ cd web && pnpm install && pnpm dev
 ```bash
 cargo run --locked -- seed-dev
 ```
-Hasilnya: superadmin `admin@contoh.id` / `katasandi123`, pemilik `pemilik@contoh.id` / `sementara-1`, tenant "Warung Contoh" dengan 2 kantor, dan data penjualan 3 hari supaya laporan terisi. Lewati langkah a–c di bawah bila memakai seed.
+Hasilnya: superadmin `admin@contoh.id` / `katasandi123`, pemilik `pemilik@contoh.id` / `sementara-1`, tenant "Warung Contoh" dengan 2 kantor, data penjualan 3 hari supaya laporan terisi, dan paket harga contoh di landing page (ubah dari halaman superadmin → Landing page). Lewati langkah a–c di bawah bila memakai seed.
 
 Cara manual:
 

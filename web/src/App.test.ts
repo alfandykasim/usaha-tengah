@@ -35,10 +35,13 @@ test('tanpa sesi menampilkan landing, tombol Masuk membuka form login', async ()
 })
 
 test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValueOnce(tolak(401, 'Sesi tidak valid'))
-    .mockResolvedValueOnce(tolak(401, 'Email atau kata sandi salah'))
+  const fetchMock = vi.fn((url: string) =>
+    Promise.resolve(
+      url.includes('/auth/login')
+        ? tolak(401, 'Email atau kata sandi salah')
+        : tolak(401, 'Sesi tidak valid'),
+    ),
+  )
   vi.stubGlobal('fetch', fetchMock)
   const w = mount(App)
   await flushPromises()
@@ -123,6 +126,7 @@ test('server mati: login menampilkan pesan yang jelas, bukan "Terjadi kesalahan"
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mati))
   const w = mount(App)
   await flushPromises()
+  await w.get('[data-testid=masuk]').trigger('click')
   await w.get('input[type=email]').setValue('a@b.id')
   await w.get('input[type=password]').setValue('x')
   await w.get('form').trigger('submit')

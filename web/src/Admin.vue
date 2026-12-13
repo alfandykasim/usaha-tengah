@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import AdminLanding from './AdminLanding.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 
@@ -34,6 +35,7 @@ const AKSI = [
   'impersonate.berhenti',
   'perangkat.aktivasi',
   'perangkat.lepas',
+  'landing.ubah',
 ]
 
 const emit = defineEmits<{ keluar: []; lihat: [] }>()
@@ -169,6 +171,8 @@ onMounted(muat)
         <Button type="submit">Daftarkan serial</Button>
       </form>
     </section>
+
+    <AdminLanding @keluar="emit('keluar')" />
 
     <section class="flex flex-col gap-3" aria-labelledby="h-audit">
       <div class="flex items-center justify-between gap-2">

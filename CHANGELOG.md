@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Landing (P17):** isi landing diatur superadmin dari web: judul, fitur, langkah, paket harga, FAQ, WhatsApp/email, footer. `GET /landing` (publik), `PUT /admin/landing` (superadmin, audit `landing.ubah`), migrasi 0005; landing menyembunyikan harga/FAQ/kontak bila kosong. `seed-dev` mengisi paket contoh.
+
 - **Dokumen:** butir `P17` (landing page berkonfigurasi: harga, FAQ, kontak) dan kontrak `docs/api/landing.md` ditambahkan.
 
 - **Web (P16):** landing page publik untuk pengunjung tanpa sesi (fitur, cara kerja, tombol Masuk); pengguna yang sudah login langsung ke aplikasi.

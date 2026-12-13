@@ -1,15 +1,22 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+import { BAWAAN, kosong, type Konten, tautanWa } from '@/lib/landing'
 
 defineEmits<{ masuk: [] }>()
 
-const fitur = [
-  { judul: 'Kasir tetap jalan tanpa internet', isi: 'Transaksi dicatat di perangkat dan tidak terhenti saat koneksi mati.' },
-  { judul: 'Sinkron otomatis', isi: 'Data terkirim ke pusat di latar belakang begitu internet tersedia.' },
-  { judul: 'Laporan online', isi: 'Lihat omzet, kas, dan stok dari mana saja, per kantor atau gabungan.' },
-  { judul: 'Banyak kantor, satu akun', isi: 'Pantau semua cabang usaha Anda dalam satu tempat.' },
-]
-const langkah = ['Pasang aplikasi UsahaKu', 'Aktifkan dengan serial', 'Lihat laporan di web']
+// Gagal memuat konfigurasi → tetap tampil dengan teks bawaan.
+const k = ref<Konten>(kosong())
+onMounted(async () => {
+  k.value = { ...kosong(), ...(await api<Konten>('/landing').catch(() => kosong())) }
+})
+
+const judul = computed(() => k.value.judul || BAWAAN.judul)
+const subjudul = computed(() => k.value.subjudul || BAWAAN.subjudul)
+const fitur = computed(() => (k.value.fitur.length ? k.value.fitur : BAWAAN.fitur))
+const langkah = computed(() => (k.value.langkah.length ? k.value.langkah : BAWAAN.langkah))
+const adaKontak = computed(() => k.value.whatsapp || k.value.email)
 </script>
 
 <template>
@@ -21,11 +28,12 @@ const langkah = ['Pasang aplikasi UsahaKu', 'Aktifkan dengan serial', 'Lihat lap
 
     <main class="mx-auto flex max-w-4xl flex-col gap-12 px-4 pb-16">
       <section class="flex flex-col gap-4 py-12">
-        <h1 class="text-3xl font-bold md:text-5xl">Kasir untuk usaha kecil, tetap jalan tanpa internet.</h1>
-        <p class="max-w-xl text-lg text-gray-600">
-          Catat penjualan di kasir, dan pantau laporan usaha Anda secara online kapan saja.
-        </p>
-        <div><Button size="lg" @click="$emit('masuk')">Masuk ke laporan</Button></div>
+        <h1 class="text-3xl font-bold md:text-5xl">{{ judul }}</h1>
+        <p class="max-w-xl text-lg text-gray-600">{{ subjudul }}</p>
+        <div class="flex flex-wrap gap-3">
+          <Button v-if="k.paket.length" as="a" href="#harga" size="lg">Lihat harga</Button>
+          <Button size="lg" variant="outline" @click="$emit('masuk')">Masuk ke laporan</Button>
+        </div>
       </section>
 
       <section aria-labelledby="fitur">
@@ -47,6 +55,39 @@ const langkah = ['Pasang aplikasi UsahaKu', 'Aktifkan dengan serial', 'Lihat lap
           </li>
         </ol>
       </section>
+
+      <section v-if="k.paket.length" id="harga" aria-labelledby="h-harga" data-testid="harga">
+        <h2 id="h-harga" class="mb-4 text-2xl font-semibold">Harga</h2>
+        <ul class="grid gap-4 md:grid-cols-3">
+          <li v-for="p in k.paket" :key="p.nama" class="flex flex-col gap-3 rounded border p-4" :class="p.sorot && 'border-2 border-black'">
+            <h3 class="font-semibold">{{ p.nama }}<span v-if="p.sorot" class="ml-2 text-xs">Paling dipilih</span></h3>
+            <p><span class="text-2xl font-bold">{{ p.harga }}</span> <span class="text-sm text-gray-500">{{ p.periode }}</span></p>
+            <ul class="flex-1 list-disc pl-5 text-gray-600"><li v-for="f in p.fitur" :key="f">{{ f }}</li></ul>
+            <Button v-if="k.whatsapp" as="a" :href="tautanWa(k.whatsapp, p.nama)" :variant="p.sorot ? 'default' : 'outline'">Pesan lewat WhatsApp</Button>
+            <Button v-else-if="k.email" as="a" :href="`mailto:${k.email}`" :variant="p.sorot ? 'default' : 'outline'">Hubungi kami</Button>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="k.faq.length" aria-labelledby="h-faq">
+        <h2 id="h-faq" class="mb-4 text-2xl font-semibold">Pertanyaan umum</h2>
+        <div class="flex flex-col gap-2">
+          <details v-for="f in k.faq" :key="f.tanya" class="rounded border p-3">
+            <summary class="cursor-pointer font-medium">{{ f.tanya }}</summary>
+            <p class="mt-2 text-gray-600">{{ f.jawab }}</p>
+          </details>
+        </div>
+      </section>
+
+      <section v-if="adaKontak" aria-labelledby="h-kontak" data-testid="kontak">
+        <h2 id="h-kontak" class="mb-2 text-2xl font-semibold">Hubungi kami</h2>
+        <p class="flex flex-wrap gap-4">
+          <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp)" class="underline">WhatsApp {{ k.whatsapp }}</a>
+          <a v-if="k.email" :href="`mailto:${k.email}`" class="underline">{{ k.email }}</a>
+        </p>
+      </section>
     </main>
+
+    <footer v-if="k.footer" class="mx-auto max-w-4xl px-4 pb-8 text-sm text-gray-500">{{ k.footer }}</footer>
   </div>
 </template>
