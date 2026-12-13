@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Deploy (P10):** `docker-compose.prod.yml` (image jadi dari CI, tanpa build di server) dan `docs/deploy.md` (hosting gratis Neon + Cloud Run/Render, server sendiri, pindah hosting, pembaruan).
+
 - **Dokumen:** rencana, kontrak API, dan alur kerja awal ditulis.
 - **Dokumen:** teknologi ditetapkan: Rust (Axum, SQLx) + PostgreSQL, web Vue 3/shadcn-vue, dikemas Docker agar bisa pindah dari hosting gratis ke server sendiri; crate protokol bersama dengan aplikasi UsahaKu.
 - **Server (P1):** kerangka monorepo: `server/` Rust (Axum) dengan `GET /health` dan penyajian web, `web/` Vue 3 + Vite + Tailwind v4 + shadcn-vue, Dockerfile, docker-compose, dan CI GitLab (tes, clippy, build image).
