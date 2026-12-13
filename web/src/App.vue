@@ -10,6 +10,7 @@ import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
 import Stok from './Stok.vue'
 import Login from './Login.vue'
+import MonitorSinkron from './MonitorSinkron.vue'
 import PengaturanUsaha from './PengaturanUsaha.vue'
 import Pengguna from './Pengguna.vue'
 import Panduan from './Panduan.vue'
@@ -84,6 +85,7 @@ onMounted(muatSaya)
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <AdminPengguna v-else-if="halaman === 'admin-pengguna'" @keluar="saya = false" />
+      <MonitorSinkron v-else-if="halaman === 'monitor-sinkron'" @keluar="saya = false" />
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />
     </Panel>
   </template>

@@ -248,9 +248,37 @@ async fn cabut_serial(
     Ok(ok(json!({ "id": id, "status": "dicabut" })))
 }
 
+async fn monitor_sync(
+    State(state): State<AppState>,
+    _: Superadmin,
+) -> Result<Json<Value>, ApiError> {
+    let rows: Value = sqlx::query_scalar(
+        r#"SELECT COALESCE(json_agg(row_to_json(q) ORDER BY q.tenant, q.tenant_id, q.kantor, q.kantor_id), '[]'::json)
+           FROM (
+               SELECT t.id AS tenant_id, t.nama AS tenant, k.id AS kantor_id, k.nama AS kantor,
+                   to_char(s.terakhir_sinkron AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS terakhir_sinkron,
+                   s.skema_versi,
+                   CASE
+                       WHEN k.id IS NULL THEN 'tanpa_kantor'
+                       WHEN s.terakhir_sinkron IS NULL THEN 'belum_sinkron'
+                       WHEN s.terakhir_sinkron < now() - interval '24 hours' THEN 'terlambat'
+                       ELSE 'terbaru'
+                   END AS status
+               FROM tenants t
+               LEFT JOIN kantor k ON k.tenant_id = t.id
+               LEFT JOIN status_sinkron s ON s.kantor_id = k.id
+               WHERE t.aktif
+           ) q"#,
+    )
+    .fetch_one(&state.db)
+    .await?;
+    Ok(ok(rows))
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/tenant", get(daftar_tenant).post(buat_tenant))
+        .route("/admin/monitor-sinkron", get(monitor_sync))
         .route("/admin/serial", get(daftar_serial).post(daftarkan_serial))
         .route("/admin/serial/{id}/cabut", post(cabut_serial))
 }
@@ -301,6 +329,7 @@ mod tests {
             ("GET", "/api/v1/admin/tenant".to_string()),
             ("POST", "/api/v1/admin/tenant".to_string()),
             ("GET", "/api/v1/admin/serial".to_string()),
+            ("GET", "/api/v1/admin/monitor-sinkron".to_string()),
             ("POST", "/api/v1/admin/serial".to_string()),
             ("POST", format!("/api/v1/admin/serial/{id}/cabut")),
         ];
@@ -332,12 +361,52 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
+        for path in ["/api/v1/admin/tenant", "/api/v1/admin/monitor-sinkron"] {
+            assert_eq!(
+                panggil(&db, "GET", path, json!(null), Some("imp")).await.0,
+                StatusCode::FORBIDDEN
+            );
+        }
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn monitor_menampilkan_status_kantor_tenant_aktif(db: PgPool) {
+        let cookie = admin(&db).await;
+        let path = "/api/v1/admin/monitor-sinkron";
+        let (status, body) = panggil(&db, "GET", path, Value::Null, Some(&cookie)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["data"], json!([]));
+
+        sqlx::raw_sql(
+            "INSERT INTO tenants (nama, aktif) VALUES ('A', true), ('B', true), ('C', false);
+             INSERT INTO kantor (tenant_id, nama)
+               SELECT id, nama_kantor FROM tenants CROSS JOIN (VALUES ('Pusat'), ('Cabang'), ('Baru')) k(nama_kantor)
+               WHERE tenants.nama = 'A';
+             INSERT INTO kantor (tenant_id, nama)
+               SELECT id, 'Arsip' FROM tenants WHERE nama = 'C';
+             INSERT INTO status_sinkron (kantor_id, terakhir_sinkron, skema_versi)
+               SELECT id, CASE WHEN nama = 'Pusat' THEN now() ELSE now() - interval '25 hours' END, 42
+               FROM kantor WHERE nama IN ('Pusat', 'Cabang');",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+
+        let (_, body) = panggil(&db, "GET", path, Value::Null, Some(&cookie)).await;
+        let rows = body["data"].as_array().unwrap();
+        let statuses: Vec<_> = rows
+            .iter()
+            .filter_map(|row| row["status"].as_str())
+            .collect();
         assert_eq!(
-            panggil(&db, "GET", "/api/v1/admin/tenant", json!(null), Some("imp"))
-                .await
-                .0,
-            StatusCode::FORBIDDEN
+            statuses,
+            ["belum_sinkron", "terlambat", "terbaru", "tanpa_kantor"]
         );
+        assert!(rows[0]["terakhir_sinkron"].is_null());
+        assert_eq!(rows[1]["skema_versi"], 42);
+        assert!(rows[2]["terakhir_sinkron"].as_str().unwrap().ends_with('Z'));
+        assert!(rows[3]["kantor_id"].is_null());
+        assert_eq!(rows[3]["tenant"], "B");
     }
 
     #[sqlx::test(migrations = "../migrations")]

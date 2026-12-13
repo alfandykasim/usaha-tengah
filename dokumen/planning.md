@@ -128,6 +128,7 @@ Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint bar
 | Pemilik | **Pengaturan usaha** | Nama usaha, email kontak, dan nomor telepon | `/tenant/profil` |
 | Pemilik | **Kantor** | Daftar kantor dan waktu sinkron terakhir; tanda "usang" bila lebih dari 24 jam atau belum pernah | `/kantor` |
 | Superadmin | **Tenant & serial** | Seperti halaman superadmin sekarang | `/admin/tenant`, `/admin/serial` |
+| Superadmin | **Monitor sinkron** | Waktu sinkron terakhir, versi skema, dan status kantor pada tenant aktif | `/admin/monitor-sinkron` |
 | Superadmin | **Audit log** | Catatan aksi + filter | `/admin/audit-log` |
 | Superadmin | **Pengguna** | Cari pemilik dan manajer lintas tenant, lihat status, serta reset kata sandi | `/admin/pengguna` |
 | Superadmin | **Landing page** | Pengaturan isi landing (`P17`) | `/landing`, `/admin/landing` |

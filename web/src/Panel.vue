@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { BookOpen, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
+import { BookOpen, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -63,12 +63,13 @@ const menuKelola = [
 const menuAdmin = [
   { id: 'utama' as const, label: 'Tenant & serial', ikon: ShieldCheck },
   { id: 'admin-pengguna' as const, label: 'Pengguna', ikon: Users },
+  { id: 'monitor-sinkron' as const, label: 'Monitor sinkron', ikon: RefreshCw },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
   { id: 'landing' as const, label: 'Landing page', ikon: Globe },
 ]
 const menu = computed(() => [
   ...(props.role === 'superadmin' ? menuAdmin : [...menuPemilik, ...(props.role === 'owner' && !props.impersonasi ? menuKelola : [])]).map((m) => ({ ...m, tid: `buka-${m.id}` })),
-  { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, tid: 'buka-panduan' },
+  { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, tid: 'buka-panduan' },
   ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Ganti kata sandi', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
 ])
 

@@ -8,6 +8,7 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | POST | `/admin/tenant` | superadmin | Buat tenant dan akun pemilik (email + kata sandi sementara). `P4` |
 | GET | `/admin/pengguna` | superadmin | Daftar pemilik dan manajer lintas tenant. `P25` |
 | POST | `/admin/pengguna/{id}/reset-kata-sandi` | superadmin | Reset kata sandi satu akun tenant dan akhiri sesinya. `P25` |
+| GET | `/admin/monitor-sinkron` | superadmin | Status sinkron kantor pada semua tenant aktif. `P29` |
 | GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
 | POST | `/admin/serial` | superadmin | Daftarkan serial ke tenant: `tenant_id`, `serial`, `maks_perangkat` (bawaan 1), `catatan`. Bila penerbitan di web diputuskan (planning bagian 8, nomor 1), body boleh berisi `nama` + `berakhir` sebagai ganti `serial`. `P4` |
 | POST | `/admin/serial/:id/cabut` | superadmin | Cabut serial (perangkat terikat tidak bisa aktivasi ulang). `P4` |
@@ -24,6 +25,17 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 - `GET /admin/tenant` → daftar `{ id, nama, aktif, dibuat_pada, pemilik: [{ id, email }] }`, terbaru dulu. Daftar `pemilik` memuat akun berperan `owner` (`id` pemilik dipakai untuk `POST /admin/impersonate`).
 - `GET /admin/pengguna` → daftar `{ id, email, role, aktif, tenants: [{ id, nama }] }` untuk akun `owner` dan `manajer` yang memiliki tenant. Urut menurut email. Akun nonaktif disertakan.
 - `POST /admin/pengguna/{id}/reset-kata-sandi` — body `{ "kata_sandi": "..." }` (8–1024 byte) → `200 {"data":{"id":"..."}}`. ID akun superadmin, akun tanpa tenant, atau akun yang tidak ditemukan mendapat `404`. JSON salah bentuk mendapat `400` dan panjang kata sandi yang tidak sah mendapat `422`. Status akun tetap sama. Semua sesi akun, termasuk sesi **Lihat sebagai** untuk akun tersebut, dicabut bersama perubahan kata sandi dan audit. Sesi pemilik, manajer, dan **Lihat sebagai** tidak dapat memanggil endpoint ini.
+- `GET /admin/monitor-sinkron` → `200` dengan `data` berupa daftar `{ tenant_id, tenant, kantor_id, kantor, terakhir_sinkron, skema_versi, status }`, urut nama tenant dan kantor. Nama tenant dan kantor ada pada `tenant` dan `kantor`. Tenant aktif tanpa kantor punya satu baris dengan `kantor_id` dan `kantor` bernilai `null`. `terakhir_sinkron` berupa waktu UTC, dan nilainya `null` bila belum ada. `skema_versi` berupa angka atau `null`. Status dihitung saat permintaan diterima:
+
+  | Status | Kondisi |
+  | --- | --- |
+  | `terbaru` | Sinkron terakhir dalam 24 jam terakhir |
+  | `terlambat` | Sinkron terakhir lebih dari 24 jam yang lalu |
+  | `belum_sinkron` | Kantor terdaftar dan belum pernah sinkron |
+  | `tanpa_kantor` | Tenant aktif belum memiliki kantor |
+
+  Filter tenant, pencarian, dan status diterapkan di web. Endpoint menampilkan hasil sinkron terakhir yang tercatat. Riwayat kegagalan sinkron tidak tersedia. Sesi pemilik, manajer, atau **Lihat sebagai** mendapat `403`. Tanpa sesi yang sah mendapat `401`.
+
 - `POST /admin/serial` — body `{ "tenant_id", "serial", "maks_perangkat"?, "catatan"? }` → `201 { id, tenant_id, nama_di_serial, berakhir, maks_perangkat, status }`. Serial diperiksa dengan kode yang sama dengan aplikasi (spasi/baris baru dibuang). Tidak sah → `400` `SERIAL_TIDAK_VALID`; tenant tak ada → `404` `TENANT_TIDAK_DITEMUKAN`; sudah terdaftar → `409` `SERIAL_SUDAH_TERDAFTAR`; `maks_perangkat` di luar 1–1000 → `422`. Hanya serial **UK1** yang dibuat dengan `buat-serial` (kunci penerbit tetap offline; planning bagian 8, nomor 1 opsi A).
 - `GET /admin/serial?tenant_id=&status=` → daftar `{ id, tenant_id, nama_di_serial, berakhir ("YYYY-MM-DD"), maks_perangkat, status, catatan, perangkat_terpakai }`. Hash dan teks serial tidak pernah dikembalikan.
 - `POST /admin/serial/{id}/cabut` → `200 { id, status: "dicabut" }`; id tak ada → `404`. Mencabut berulang aman.
