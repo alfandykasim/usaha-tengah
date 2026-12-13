@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P40, #55):** pemilik dan manajer punya menu **Pengaturan aplikasi**: akun (email, peran, usaha, ganti kata sandi), atur ulang pilihan tampilan Daftar/Kartu, dan tentang aplikasi.
 - **Pengaturan sistem (P38, #52)** — Superadmin dapat menyimpan rentang skema sinkron dan kunci penerbit terenkripsi di database, lalu kembali ke bawaan server. Migrasi `0011` berjalan saat server dimulai.
 - **Web (P37, #51):** tombol memakai ukuran dan jarak yang sama di seluruh aplikasi. Daftar tenant, pemilih tampilan, panel formulir dan aksi sinkron lebih mudah digunakan di ponsel.
 
