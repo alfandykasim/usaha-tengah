@@ -1,0 +1,3570 @@
+{
+  "expected": {
+    "chart": {
+      "by_day": [
+        [
+          "2026-12-01",
+          9000
+        ],
+        [
+          "2026-12-02",
+          26500
+        ],
+        [
+          "2026-12-05",
+          8000
+        ],
+        [
+          "2026-12-06",
+          12000
+        ],
+        [
+          "2026-12-07",
+          4000
+        ],
+        [
+          "2026-12-08",
+          17000
+        ],
+        [
+          "2026-12-09",
+          500000
+        ],
+        [
+          "2026-12-10",
+          30000
+        ],
+        [
+          "2026-12-12",
+          5500
+        ],
+        [
+          "2026-12-13",
+          8000
+        ],
+        [
+          "2026-12-31",
+          6000
+        ]
+      ],
+      "by_hour": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        9000,
+        16500,
+        560000,
+        12000,
+        0,
+        0,
+        10000,
+        0,
+        2000,
+        0,
+        0,
+        8000,
+        0,
+        2500,
+        0,
+        6000
+      ]
+    },
+    "dari": "2026-12-01",
+    "opname_o1": [
+      {
+        "counted_qty": 8,
+        "diff": 3,
+        "product": "Roti",
+        "system_qty": 5,
+        "value": 4500
+      },
+      {
+        "counted_qty": 8,
+        "diff": -2,
+        "product": "Kopi",
+        "system_qty": 10,
+        "value": -6000
+      },
+      {
+        "counted_qty": 4,
+        "diff": 0,
+        "product": "Sabun",
+        "system_qty": 4,
+        "value": 0
+      }
+    ],
+    "pajak": [
+      {
+        "count": 1,
+        "dpp": 9000,
+        "fees": 0,
+        "period": "2026-12-01",
+        "sales": 9000,
+        "service": 0,
+        "tax": 0
+      },
+      {
+        "count": 2,
+        "dpp": 26000,
+        "fees": 0,
+        "period": "2026-12-02",
+        "sales": 26500,
+        "service": 0,
+        "tax": 500
+      },
+      {
+        "count": 1,
+        "dpp": 6050,
+        "fees": 2000,
+        "period": "2026-12-05",
+        "sales": 8000,
+        "service": 300,
+        "tax": 0
+      },
+      {
+        "count": 1,
+        "dpp": 12000,
+        "fees": 0,
+        "period": "2026-12-06",
+        "sales": 12000,
+        "service": 0,
+        "tax": 0
+      },
+      {
+        "count": 1,
+        "dpp": 2000,
+        "fees": 0,
+        "period": "2026-12-08",
+        "sales": 2000,
+        "service": 0,
+        "tax": 0
+      },
+      {
+        "count": 2,
+        "dpp": 5500,
+        "fees": 0,
+        "period": "2026-12-12",
+        "sales": 5500,
+        "service": 0,
+        "tax": 0
+      },
+      {
+        "count": 1,
+        "dpp": 6000,
+        "fees": 0,
+        "period": "2026-12-31",
+        "sales": 6000,
+        "service": 0,
+        "tax": 0
+      }
+    ],
+    "pajak_tahunan": [
+      {
+        "count": 2,
+        "dpp": 29000,
+        "fees": 0,
+        "period": "2026-11",
+        "sales": 30000,
+        "service": 0,
+        "tax": 1000
+      },
+      {
+        "count": 9,
+        "dpp": 66550,
+        "fees": 2000,
+        "period": "2026-12",
+        "sales": 69000,
+        "service": 300,
+        "tax": 500
+      }
+    ],
+    "per_barang": [
+      {
+        "category": "Minuman",
+        "cost": 12000,
+        "name": "Kopi",
+        "product_id": "p1",
+        "profit": 8000,
+        "qty": 4,
+        "revenue": 20000
+      },
+      {
+        "category": "Makanan",
+        "cost": 9000,
+        "name": "Roti",
+        "product_id": "p2",
+        "profit": 8500,
+        "qty": 6,
+        "revenue": 17500
+      },
+      {
+        "category": "Sembako",
+        "cost": 56000,
+        "name": "Beras 5kg",
+        "product_id": "p5",
+        "profit": -41000,
+        "qty": 8,
+        "revenue": 15000
+      },
+      {
+        "category": "",
+        "cost": 4000,
+        "name": "Sabun",
+        "product_id": "p3",
+        "profit": 4000,
+        "qty": 2,
+        "revenue": 8000
+      },
+      {
+        "category": "Minuman",
+        "cost": 1000,
+        "name": "Teh lama",
+        "product_id": "p4",
+        "profit": 1000,
+        "qty": 1,
+        "revenue": 2000
+      }
+    ],
+    "per_kasir": [
+      {
+        "by_method": [
+          {
+            "amount": 21000,
+            "name": "tunai"
+          },
+          {
+            "amount": 6500,
+            "name": "qris"
+          },
+          {
+            "amount": 2000,
+            "name": "saldo"
+          }
+        ],
+        "name": "Sari",
+        "sales": 45500,
+        "tx_count": 5,
+        "user_id": "u1",
+        "voided": 1
+      },
+      {
+        "by_method": [
+          {
+            "amount": 10000,
+            "name": "tunai"
+          },
+          {
+            "amount": 8000,
+            "name": "qris"
+          }
+        ],
+        "name": "Budi",
+        "sales": 18000,
+        "tx_count": 2,
+        "user_id": "u2",
+        "voided": 0
+      },
+      {
+        "by_method": [
+          {
+            "amount": 2500,
+            "name": "tunai"
+          }
+        ],
+        "name": "(tanpa login)",
+        "sales": 5500,
+        "tx_count": 2,
+        "user_id": null,
+        "voided": 0
+      }
+    ],
+    "piutang": [
+      {
+        "customer_id": "c1",
+        "d0_30": 8000,
+        "d31_60": 0,
+        "d60": 5000,
+        "name": "Bu Ani",
+        "oldest": "2026-10-01",
+        "phone": "0811",
+        "total": 13000
+      },
+      {
+        "customer_id": "c2",
+        "d0_30": 8000,
+        "d31_60": 0,
+        "d60": 0,
+        "name": "Pak Joko",
+        "oldest": "2026-12-01",
+        "phone": "0822",
+        "total": 8000
+      }
+    ],
+    "report": {
+      "balance_in": 50000,
+      "balance_total": 48000,
+      "cash_by_account": [
+        {
+          "amount": 576500,
+          "name": "BCA"
+        },
+        {
+          "amount": 88000,
+          "name": "Dana"
+        }
+      ],
+      "cash_by_method": [
+        {
+          "amount": 570000,
+          "name": "transfer"
+        },
+        {
+          "amount": 160500,
+          "name": "tunai"
+        },
+        {
+          "amount": 94500,
+          "name": "qris"
+        }
+      ],
+      "cash_in": 825000,
+      "cash_out": 268000,
+      "cogs": 82000,
+      "depreciation": 2114730,
+      "expense_total": 80000,
+      "expenses": [
+        {
+          "amount": 50000,
+          "name": "Listrik & air"
+        },
+        {
+          "amount": 20000,
+          "name": "Bahan baku"
+        },
+        {
+          "amount": 7000,
+          "name": "Beli plastik"
+        },
+        {
+          "amount": 3000,
+          "name": " beli  Plastik "
+        }
+      ],
+      "gross_profit": -16000,
+      "losses": [
+        {
+          "created_at": "2026-12-20 09:00:00",
+          "kind": "opname",
+          "note": "lebih",
+          "product": "Beras 5kg",
+          "qty": 2,
+          "value": 100000
+        },
+        {
+          "created_at": "2026-12-12 09:00:00",
+          "kind": "opname",
+          "note": "selisih",
+          "product": "Sabun",
+          "qty": -1,
+          "value": -2000
+        },
+        {
+          "created_at": "2026-12-11 09:00:00",
+          "kind": "keluar",
+          "note": "hilang",
+          "product": "Teh lama",
+          "qty": -1,
+          "value": -1000
+        },
+        {
+          "created_at": "2026-12-10 09:00:00",
+          "kind": "opname",
+          "note": "selisih opname",
+          "product": "Roti",
+          "qty": 3,
+          "value": 4500
+        },
+        {
+          "created_at": "2026-12-09 09:00:00",
+          "kind": "keluar",
+          "note": "rusak",
+          "product": "Kopi",
+          "qty": -2,
+          "value": -6000
+        }
+      ],
+      "net_profit": -1658230,
+      "net_sales": 66000,
+      "opnames": [
+        {
+          "changed": 2,
+          "counted": 3,
+          "created_at": "2026-12-10 09:00:00",
+          "id": "o1",
+          "note": "akhir bulan",
+          "qty_diff": 1,
+          "user_name": "Sari",
+          "value_diff": -1500
+        }
+      ],
+      "other_income": [
+        {
+          "amount": 8000,
+          "name": "Paket & member"
+        },
+        {
+          "amount": 15000,
+          "name": "Laundry"
+        },
+        {
+          "amount": 500000,
+          "name": "Sewa kos"
+        },
+        {
+          "amount": 30000,
+          "name": "Booking"
+        },
+        {
+          "amount": 4000,
+          "name": "Pemasukan lain"
+        },
+        {
+          "amount": -100000,
+          "name": "Pengembalian sisa sewa"
+        }
+      ],
+      "owner_in": 170000,
+      "owner_out": 55000,
+      "paid_by_balance": 2000,
+      "purchases": 100000,
+      "refunds": 3000,
+      "returns": 3000,
+      "sales": 69000,
+      "stock_gain": 104500,
+      "stock_loss": 9000
+    },
+    "report_kosong": {
+      "balance_in": 0,
+      "balance_total": 48000,
+      "cash_by_account": [],
+      "cash_by_method": [],
+      "cash_in": 0,
+      "cash_out": 0,
+      "cogs": 0,
+      "depreciation": 2365341,
+      "expense_total": 0,
+      "expenses": [],
+      "gross_profit": 9999,
+      "losses": [],
+      "net_profit": -2355342,
+      "net_sales": 9999,
+      "opnames": [],
+      "other_income": [],
+      "owner_in": 0,
+      "owner_out": 0,
+      "paid_by_balance": 0,
+      "purchases": 0,
+      "refunds": 0,
+      "returns": 0,
+      "sales": 9999,
+      "stock_gain": 0,
+      "stock_loss": 0
+    },
+    "report_sebelumnya": {
+      "balance_in": 0,
+      "balance_total": 48000,
+      "cash_by_account": [
+        {
+          "amount": 10000,
+          "name": "BCA"
+        }
+      ],
+      "cash_by_method": [
+        {
+          "amount": 22000,
+          "name": "tunai"
+        },
+        {
+          "amount": 10000,
+          "name": "qris"
+        }
+      ],
+      "cash_in": 32000,
+      "cash_out": 0,
+      "cogs": 16000,
+      "depreciation": 1348364,
+      "expense_total": 0,
+      "expenses": [],
+      "gross_profit": 14000,
+      "losses": [
+        {
+          "created_at": "2026-11-15 09:00:00",
+          "kind": "keluar",
+          "note": "kedaluwarsa",
+          "product": "Kopi",
+          "qty": -1,
+          "value": -3000
+        }
+      ],
+      "net_profit": -1337364,
+      "net_sales": 30000,
+      "opnames": [
+        {
+          "changed": 1,
+          "counted": 1,
+          "created_at": "2026-11-30 09:00:00",
+          "id": "o3",
+          "note": "november",
+          "qty_diff": 1,
+          "user_name": "Sari",
+          "value_diff": 3000
+        }
+      ],
+      "other_income": [],
+      "owner_in": 0,
+      "owner_out": 0,
+      "paid_by_balance": 0,
+      "purchases": 0,
+      "refunds": 0,
+      "returns": 0,
+      "sales": 30000,
+      "stock_gain": 0,
+      "stock_loss": 3000
+    },
+    "saldo_kas": [
+      {
+        "amount": 476500,
+        "name": "BCA"
+      },
+      {
+        "amount": 88000,
+        "name": "Dana"
+      },
+      {
+        "amount": 24500,
+        "name": "Kas laci (tunai)"
+      }
+    ],
+    "sampai": "2026-12-31",
+    "shift": [
+      {
+        "by_method": [
+          {
+            "method": "transfer",
+            "total": 530000
+          },
+          {
+            "method": "qris",
+            "total": 80000
+          },
+          {
+            "method": "tunai",
+            "total": 39500
+          },
+          {
+            "method": "saldo",
+            "total": 2000
+          }
+        ],
+        "cash_in": 39500,
+        "cash_out": 98000,
+        "closed_at": null,
+        "counted_cash": null,
+        "difference": null,
+        "expected_cash": -8500,
+        "id": "sh2",
+        "opened_at": "2026-12-06 08:00:00",
+        "opening_cash": 50000,
+        "tx_count": 21,
+        "user_name": "Budi"
+      },
+      {
+        "by_method": [
+          {
+            "method": "qris",
+            "total": 8000
+          }
+        ],
+        "cash_in": 0,
+        "cash_out": 0,
+        "closed_at": "2026-12-05 20:00:00",
+        "counted_cash": null,
+        "difference": null,
+        "expected_cash": 20000,
+        "id": "sh4",
+        "opened_at": "2026-12-05 08:00:00",
+        "opening_cash": 20000,
+        "tx_count": 1,
+        "user_name": "Budi"
+      },
+      {
+        "by_method": [],
+        "cash_in": 0,
+        "cash_out": 0,
+        "closed_at": "2026-12-02 23:00:00",
+        "counted_cash": 50000,
+        "difference": 0,
+        "expected_cash": 50000,
+        "id": "sh3",
+        "opened_at": "2026-12-02 18:00:00",
+        "opening_cash": 50000,
+        "tx_count": 0,
+        "user_name": "Sari"
+      },
+      {
+        "by_method": [
+          {
+            "method": "tunai",
+            "total": 20000
+          },
+          {
+            "method": "qris",
+            "total": 6500
+          }
+        ],
+        "cash_in": 20000,
+        "cash_out": 0,
+        "closed_at": "2026-12-02 17:00:00",
+        "counted_cash": 147000,
+        "difference": -1000,
+        "expected_cash": 148000,
+        "id": "sh1",
+        "opened_at": "2026-12-02 08:00:00",
+        "opening_cash": 100000,
+        "tx_count": 2,
+        "user_name": "Sari"
+      }
+    ],
+    "utang_supplier": [
+      {
+        "bank": "BCA 123",
+        "count": 2,
+        "name": "CV Sumber",
+        "next_due": "2026-12-20",
+        "oldest": "2026-12-03",
+        "overdue": 0,
+        "phone": "0833",
+        "supplier_id": "s1",
+        "total": 70000
+      },
+      {
+        "bank": "",
+        "count": 1,
+        "name": "Tanpa supplier",
+        "next_due": "2026-12-01",
+        "oldest": "2026-10-20",
+        "overdue": 15000,
+        "phone": "",
+        "supplier_id": null,
+        "total": 15000
+      }
+    ]
+  },
+  "rows": [
+    {
+      "data": {
+        "address": "",
+        "birthday": "",
+        "created_at": "2026-12-14 00:37:19",
+        "credit_limit": 0,
+        "deleted": 0,
+        "email": "",
+        "grp": "",
+        "id": "c1",
+        "member_no": "",
+        "name": "Bu Ani",
+        "note": "",
+        "phone": "0811",
+        "updated_at": "2026-12-01 00:00:00",
+        "warning": ""
+      },
+      "dihapus": false,
+      "id": "c1",
+      "tabel": "customers",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "address": "",
+        "birthday": "",
+        "created_at": "2026-12-14 00:37:19",
+        "credit_limit": 0,
+        "deleted": 0,
+        "email": "",
+        "grp": "",
+        "id": "c2",
+        "member_no": "",
+        "name": "Pak Joko",
+        "note": "",
+        "phone": "0822",
+        "updated_at": "2026-12-01 00:00:00",
+        "warning": ""
+      },
+      "dihapus": false,
+      "id": "c2",
+      "tabel": "customers",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 16500,
+        "category": "",
+        "created_at": "2026-12-02 09:10:00",
+        "customer_id": null,
+        "description": "Penjualan",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t1",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0001",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 500,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t1",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 10000,
+        "category": "",
+        "created_at": "2026-12-02 14:30:00",
+        "customer_id": null,
+        "description": "Penjualan",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t2",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0002",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u2",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t2",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 8000,
+        "category": "",
+        "created_at": "2026-12-05 19:45:00",
+        "customer_id": null,
+        "description": "Penjualan",
+        "discount": 0,
+        "due_date": "",
+        "fees": "[{\"name\":\"Ongkir\",\"amount\":2000}]",
+        "id": "t3",
+        "kind": "masuk",
+        "method": "qris",
+        "module": "kasir",
+        "note": "",
+        "number": "B2-0001",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": -50,
+        "service": 300,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u2",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t3",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 12000,
+        "category": "",
+        "created_at": "2026-12-06 11:05:00",
+        "customer_id": "c1",
+        "description": "Penjualan",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t4",
+        "kind": "masuk",
+        "method": "utang",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0003",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t4",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 5000,
+        "category": "",
+        "created_at": "2026-12-06 12:00:00",
+        "customer_id": null,
+        "description": "Penjualan batal",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t5",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0004",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": "2026-12-06 12:30:00"
+      },
+      "dihapus": false,
+      "id": "t5",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 3000,
+        "category": "",
+        "created_at": "2026-12-07 10:00:00",
+        "customer_id": null,
+        "description": "Retur",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t6",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0005",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t6",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 2000,
+        "category": "",
+        "created_at": "2026-12-08 16:20:00",
+        "customer_id": "c2",
+        "description": "Penjualan saldo",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t7",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0006",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t7",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 6000,
+        "category": "",
+        "created_at": "2026-12-31 23:59:59",
+        "customer_id": null,
+        "description": "Penjualan 31",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t21",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0007",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t21",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 9999,
+        "category": "",
+        "created_at": "2027-01-01 00:00:00",
+        "customer_id": null,
+        "description": "Penjualan 1 Jan",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t22",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0008",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t22",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 7000,
+        "category": "",
+        "created_at": "2026-10-01 10:00:00",
+        "customer_id": "c1",
+        "description": "Piutang lama",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t23",
+        "kind": "masuk",
+        "method": "utang",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0009",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t23",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 20000,
+        "category": "",
+        "created_at": "2026-11-10 10:00:00",
+        "customer_id": null,
+        "description": "Penjualan November",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t24",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0010",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 1000,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t24",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 10000,
+        "category": "",
+        "created_at": "2026-11-20 20:00:00",
+        "customer_id": null,
+        "description": "Penjualan November 2",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t25",
+        "kind": "masuk",
+        "method": "qris",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0011",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u2",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t25",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 100000,
+        "category": "Modal",
+        "created_at": "2026-12-01 08:00:00",
+        "customer_id": null,
+        "description": "Setoran modal",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t8",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0020",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t8",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 50000,
+        "category": "Listrik & air",
+        "created_at": "2026-12-03 10:00:00",
+        "customer_id": null,
+        "description": "Bayar listrik",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t9",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0021",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t9",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 7000,
+        "category": "",
+        "created_at": "2026-12-04 10:00:00",
+        "customer_id": null,
+        "description": "Beli plastik",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t10",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0022",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t10",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 3000,
+        "category": "",
+        "created_at": "2026-12-05 10:00:00",
+        "customer_id": null,
+        "description": " beli  Plastik ",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t11",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0023",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t11",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 20000,
+        "category": "Prive pemilik",
+        "created_at": "2026-12-06 10:00:00",
+        "customer_id": null,
+        "description": "Prive",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t12",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0024",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t12",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 4000,
+        "category": "",
+        "created_at": "2026-12-07 10:00:00",
+        "customer_id": null,
+        "description": "Jual kardus",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t13",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0025",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t13",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 15000,
+        "category": "",
+        "created_at": "2026-12-08 10:00:00",
+        "customer_id": null,
+        "description": "Laundry",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t14",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "laundry",
+        "note": "",
+        "number": "A1-0026",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t14",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 500000,
+        "category": "",
+        "created_at": "2026-12-09 10:00:00",
+        "customer_id": null,
+        "description": "Sewa kos",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t15",
+        "kind": "masuk",
+        "method": "transfer",
+        "module": "kos",
+        "note": "",
+        "number": "A1-0027",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t15",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 100000,
+        "category": "",
+        "created_at": "2026-12-09 11:00:00",
+        "customer_id": null,
+        "description": "Kembali sewa",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t16",
+        "kind": "keluar",
+        "method": "transfer",
+        "module": "kos",
+        "note": "",
+        "number": "A1-0028",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t16",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 30000,
+        "category": "",
+        "created_at": "2026-12-10 10:00:00",
+        "customer_id": null,
+        "description": "Booking",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t17",
+        "kind": "masuk",
+        "method": "qris",
+        "module": "booking",
+        "note": "",
+        "number": "A1-0029",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t17",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 70000,
+        "category": "",
+        "created_at": "2026-12-11 10:00:00",
+        "customer_id": null,
+        "description": "Belanja stok",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t18",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "pembelian",
+        "note": "",
+        "number": "A1-0030",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t18",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 50000,
+        "category": "",
+        "created_at": "2026-12-12 10:00:00",
+        "customer_id": null,
+        "description": "Isi saldo",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t19",
+        "kind": "masuk",
+        "method": "qris",
+        "module": "saldo",
+        "note": "",
+        "number": "A1-0031",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t19",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 8000,
+        "category": "",
+        "created_at": "2026-12-13 10:00:00",
+        "customer_id": null,
+        "description": "Paket",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t20",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "paket",
+        "note": "",
+        "number": "A1-0032",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t20",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 30000,
+        "category": "Pindah kas",
+        "created_at": "2026-12-14 10:00:00",
+        "customer_id": null,
+        "description": "Pindah kas ke bank",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t26",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0033",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t26",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 30000,
+        "category": "Pindah kas",
+        "created_at": "2026-12-14 10:00:00",
+        "customer_id": null,
+        "description": "Pindah kas masuk",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t27",
+        "kind": "masuk",
+        "method": "transfer",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0034",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t27",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 12000,
+        "category": "Bahan baku",
+        "created_at": "2026-12-15 09:00:00",
+        "customer_id": null,
+        "description": "Bahan baku",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t28",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0035",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t28",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 8000,
+        "category": "Bahan baku",
+        "created_at": "2026-12-16 09:00:00",
+        "customer_id": null,
+        "description": "Bahan baku lagi",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t29",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0036",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t29",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 5000,
+        "category": "Bayar pinjaman",
+        "created_at": "2026-12-16 10:00:00",
+        "customer_id": null,
+        "description": "Pinjaman cicil",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t30",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0037",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t30",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 40000,
+        "category": "Pinjaman",
+        "created_at": "2026-12-01 09:00:00",
+        "customer_id": null,
+        "description": "Pinjaman masuk",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t31",
+        "kind": "masuk",
+        "method": "transfer",
+        "module": "umum",
+        "note": "",
+        "number": "A1-0038",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t31",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 3000,
+        "category": "",
+        "created_at": "2026-12-12 10:00:00",
+        "customer_id": null,
+        "description": "Tanpa pelanggan utang",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t40",
+        "kind": "masuk",
+        "method": "utang",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0040",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t40",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 15000,
+        "category": "",
+        "created_at": "2026-10-20 10:00:00",
+        "customer_id": null,
+        "description": "Beli tanpa supplier",
+        "discount": 0,
+        "due_date": "2026-12-01",
+        "fees": "",
+        "id": "t41",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "pembelian",
+        "note": "",
+        "number": "A1-0041",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t41",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 9000,
+        "category": "",
+        "created_at": "2026-12-01 08:00:00",
+        "customer_id": "c2",
+        "description": "Utang Joko",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t42",
+        "kind": "masuk",
+        "method": "utang",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0042",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t42",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 30000,
+        "category": "",
+        "created_at": "2026-12-03 08:00:00",
+        "customer_id": null,
+        "description": "Beli s1 lunas sebagian",
+        "discount": 0,
+        "due_date": "2026-12-20",
+        "fees": "",
+        "id": "t44",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "pembelian",
+        "note": "",
+        "number": "A1-0044",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1",
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t44",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 2500,
+        "category": "",
+        "created_at": "2026-12-12 21:15:00",
+        "customer_id": null,
+        "description": "Penjualan tanpa kasir",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "t45",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kasir",
+        "note": "",
+        "number": "A1-0045",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": null,
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "t45",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 10000,
+        "created_at": "2026-12-02 09:10:00",
+        "id": "y1",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t1",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y1",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 6500,
+        "created_at": "2026-12-02 09:10:00",
+        "id": "y2",
+        "method": "qris",
+        "tendered": 0,
+        "transaction_id": "t1",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y2",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 10000,
+        "created_at": "2026-12-02 14:30:00",
+        "id": "y3",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t2",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y3",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "Dana",
+        "amount": 8000,
+        "created_at": "2026-12-05 19:45:00",
+        "id": "y4",
+        "method": "qris",
+        "tendered": 0,
+        "transaction_id": "t3",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y4",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 4000,
+        "created_at": "2026-12-10 08:00:00",
+        "id": "y5",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t4",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y5",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 5000,
+        "created_at": "2026-12-06 12:00:00",
+        "id": "y6",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t5",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y6",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 3000,
+        "created_at": "2026-12-07 10:00:00",
+        "id": "y7",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t6",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y7",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 2000,
+        "created_at": "2026-12-08 16:20:00",
+        "id": "y8",
+        "method": "saldo",
+        "tendered": 0,
+        "transaction_id": "t7",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y8",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 6000,
+        "created_at": "2026-12-31 23:59:59",
+        "id": "y9",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t21",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y9",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 20000,
+        "created_at": "2026-11-10 10:00:00",
+        "id": "y10",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t24",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y10",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 10000,
+        "created_at": "2026-11-20 20:00:00",
+        "id": "y11",
+        "method": "qris",
+        "tendered": 0,
+        "transaction_id": "t25",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y11",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 2000,
+        "created_at": "2026-11-02 10:00:00",
+        "id": "y12",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t23",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "y12",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 100000,
+        "created_at": "2026-12-01 08:00:00",
+        "id": "z8",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t8",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z8",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 50000,
+        "created_at": "2026-12-03 10:00:00",
+        "id": "z9",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t9",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z9",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 7000,
+        "created_at": "2026-12-04 10:00:00",
+        "id": "z10",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t10",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z10",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 3000,
+        "created_at": "2026-12-05 10:00:00",
+        "id": "z11",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t11",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z11",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 20000,
+        "created_at": "2026-12-06 10:00:00",
+        "id": "z12",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t12",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z12",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 4000,
+        "created_at": "2026-12-07 10:00:00",
+        "id": "z13",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t13",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z13",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 15000,
+        "created_at": "2026-12-08 10:00:00",
+        "id": "z14",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t14",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z14",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 500000,
+        "created_at": "2026-12-09 10:00:00",
+        "id": "z15",
+        "method": "transfer",
+        "tendered": 0,
+        "transaction_id": "t15",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z15",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 100000,
+        "created_at": "2026-12-09 11:00:00",
+        "id": "z16",
+        "method": "transfer",
+        "tendered": 0,
+        "transaction_id": "t16",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z16",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "Dana",
+        "amount": 30000,
+        "created_at": "2026-12-10 10:00:00",
+        "id": "z17",
+        "method": "qris",
+        "tendered": 0,
+        "transaction_id": "t17",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z17",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 20000,
+        "created_at": "2026-12-11 10:00:00",
+        "id": "z18",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t18",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z18",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "Dana",
+        "amount": 50000,
+        "created_at": "2026-12-12 10:00:00",
+        "id": "z19",
+        "method": "qris",
+        "tendered": 0,
+        "transaction_id": "t19",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z19",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 8000,
+        "created_at": "2026-12-13 10:00:00",
+        "id": "z20",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t20",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z20",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 30000,
+        "created_at": "2026-12-14 10:00:00",
+        "id": "z26",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t26",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z26",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 30000,
+        "created_at": "2026-12-14 10:00:00",
+        "id": "z27",
+        "method": "transfer",
+        "tendered": 0,
+        "transaction_id": "t27",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z27",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 12000,
+        "created_at": "2026-12-15 09:00:00",
+        "id": "z28",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t28",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z28",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 8000,
+        "created_at": "2026-12-16 09:00:00",
+        "id": "z29",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t29",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z29",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 5000,
+        "created_at": "2026-12-16 10:00:00",
+        "id": "z30",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t30",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z30",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 40000,
+        "created_at": "2026-12-01 09:00:00",
+        "id": "z31",
+        "method": "transfer",
+        "tendered": 0,
+        "transaction_id": "t31",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "z31",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 1000,
+        "created_at": "2026-12-04 08:00:00",
+        "id": "w1",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t42",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "w1",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 10000,
+        "created_at": "2026-12-05 08:00:00",
+        "id": "w2",
+        "method": "transfer",
+        "tendered": 0,
+        "transaction_id": "t44",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "w2",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 2500,
+        "created_at": "2026-12-12 21:15:00",
+        "id": "w3",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "t45",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "w3",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "barcode": "",
+        "category": "Minuman",
+        "consignment": 0,
+        "consignor_id": null,
+        "cost": 3000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "p1",
+        "min_stock": 5,
+        "name": "Kopi",
+        "price": 5000,
+        "serial_tracked": 0,
+        "sku": "",
+        "stock": 50,
+        "tiers": "",
+        "track_stock": 1,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": 0
+      },
+      "dihapus": false,
+      "id": "p1",
+      "tabel": "products",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "barcode": "",
+        "category": "Makanan",
+        "consignment": 0,
+        "consignor_id": null,
+        "cost": 1500,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "p2",
+        "min_stock": 5,
+        "name": "Roti",
+        "price": 3000,
+        "serial_tracked": 0,
+        "sku": "",
+        "stock": 50,
+        "tiers": "",
+        "track_stock": 1,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": 0
+      },
+      "dihapus": false,
+      "id": "p2",
+      "tabel": "products",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "barcode": "",
+        "category": "",
+        "consignment": 0,
+        "consignor_id": null,
+        "cost": 2000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "p3",
+        "min_stock": 5,
+        "name": "Sabun",
+        "price": 4000,
+        "serial_tracked": 0,
+        "sku": "",
+        "stock": 50,
+        "tiers": "",
+        "track_stock": 1,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": 0
+      },
+      "dihapus": false,
+      "id": "p3",
+      "tabel": "products",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "barcode": "",
+        "category": "Sembako",
+        "consignment": 0,
+        "consignor_id": null,
+        "cost": 50000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "p5",
+        "min_stock": 5,
+        "name": "Beras 5kg",
+        "price": 60000,
+        "serial_tracked": 0,
+        "sku": "",
+        "stock": 20,
+        "tiers": "",
+        "track_stock": 1,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": 0
+      },
+      "dihapus": false,
+      "id": "p5",
+      "tabel": "products",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "barcode": "",
+        "category": "Minuman",
+        "consignment": 0,
+        "consignor_id": null,
+        "cost": 1000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 1,
+        "id": "p4",
+        "min_stock": 5,
+        "name": "Teh lama",
+        "price": 2000,
+        "serial_tracked": 0,
+        "sku": "",
+        "stock": 0,
+        "tiers": "",
+        "track_stock": 1,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": 0
+      },
+      "dihapus": true,
+      "id": "p4",
+      "tabel": "products",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 3000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i1",
+        "name": "Kopi",
+        "price": 5000,
+        "product_id": "p1",
+        "qty": 2,
+        "transaction_id": "t1",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i1",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 1500,
+        "discount": 0,
+        "factor": 1,
+        "id": "i2",
+        "name": "Roti",
+        "price": 3000,
+        "product_id": "p2",
+        "qty": 2,
+        "transaction_id": "t1",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i2",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 3000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i3",
+        "name": "Kopi",
+        "price": 5000,
+        "product_id": "p1",
+        "qty": 2,
+        "transaction_id": "t2",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i3",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 2000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i4",
+        "name": "Sabun",
+        "price": 4000,
+        "product_id": "p3",
+        "qty": 2,
+        "transaction_id": "t3",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i4",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 1500,
+        "discount": 0,
+        "factor": 1,
+        "id": "i5",
+        "name": "Roti",
+        "price": 3000,
+        "product_id": "p2",
+        "qty": 4,
+        "transaction_id": "t4",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i5",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 3000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i6",
+        "name": "Kopi",
+        "price": 5000,
+        "product_id": "p1",
+        "qty": 1,
+        "transaction_id": "t5",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i6",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 1000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i7",
+        "name": "Teh lama",
+        "price": 2000,
+        "product_id": "p4",
+        "qty": 1,
+        "transaction_id": "t7",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i7",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 50000,
+        "discount": 54000,
+        "factor": 5,
+        "id": "i8",
+        "name": "Beras 5kg",
+        "price": 60000,
+        "product_id": "p5",
+        "qty": 1,
+        "transaction_id": "t21",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i8",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 3000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i9",
+        "name": "Kopi",
+        "price": 5000,
+        "product_id": "p1",
+        "qty": 4,
+        "transaction_id": "t24",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i9",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 2000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i10",
+        "name": "Sabun",
+        "price": 4000,
+        "product_id": "p3",
+        "qty": 2,
+        "transaction_id": "t25",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i10",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 1500,
+        "discount": 0,
+        "factor": 1,
+        "id": "i11",
+        "name": "Roti",
+        "price": 2500,
+        "product_id": "p2",
+        "qty": 1,
+        "transaction_id": "t45",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i11",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 2000,
+        "discount": 0,
+        "factor": 1,
+        "id": "i12",
+        "name": "Beras",
+        "price": 3000,
+        "product_id": "p5",
+        "qty": 3,
+        "transaction_id": "t42",
+        "unit": ""
+      },
+      "dihapus": false,
+      "id": "i12",
+      "tabel": "sale_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-09 09:00:00",
+        "id": "m1",
+        "kind": "keluar",
+        "note": "rusak",
+        "product_id": "p1",
+        "qty": -2,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m1",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-10 09:00:00",
+        "id": "m2",
+        "kind": "opname",
+        "note": "selisih opname",
+        "product_id": "p2",
+        "qty": 3,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m2",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-11 09:00:00",
+        "id": "m3",
+        "kind": "keluar",
+        "note": "hilang",
+        "product_id": "p4",
+        "qty": -1,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m3",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-12 09:00:00",
+        "id": "m4",
+        "kind": "opname",
+        "note": "selisih",
+        "product_id": "p3",
+        "qty": -1,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m4",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-11 10:00:00",
+        "id": "m5",
+        "kind": "masuk",
+        "note": "beli",
+        "product_id": "p1",
+        "qty": 10,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m5",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-11-15 09:00:00",
+        "id": "m6",
+        "kind": "keluar",
+        "note": "kedaluwarsa",
+        "product_id": "p1",
+        "qty": -1,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m6",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-20 09:00:00",
+        "id": "m7",
+        "kind": "opname",
+        "note": "lebih",
+        "product_id": "p5",
+        "qty": 2,
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "m7",
+      "tabel": "stock_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "active": 1,
+        "created_at": "2026-12-14 00:37:19",
+        "id": "u0",
+        "name": "Pemilik",
+        "pin_hash": "x",
+        "role": "pemilik",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "u0",
+      "tabel": "users",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "active": 1,
+        "created_at": "2026-12-14 00:37:19",
+        "id": "u1",
+        "name": "Sari",
+        "pin_hash": "x",
+        "role": "kasir",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "u1",
+      "tabel": "users",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "active": 1,
+        "created_at": "2026-12-14 00:37:19",
+        "id": "u2",
+        "name": "Budi",
+        "pin_hash": "x",
+        "role": "kasir",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "u2",
+      "tabel": "users",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "closed_at": "2026-12-02 17:00:00",
+        "counted_cash": 147000,
+        "device_code": "A1",
+        "expected_cash": 148000,
+        "id": "sh1",
+        "note": "normal",
+        "opened_at": "2026-12-02 08:00:00",
+        "opening_cash": 100000,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1"
+      },
+      "dihapus": false,
+      "id": "sh1",
+      "tabel": "shifts",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "closed_at": null,
+        "counted_cash": null,
+        "device_code": "A1",
+        "expected_cash": null,
+        "id": "sh2",
+        "note": "",
+        "opened_at": "2026-12-06 08:00:00",
+        "opening_cash": 50000,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u2"
+      },
+      "dihapus": false,
+      "id": "sh2",
+      "tabel": "shifts",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "closed_at": "2026-12-02 23:00:00",
+        "counted_cash": 50000,
+        "device_code": "A1",
+        "expected_cash": null,
+        "id": "sh3",
+        "note": "",
+        "opened_at": "2026-12-02 18:00:00",
+        "opening_cash": 50000,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1"
+      },
+      "dihapus": false,
+      "id": "sh3",
+      "tabel": "shifts",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "closed_at": "2026-12-05 20:00:00",
+        "counted_cash": null,
+        "device_code": "B2",
+        "expected_cash": null,
+        "id": "sh4",
+        "note": "tanpa hitung",
+        "opened_at": "2026-12-05 08:00:00",
+        "opening_cash": 20000,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u2"
+      },
+      "dihapus": false,
+      "id": "sh4",
+      "tabel": "shifts",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "address": "",
+        "bank": "BCA 123",
+        "contact": "",
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "s1",
+        "name": "CV Sumber",
+        "note": "",
+        "phone": "0833",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "s1",
+      "tabel": "suppliers",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-11 10:00:00",
+        "id": "pb1",
+        "note": "Stok kopi",
+        "supplier_id": "s1",
+        "total": 70000,
+        "transaction_id": "t18",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "pb1",
+      "tabel": "purchases",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-10-20 10:00:00",
+        "id": "pb2",
+        "note": "",
+        "supplier_id": null,
+        "total": 15000,
+        "transaction_id": "t41",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "pb2",
+      "tabel": "purchases",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-03 08:00:00",
+        "id": "pb3",
+        "note": "",
+        "supplier_id": "s1",
+        "total": 30000,
+        "transaction_id": "t44",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "pb3",
+      "tabel": "purchases",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "cost": 7000,
+        "id": "pi1",
+        "product_id": "p1",
+        "purchase_id": "pb1",
+        "qty": 10
+      },
+      "dihapus": false,
+      "id": "pi1",
+      "tabel": "purchase_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 3000,
+        "created_at": "2026-12-07 10:00:00",
+        "id": "r1",
+        "product_id": "p2",
+        "qty": 1,
+        "sale_item_id": "i2",
+        "transaction_id": "t6"
+      },
+      "dihapus": false,
+      "id": "r1",
+      "tabel": "return_items",
+      "updated_at": "2026-12-07T02:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-10 09:00:00",
+        "id": "o1",
+        "note": "akhir bulan",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1"
+      },
+      "dihapus": false,
+      "id": "o1",
+      "tabel": "stock_opnames",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-11 09:00:00",
+        "id": "o2",
+        "note": "tanpa item",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u2"
+      },
+      "dihapus": false,
+      "id": "o2",
+      "tabel": "stock_opnames",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-11-30 09:00:00",
+        "id": "o3",
+        "note": "november",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": "u1"
+      },
+      "dihapus": false,
+      "id": "o3",
+      "tabel": "stock_opnames",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "counted_qty": 8,
+        "id": "oi1",
+        "opname_id": "o1",
+        "product_id": "p1",
+        "system_qty": 10
+      },
+      "dihapus": false,
+      "id": "oi1",
+      "tabel": "opname_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "counted_qty": 8,
+        "id": "oi2",
+        "opname_id": "o1",
+        "product_id": "p2",
+        "system_qty": 5
+      },
+      "dihapus": false,
+      "id": "oi2",
+      "tabel": "opname_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "counted_qty": 4,
+        "id": "oi3",
+        "opname_id": "o1",
+        "product_id": "p3",
+        "system_qty": 4
+      },
+      "dihapus": false,
+      "id": "oi3",
+      "tabel": "opname_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "counted_qty": 6,
+        "id": "oi4",
+        "opname_id": "o3",
+        "product_id": "p1",
+        "system_qty": 5
+      },
+      "dihapus": false,
+      "id": "oi4",
+      "tabel": "opname_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2000-01-01 00:00:00",
+        "days": 2,
+        "deleted": 0,
+        "id": "ls-cuci-kering",
+        "min_qty": 3000,
+        "name": "Cuci kering lipat",
+        "price": 6000,
+        "step": 500,
+        "unit": "kg",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "ls-cuci-kering",
+      "tabel": "laundry_services",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2000-01-01 00:00:00",
+        "days": 2,
+        "deleted": 0,
+        "id": "ls-cuci-setrika",
+        "min_qty": 3000,
+        "name": "Cuci setrika",
+        "price": 7000,
+        "step": 500,
+        "unit": "kg",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "ls-cuci-setrika",
+      "tabel": "laundry_services",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2000-01-01 00:00:00",
+        "days": 1,
+        "deleted": 0,
+        "id": "ls-setrika",
+        "min_qty": 3000,
+        "name": "Setrika saja",
+        "price": 5000,
+        "step": 500,
+        "unit": "kg",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "ls-setrika",
+      "tabel": "laundry_services",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2000-01-01 00:00:00",
+        "days": 3,
+        "deleted": 0,
+        "id": "ls-bedcover",
+        "min_qty": 0,
+        "name": "Bed cover",
+        "price": 25000,
+        "step": 0,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "ls-bedcover",
+      "tabel": "laundry_services",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2000-01-01 00:00:00",
+        "days": 3,
+        "deleted": 0,
+        "id": "ls-sepatu",
+        "min_qty": 0,
+        "name": "Cuci sepatu",
+        "price": 30000,
+        "step": 0,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "ls-sepatu",
+      "tabel": "laundry_services",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2000-01-01 00:00:00",
+        "days": 4,
+        "deleted": 0,
+        "id": "ls-karpet",
+        "min_qty": 0,
+        "name": "Karpet",
+        "price": 15000,
+        "step": 0,
+        "unit": "m",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "ls-karpet",
+      "tabel": "laundry_services",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 50000,
+        "created_at": "2026-12-12 10:00:00",
+        "customer_id": "c1",
+        "deleted": 0,
+        "id": "b1",
+        "kind": "topup",
+        "note": "",
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "b1",
+      "tabel": "balance_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": -2000,
+        "created_at": "2026-12-08 16:20:00",
+        "customer_id": "c2",
+        "deleted": 0,
+        "id": "b2",
+        "kind": "pakai",
+        "note": "",
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "b2",
+      "tabel": "balance_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 999,
+        "created_at": "2026-12-12 10:05:00",
+        "customer_id": "c1",
+        "deleted": 1,
+        "id": "b3",
+        "kind": "topup",
+        "note": "",
+        "ref_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": true,
+      "id": "b3",
+      "tabel": "balance_moves",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2026-06-01",
+        "cost": 12000000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a1",
+        "life_months": 24,
+        "name": "Mesin cuci",
+        "note": "",
+        "salvage": 0,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a1",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2026-12-20",
+        "cost": 3000000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a3",
+        "life_months": 12,
+        "name": "Etalase",
+        "note": "",
+        "salvage": 300000,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a3",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2026-01-01",
+        "cost": 9999999,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 1,
+        "id": "a2",
+        "life_months": 12,
+        "name": "Dihapus",
+        "note": "",
+        "salvage": 0,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": true,
+      "id": "a2",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2026-01-31",
+        "cost": 1000000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a4",
+        "life_months": 1,
+        "name": "Rak",
+        "note": "",
+        "salvage": 0,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a4",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2026-11-15",
+        "cost": 4500000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a5",
+        "life_months": 3,
+        "name": "Kulkas",
+        "note": "",
+        "salvage": 500000,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a5",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2026-12-31",
+        "cost": 777777,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a6",
+        "life_months": 7,
+        "name": "Meja",
+        "note": "",
+        "salvage": 0,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a6",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2020-01-01",
+        "cost": 2400000,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a7",
+        "life_months": 12,
+        "name": "Lama",
+        "note": "",
+        "salvage": 0,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a7",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "bought": "2025-12-15",
+        "cost": 9876543,
+        "created_at": "2026-12-14 00:37:19",
+        "deleted": 0,
+        "id": "a8",
+        "life_months": 60,
+        "name": "Panjang",
+        "note": "",
+        "salvage": 123456,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "a8",
+      "tabel": "assets",
+      "updated_at": "2026-11-30T16:00:00Z"
+    }
+  ]
+}
