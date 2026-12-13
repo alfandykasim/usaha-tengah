@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from '@lucide/vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { computed, ref } from 'vue'
@@ -59,8 +60,7 @@ const lowStockColumns = [
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
-    <header><h1 class="text-2xl font-bold">Dasbor</h1><p class="text-sm text-muted-foreground">Pantau omzet, transaksi, dan posisi kas pada periode yang dipilih.</p></header>
+  <HalamanPanel judul="Dasbor" deskripsi="Pantau omzet, transaksi, dan posisi kas pada periode yang dipilih.">
     <FilterLaporan v-model="f" />
     <div v-if="galat" class="flex flex-wrap items-center gap-3">
       <Alert role="alert" variant="critical" :message="galat" class="flex-1" />
@@ -162,5 +162,5 @@ const lowStockColumns = [
         </li>
       </DaftarRekaman>
     </section>
-  </main>
+  </HalamanPanel>
 </template>

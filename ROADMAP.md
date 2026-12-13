@@ -57,6 +57,7 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P40`** — Menu Pengaturan aplikasi untuk pemilik dan manajer (#55).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P37`** — Seragamkan tombol IDDS dan jarak aksi pada daftar serta formulir (#51).
+- [x] **`P49`** — Komponen halaman bersama (HalamanPanel, TabHalaman, KartuStat, Paginasi) dan rute URL dengan tab/filter di query (#63).
 - [x] **`P48`** — Satu akun banyak usaha: laporan digabung atau per usaha (#62).
 - [x] **`P47`** — Paritas angka laporan keuangan Central dengan laporan desktop UsahaKu, dibuktikan tes golden (#60). Laundry, kos, booking menyusul.
 - [x] **`P46`** — Pratinjau laporan bulan ini di Detail Tenant (#61).

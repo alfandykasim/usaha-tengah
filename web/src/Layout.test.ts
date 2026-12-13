@@ -375,7 +375,7 @@ test('superadmin mobile: mencabut serial lewat panel konfirmasi, bukan dialog pe
   await flushPromises()
   await w.get('[aria-label="Kelola Warung"]').trigger('click')
   await flushPromises()
-  await w.get('[data-testid=tab-detail-serial]').trigger('click')
+  await w.get('[data-testid=tab-serial]').trigger('click')
   await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
   expect(w.get('[data-testid=lembar]').text()).toContain('Cabut serial Warung?')
   await w.get('[data-testid=konfirmasi-cabut]').trigger('click')

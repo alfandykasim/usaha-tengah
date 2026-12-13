@@ -161,7 +161,7 @@ function serverPalsu() {
 async function bukaTab(w: ReturnType<typeof mount>, tab: string) {
   await w.get('[aria-label="Kelola Warung"]').trigger('click')
   await flushPromises()
-  await w.get(`[data-testid=tab-detail-${tab}]`).trigger('click')
+  await w.get(`[data-testid=tab-${tab}]`).trigger('click')
   await flushPromises()
 }
 
@@ -409,18 +409,18 @@ test('detail tenant terbuka dari Kartu dan pilihan mode tetap tersimpan', async 
 
     await wrapper.get('[aria-label="Kelola Warung"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('#detail-tenant-judul').text()).toBe('Warung')
+    expect(wrapper.get('h1').text()).toBe('Warung')
     expect(wrapper.text()).toContain('kontak@x.id')
     expect(wrapper.get('[data-testid=pratinjau]').text()).toContain(
       'Laporan bulan ini',
     )
-    await wrapper.get('[data-testid=tab-detail-kantor]').trigger('click')
+    await wrapper.get('[data-testid=tab-kantor]').trigger('click')
     expect(wrapper.text()).toContain('Cabang Utama')
     const back = wrapper
       .findAll('button')
       .find((button) => button.text() === 'Semua tenant')
     await back?.trigger('click')
-    expect(wrapper.find('#detail-tenant-judul').exists()).toBe(false)
+    expect(wrapper.get('h1').text()).toBe('Tenant')
     expect(toggle.get('button[aria-pressed="true"]').text()).toBe('Kartu')
     wrapper.unmount()
   } finally {

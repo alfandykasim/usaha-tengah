@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert, Button } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { useMuat } from '@/lib/muat'
@@ -10,11 +11,10 @@ const waktu = (iso: string) => new Date(iso).toLocaleString('id-ID')
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 lg:px-8">
-    <header class="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 class="text-2xl font-bold">Riwayat sinkron</h1><p class="text-sm text-muted-foreground">200 pengiriman terakhir dari semua kantor: jumlah data diterima, dilewati (sudah ada), dan ditolak.</p></div>
-      <Button hierarchy="secondary" :prefix-icon="RefreshCw" class="min-h-11" @click="muat">Muat ulang</Button>
-    </header>
+  <HalamanPanel judul="Riwayat sinkron" deskripsi="200 pengiriman terakhir dari semua kantor: jumlah data diterima, dilewati (sudah ada), dan ditolak.">
+    <template #aksi>
+      <Button hierarchy="secondary" :prefix-icon="RefreshCw" @click="muat">Muat ulang</Button>
+    </template>
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <p v-if="data && !data.length" class="kartu p-4 text-sm text-muted-foreground">Belum ada pengiriman.</p>
     <div v-else-if="data" class="kartu overflow-x-auto">
@@ -28,5 +28,5 @@ const waktu = (iso: string) => new Date(iso).toLocaleString('id-ID')
         </tbody>
       </table>
     </div>
-  </main>
+  </HalamanPanel>
 </template>

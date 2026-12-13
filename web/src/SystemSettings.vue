@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { onMounted, ref } from 'vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
@@ -71,11 +72,7 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-4xl flex-col gap-5" :class="desktop ? 'p-8' : 'px-4 py-5'">
-    <header>
-      <h1 class="text-2xl font-bold">Pengaturan sistem</h1>
-      <p class="mt-1 text-sm text-muted-foreground">Perubahan langsung berlaku untuk semua tenant. Tanpa pengaturan di database, sistem mengikuti bawaan server (.env).</p>
-    </header>
+  <HalamanPanel judul="Pengaturan sistem" deskripsi="Perubahan langsung berlaku untuk semua tenant. Tanpa pengaturan di database, sistem mengikuti bawaan server (.env).">
     <p v-if="notice" role="status" class="text-sm text-green-800">{{ notice }}</p>
     <div v-if="!data && error" role="alert" class="space-y-3">
       <p class="text-destructive">{{ error }}</p>
@@ -119,5 +116,5 @@ onMounted(load)
         </div>
       </form>
     </Lembar>
-  </main>
+  </HalamanPanel>
 </template>

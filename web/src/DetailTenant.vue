@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { Alert, Badge, Button } from '@idds/vue'
+import { Badge, Button } from '@idds/vue'
 import { ArrowLeft, Building2, KeyRound, LayoutDashboard, RefreshCw, Users } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
+import HalamanPanel from './components/HalamanPanel.vue'
+import KartuStat from './components/KartuStat.vue'
+import TabHalaman from './components/TabHalaman.vue'
 import KredensialSinkron from './KredensialSinkron.vue'
 import SerialTenant from './SerialTenant.vue'
 import { api, rupiah } from '@/lib/api'
+import { useParam } from '@/lib/rute'
 
 interface Detail {
   id: string
@@ -27,7 +31,7 @@ const TAB = [
   { id: 'serial', label: 'Serial', ikon: KeyRound },
   { id: 'sinkron', label: 'Sinkron', ikon: RefreshCw },
 ] as const
-const tab = ref<(typeof TAB)[number]['id']>('ringkasan')
+const tab = useParam('tab', 'ringkasan', true)
 interface Pratinjau { dari: string; sampai: string; total: { omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number } }
 const pratinjau = ref<Pratinjau | null>(null)
 const emailPemilik = ref('')
@@ -68,46 +72,17 @@ watch(() => props.tenantId, load, { immediate: true })
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-5" aria-labelledby="detail-tenant-judul">
-    <header class="flex flex-col gap-3">
-      <Button hierarchy="tertiary" size="sm" class="self-start" :prefix-icon="ArrowLeft" @click="emit('kembali')">Semua tenant</Button>
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h1 id="detail-tenant-judul" class="flex items-center gap-2 text-2xl font-bold wrap-anywhere">
-            <Building2 :size="24" class="shrink-0 text-primary" aria-hidden="true" />
-            {{ data?.nama ?? 'Detail tenant' }}
-          </h1>
-          <p v-if="data" class="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Badge :variant="data.aktif ? 'success' : 'neutral'" size="sm">{{ data.aktif ? 'Aktif' : 'Nonaktif' }}</Badge>{{ data.email_kontak ?? 'Email kontak belum diisi' }}</p>
-        </div>
-      </div>
-    </header>
+  <HalamanPanel :judul="data?.nama ?? 'Detail tenant'" :deskripsi="data ? (data.email_kontak ?? 'Email kontak belum diisi') : undefined" :galat="error">
+    <template #aksi>
+      <Badge v-if="data" :variant="data.aktif ? 'success' : 'neutral'" size="sm">{{ data.aktif ? 'Aktif' : 'Nonaktif' }}</Badge>
+      <Button hierarchy="secondary" :prefix-icon="ArrowLeft" @click="emit('kembali')">Semua tenant</Button>
+    </template>
+    <template v-if="data" #tab><TabHalaman v-model="tab" :tabs="TAB" label="Bagian tenant" /></template>
 
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">Memuat detail tenant…</p>
-    <div v-if="error" class="flex flex-wrap items-center gap-2">
-      <Alert role="alert" variant="critical" :message="error" />
-      <Button hierarchy="secondary" @click="load">Coba lagi</Button>
-    </div>
+    <Button v-if="error" hierarchy="secondary" class="self-start" @click="load">Coba lagi</Button>
 
     <template v-if="data">
-      <div role="tablist" aria-label="Bagian tenant" class="-mx-4 flex gap-1 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0">
-        <button
-          v-for="t in TAB"
-          :id="`tab-${t.id}`"
-          :key="t.id"
-          type="button"
-          role="tab"
-          :aria-selected="tab === t.id"
-          :aria-controls="`panel-${t.id}`"
-          :tabindex="tab === t.id ? 0 : -1"
-          :data-testid="`tab-detail-${t.id}`"
-          class="-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-medium"
-          :class="tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
-          @click="tab = t.id"
-        >
-          <component :is="t.ikon" :size="16" aria-hidden="true" />{{ t.label }}
-        </button>
-      </div>
-
       <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" tabindex="0" class="outline-none">
         <div v-if="tab === 'ringkasan'" class="grid gap-4 lg:grid-cols-2">
           <section class="kartu p-4 sm:p-6" aria-labelledby="profil-tenant-judul">
@@ -129,11 +104,7 @@ watch(() => props.tenantId, load, { immediate: true })
           </section>
           <section class="kartu p-4 sm:p-6" aria-labelledby="ringkas-judul">
             <h2 id="ringkas-judul" class="mb-3 text-lg font-semibold">Ringkasan</h2>
-            <ul class="grid grid-cols-3 gap-3 text-center text-sm">
-              <li class="rounded-lg bg-muted/60 p-3"><p class="text-2xl font-bold">{{ data.pengguna.length }}</p><p class="text-muted-foreground">Pengguna</p></li>
-              <li class="rounded-lg bg-muted/60 p-3"><p class="text-2xl font-bold">{{ data.kantor.length }}</p><p class="text-muted-foreground">Kantor</p></li>
-              <li class="rounded-lg bg-muted/60 p-3"><p class="text-2xl font-bold">{{ data.serial.filter((x) => x.status === 'aktif').length }}</p><p class="text-muted-foreground">Serial aktif</p></li>
-            </ul>
+            <div class="grid grid-cols-3 gap-3"><KartuStat label="Pengguna" :nilai="data.pengguna.length" /><KartuStat label="Kantor" :nilai="data.kantor.length" /><KartuStat label="Serial aktif" :nilai="data.serial.filter((x) => x.status === 'aktif').length" /></div>
             <div class="mt-4 flex flex-wrap gap-2">
               <Button v-for="user in data.pengguna.filter((u) => u.role === 'owner' && u.aktif)" v-show="data.aktif" :key="user.id" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai {{ user.email }}</Button>
             </div>
@@ -179,5 +150,5 @@ watch(() => props.tenantId, load, { immediate: true })
         <KredensialSinkron v-else :tenant="{ id: data.id, nama: data.nama }" />
       </div>
     </template>
-  </section>
+  </HalamanPanel>
 </template>

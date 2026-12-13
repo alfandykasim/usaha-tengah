@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert } from '@idds/vue'
 import { useMuat } from '@/lib/muat'
 
@@ -19,8 +20,7 @@ const kartu = (d: Ringkasan) => [
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
-    <header><h1 class="text-2xl font-bold">Dasbor</h1><p class="text-sm text-muted-foreground">Ringkasan tenant, lisensi, dan sinkron seluruh pelanggan.</p></header>
+  <HalamanPanel judul="Dasbor" deskripsi="Ringkasan tenant, lisensi, dan sinkron seluruh pelanggan.">
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <section v-if="notif" class="kartu flex flex-col gap-2 p-4" aria-labelledby="h-notif" data-testid="notifikasi">
       <h2 id="h-notif" class="text-lg font-semibold">Perlu perhatian <span class="text-sm font-normal text-muted-foreground">({{ notif.length }})</span></h2>
@@ -41,5 +41,5 @@ const kartu = (d: Ringkasan) => [
         </ul>
       </section>
     </template>
-  </main>
+  </HalamanPanel>
 </template>

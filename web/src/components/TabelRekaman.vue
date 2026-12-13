@@ -1,13 +1,23 @@
 <script setup lang="ts" generic="Row">
+import { computed, ref, watch } from 'vue'
+import Paginasi from './Paginasi.vue'
 import TampilanData from './TampilanData.vue'
 
-defineProps<{
-  resource: string
-  label: string
-  rows: Row[]
-  columns: { label: string; value: (row: Row) => string | number | null | undefined }[]
-  rowKey?: (row: Row) => string
-}>()
+const props = withDefaults(
+  defineProps<{
+    resource: string
+    label: string
+    rows: Row[]
+    columns: { label: string; value: (row: Row) => string | number | null | undefined }[]
+    rowKey?: (row: Row) => string
+    perHalaman?: number
+  }>(),
+  { perHalaman: 20 },
+)
+// Paginasi seragam: daftar lebih dari `perHalaman` baris dipecah; kembali ke halaman 1 bila data berganti.
+const halaman = ref(1)
+watch(() => props.rows, () => (halaman.value = 1))
+const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHalaman, halaman.value * props.perHalaman))
 </script>
 
 <template>
@@ -16,7 +26,7 @@ defineProps<{
       <table class="w-full text-left text-sm [&_td]:py-2 [&_th]:py-2">
         <thead><tr><th v-for="column in columns" :key="column.label" scope="col">{{ column.label }}</th></tr></thead>
         <tbody>
-          <tr v-for="(row, index) in rows" :key="rowKey?.(row) ?? index">
+          <tr v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index">
             <td v-for="column in columns" :key="column.label">
               <slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot>
             </td>
@@ -25,7 +35,7 @@ defineProps<{
       </table>
     </div>
     <ul v-else class="grid gap-3" :class="desktop ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]' : 'grid-cols-1'">
-      <li v-for="(row, index) in rows" :key="rowKey?.(row) ?? index" class="kartu min-w-0 p-4">
+      <li v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index" class="kartu min-w-0 p-4">
         <dl class="grid gap-2 text-sm wrap-anywhere">
           <div v-for="column in columns" :key="column.label" class="flex flex-wrap justify-between gap-x-2">
             <dt class="text-muted-foreground">{{ column.label }}</dt>
@@ -34,5 +44,6 @@ defineProps<{
         </dl>
       </li>
     </ul>
+    <Paginasi v-model="halaman" :total="rows.length" :per-halaman="perHalaman" />
   </TampilanData>
 </template>
