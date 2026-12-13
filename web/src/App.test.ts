@@ -1,10 +1,54 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.vue'
 
-test('menampilkan status server dari /health', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
-  const wrapper = mount(App)
+const ok = (data: unknown) => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ data }),
+})
+const tolak = (status: number, pesan: string) => ({
+  ok: false,
+  status,
+  json: async () => ({ error: { pesan } }),
+})
+const laporan = {
+  data_per: [{ kantor_id: 'k1', nama: 'Pusat', terakhir_sinkron: null }],
+  total: { omzet: 150000, jumlah_transaksi: 3, kas_masuk: 0, kas_keluar: 0 },
+  periode: [],
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(tolak(401, 'Sesi tidak valid'))
+    .mockResolvedValueOnce(tolak(401, 'Email atau kata sandi salah'))
+  vi.stubGlobal('fetch', fetchMock)
+  const w = mount(App)
   await flushPromises()
-  expect(wrapper.get('[data-testid=status]').text()).toBe('server aktif')
+  await w.get('input[type=email]').setValue('a@b.id')
+  await w.get('input[type=password]').setValue('salah')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(w.get('[role=alert]').text()).toBe('Email atau kata sandi salah')
+})
+
+test('dengan sesi menampilkan ringkasan laporan dalam rupiah', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (url.includes('/auth/saya')) return Promise.resolve(ok({}))
+      if (url.includes('/kantor')) return Promise.resolve(ok([]))
+      if (url.includes('/laporan/ringkasan'))
+        return Promise.resolve(ok(laporan))
+      if (url.includes('/laporan/penjualan'))
+        return Promise.resolve(ok({ baris: [] }))
+      return Promise.resolve(ok({ produk: [] }))
+    }),
+  )
+  const w = mount(App)
+  await flushPromises()
+  expect(w.get('[data-testid=ringkasan]').text()).toContain('150.000')
 })
