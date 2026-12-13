@@ -162,7 +162,7 @@ impl FromRequestParts<AppState> for OfficeAccess {
                 'tenant', json_build_object('id', t.id, 'nama', t.nama),
                 'kantor', json_build_object('id', k.id, 'nama', k.nama))
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
-             WHERE p.hash = $1 AND p.dicabut_pada IS NULL AND t.aktif AND t.secret_sinkron IS NOT NULL",
+             WHERE p.hash = $1 AND p.dicabut_pada IS NULL AND (p.berakhir IS NULL OR p.berakhir > now()) AND t.aktif AND t.secret_sinkron IS NOT NULL",
         ).bind(sha256_hex(token)).fetch_optional(&state.db).await?.ok_or(INVALID)?;
         let source = credential("x-sumber-id")
             .filter(|s| (16..=128).contains(&s.len()) && s.is_ascii())
@@ -223,7 +223,7 @@ async fn list(
                                    'terakhir_pada', i.terakhir_pada) FROM ikatan_sinkron i WHERE i.kantor_id = k.id))
                       ORDER BY k.nama, k.id), '[]'::json) FROM kantor k WHERE k.tenant_id = t.id),
            'token', (SELECT COALESCE(json_agg(json_build_object('id', p.id, 'nama', p.nama, 'kantor_id', k.id,
-                     'kantor', k.nama, 'dibuat_pada', p.dibuat_pada) ORDER BY p.dibuat_pada DESC), '[]'::json)
+                     'kantor', k.nama, 'dibuat_pada', p.dibuat_pada, 'berakhir', p.berakhir) ORDER BY p.dibuat_pada DESC), '[]'::json)
                      FROM token_sinkron p JOIN kantor k ON p.kantor_id = k.id WHERE k.tenant_id = t.id AND p.dicabut_pada IS NULL))
          FROM tenants t WHERE t.id = $1",
     ).bind(tenant).fetch_optional(&state.db).await?;
@@ -273,6 +273,8 @@ async fn rotate(
 struct NewToken {
     nama: String,
     kantor_id: Uuid,
+    /// Masa berlaku dalam hari (1–3650); bawaan 365.
+    berlaku_hari: Option<i32>,
 }
 
 fn name(value: &str) -> Result<&str, ApiError> {
@@ -291,17 +293,22 @@ async fn issue(
     Json(input): Json<NewToken>,
 ) -> Result<Response, ApiError> {
     state.sinkron_key.as_ref().ok_or(UNAVAILABLE)?;
+    let days = input.berlaku_hari.unwrap_or(365);
+    if !(1..=3650).contains(&days) {
+        return Err(DATA_TIDAK_VALID);
+    }
     let mut tx = state.db.begin().await?;
     let token = token_acak();
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO token_sinkron (kantor_id, nama, hash)
-         SELECT k.id, $3, $4 FROM kantor k JOIN tenants t ON t.id = k.tenant_id
+        "INSERT INTO token_sinkron (kantor_id, nama, hash, berakhir)
+         SELECT k.id, $3, $4, now() + make_interval(days => $5) FROM kantor k JOIN tenants t ON t.id = k.tenant_id
          WHERE k.id = $1 AND k.tenant_id = $2 AND t.aktif RETURNING id",
     )
     .bind(input.kantor_id)
     .bind(tenant)
     .bind(name(&input.nama)?)
     .bind(sha256_hex(&token))
+    .bind(days)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(TIDAK_DITEMUKAN)?;
@@ -615,6 +622,40 @@ mod tests {
         assert_eq!(call("DELETE", release, json!({})).await.0, StatusCode::NOT_FOUND);
         assert_eq!(from("database-dua-0123456789").await.0, StatusCode::OK);
         assert_eq!(from("database-satu-0123456789").await.0, StatusCode::CONFLICT);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn token_punya_batas_kedaluwarsa(db: PgPool) {
+        let mut state = AppState::baru(db.clone(), false);
+        let key = SinkronKey::parse(&"ef".repeat(32)).unwrap();
+        let owner = buat_user(&db, "alpha@contoh.id", "owner").await;
+        let tenant = buat_tenant(&db, "Usaha A", owner).await;
+        backfill(&db, &key).await.unwrap();
+        state.sinkron_key = Some(std::sync::Arc::new(key));
+        let app = crate::app(state, "/tidak-ada");
+        buat_user(&db, "admin@contoh.id", "superadmin").await;
+        let admin = masuk(&db, "admin@contoh.id").await;
+        let base = format!("/api/v1/admin/tenant/{tenant}/sinkron");
+        let call = |method: &'static str, path: String, body: Value| {
+            let (app, admin) = (app.clone(), admin.clone());
+            async move { kirim_ke(app, method, &path, body, Some(&admin)).await }
+        };
+        let (_, _, body) = call("GET", format!("{base}/secret-key"), json!({})).await;
+        let secret = body["data"]["secret_key"].as_str().unwrap().to_owned();
+        let (_, _, office) = call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
+        let office = office["data"]["id"].as_str().unwrap().to_owned();
+        for days in [0, 3651] {
+            let (status, _, _) = call("POST", format!("{base}/token"), json!({"nama": "X", "kantor_id": office, "berlaku_hari": days})).await;
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{days}");
+        }
+        let (status, _, token) = call("POST", format!("{base}/token"), json!({"nama": "A", "kantor_id": office, "berlaku_hari": 30})).await;
+        assert_eq!(status, StatusCode::CREATED);
+        let token = token["data"]["personal_token"].as_str().unwrap().to_owned();
+        let (_, _, data) = call("GET", base.clone(), json!({})).await;
+        assert!(data["data"]["token"][0]["berakhir"].is_string());
+        assert_eq!(api(&app, "GET", "status", &token, &secret, json!({})).await.0, StatusCode::OK);
+        sqlx::query("UPDATE token_sinkron SET berakhir = now() - interval '1 minute'").execute(&db).await.unwrap();
+        assert_eq!(api(&app, "GET", "status", &token, &secret, json!({})).await.0, StatusCode::UNAUTHORIZED);
     }
 
     #[sqlx::test(migrations = "../migrations")]

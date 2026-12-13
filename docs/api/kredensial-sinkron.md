@@ -52,11 +52,11 @@ Superadmin membuka **Admin → Tenant & serial → Detail** pada tenant, bagian 
 
 | Metode | Path | Permintaan dan respons |
 | --- | --- | --- |
-| GET | `/api/v1/admin/tenant/{tenant}/sinkron` | `data.kantor` berisi `{id,nama,ikatan}` (`ikatan` null atau `{mesin,terhubung_pada,terakhir_pada}`), `data.token` berisi token aktif. |
+| GET | `/api/v1/admin/tenant/{tenant}/sinkron` | `data.kantor` berisi `{id,nama,ikatan}` (`ikatan` null atau `{mesin,terhubung_pada,terakhir_pada}`), `data.token` berisi token yang belum dicabut, tiap token memuat `berakhir` (null untuk token lama). |
 | POST | `/api/v1/admin/tenant/{tenant}/sinkron/kantor` | `{nama}` → `201`, `data: {id,nama}`. |
 | GET | `/api/v1/admin/tenant/{tenant}/sinkron/secret-key` | `200`, `data: {secret_key}`; `Cache-Control: no-store`. |
 | POST | `/api/v1/admin/tenant/{tenant}/sinkron/secret-key` | Buat ulang Secret Key → `200`, `data: {secret_key}`; `Cache-Control: no-store`. Desktop yang memakai kunci lama ditolak `401` sampai diisi kunci baru. Ikatan tidak berubah. Audit `sinkron.secret_ulang`. |
-| POST | `/api/v1/admin/tenant/{tenant}/sinkron/token` | `{nama,kantor_id}` → `201`, `data: {id,personal_token}`; `Cache-Control: no-store`. |
+| POST | `/api/v1/admin/tenant/{tenant}/sinkron/token` | `{nama,kantor_id,berlaku_hari?}` → `201`, `data: {id,personal_token}`; `Cache-Control: no-store`. `berlaku_hari` 1–3650 (bawaan 365), di luar rentang `422`. Token yang lewat batas ditolak `401 TOKEN_TIDAK_VALID` seperti token dicabut; token lama (sebelum P35) tetap tanpa batas. |
 | DELETE | `/api/v1/admin/tenant/{tenant}/sinkron/token/{id}` | `200`, `data: {dicabut:true}`. |
 | DELETE | `/api/v1/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan` | `200`, `data: {dilepas:true}`; `404` bila tidak terikat. |
 
