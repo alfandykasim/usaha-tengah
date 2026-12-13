@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{ok, ApiError, PERMINTAAN_SALAH},
+    audit::catat,
     batas::{KlienIp, JENDELA, MAKS_LOGIN_PER_MENIT},
     AppState,
 };
@@ -229,6 +230,17 @@ async fn login(
 
     let Some((user_id, _, role, true)) = user.filter(|_| benar) else {
         state.pembatas.gagal(&email);
+        // Email yang diketik dicatat (dipotong); kata sandi tidak pernah.
+        let diketik: String = email.chars().take(254).collect();
+        catat(
+            &state.db,
+            None,
+            "login.gagal",
+            None,
+            json!({ "email": diketik }),
+            &ip,
+        )
+        .await?;
         return Err(KREDENSIAL_SALAH);
     };
     state.pembatas.berhasil(&email);
@@ -238,6 +250,15 @@ async fn login(
         .execute(&state.db)
         .await?;
     let token = simpan_sesi(&state.db, user_id, None, MASA_SESI_DETIK).await?;
+    catat(
+        &state.db,
+        Some(user_id),
+        "login.berhasil",
+        None,
+        json!({}),
+        &ip,
+    )
+    .await?;
 
     let sesi = Sesi {
         id_hash: String::new(),
@@ -250,11 +271,19 @@ async fn login(
     Ok(([(header::SET_COOKIE, cookie)], profil(&state, &sesi).await?).into_response())
 }
 
-async fn logout(State(state): State<AppState>, sesi: Sesi) -> Result<Response, ApiError> {
+async fn logout(
+    State(state): State<AppState>,
+    KlienIp(ip): KlienIp,
+    sesi: Sesi,
+) -> Result<Response, ApiError> {
+    let mut tx = state.db.begin().await?;
     sqlx::query("DELETE FROM sesi WHERE id_hash = $1")
         .bind(&sesi.id_hash)
-        .execute(&state.db)
+        .execute(&mut *tx)
         .await?;
+    let detail = json!({ "impersonated_by": sesi.impersonated_by });
+    catat(&mut *tx, Some(sesi.user_id), "logout", None, detail, &ip).await?;
+    tx.commit().await?;
     Ok((
         [(header::SET_COOKIE, set_cookie("", 0, state.secure))],
         ok(json!({})),

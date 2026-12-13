@@ -9,6 +9,7 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
 | POST | `/admin/serial` | superadmin | Daftarkan serial ke tenant: `tenant_id`, `serial`, `maks_perangkat` (bawaan 1), `catatan`. Bila penerbitan di web diputuskan (planning bagian 8, nomor 1), body boleh berisi `nama` + `berakhir` sebagai ganti `serial`. `P4` |
 | POST | `/admin/serial/:id/cabut` | superadmin | Cabut serial (perangkat terikat tidak bisa aktivasi ulang). `P4` |
+| GET | `/admin/audit-log` | superadmin | Catatan aksi penting; filter `aksi`. `P11` |
 | POST | `/admin/impersonate` | superadmin | Body `user_id` (pemilik tenant) → sesi baru sebagai pemilik itu, bertanda `impersonated_by`, berlaku 1 jam. Dicatat. `P9` |
 | POST | `/admin/impersonate/berhenti` | sesi impersonate | Kembali ke sesi superadmin. `P9` |
 | GET | `/admin/impersonate-log` | superadmin | Riwayat impersonate: siapa, tenant, kapan. `P9` |
@@ -30,6 +31,12 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
   - Sesi impersonate berperan `owner`: tidak bisa impersonate lagi, tidak bisa memakai `/admin/*`, dan hanya melihat data tenant targetnya (laporan, `/kantor`).
 - `POST /admin/impersonate/berhenti` — hanya sesi impersonate (lainnya `403`). Sesi impersonate dicabut dan superadmin mendapat sesi biasa baru (7 hari); respons seperti `/auth/saya`. Bila superadmin sudah dinonaktifkan → `401` `SESI_TIDAK_VALID` dan tidak ada sesi baru. `POST /auth/logout` saat impersonate juga mengakhirinya.
 - `GET /admin/impersonate-log` → `[{ "id", "aktor": {id, email}, "tenant": {id, nama}, "waktu": "…Z" }]`, terbaru dulu, maks 500 catatan.
+
+## Audit log (P11)
+
+`GET /admin/audit-log?aksi=` → `[{ "id", "waktu": "…Z", "aktor": {id, email} | null, "aksi", "target", "detail": {…}, "ip" }]`, terbaru dulu, maks 500.
+
+Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`. Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
 
 ## Aturan
 

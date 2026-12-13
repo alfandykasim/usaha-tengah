@@ -7,13 +7,15 @@ use axum::{
     Json, Router,
 };
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::{
     admin::Superadmin,
     api::{ok, ApiError, DILARANG, PERMINTAAN_SALAH},
+    audit::catat,
     auth::{profil, set_cookie, simpan_sesi, Sesi, MASA_SESI_DETIK, SESI_TIDAK_VALID},
+    batas::KlienIp,
     AppState,
 };
 
@@ -32,6 +34,7 @@ struct Mulai {
 async fn mulai(
     State(s): State<AppState>,
     Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
     body: Result<Json<Mulai>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
@@ -72,6 +75,15 @@ async fn mulai(
         MASA_IMPERSONATE_DETIK,
     )
     .await?;
+    catat(
+        &mut *tx,
+        Some(admin.user_id),
+        "impersonate.mulai",
+        Some(b.user_id.to_string()),
+        json!({ "tenant_id": tenant }),
+        &ip,
+    )
+    .await?;
     tx.commit().await?;
 
     let sesi = Sesi {
@@ -86,7 +98,11 @@ async fn mulai(
 }
 
 /// Mengakhiri impersonate: sesi pemilik dihapus dan superadmin mendapat sesi biasa yang baru.
-async fn berhenti(State(s): State<AppState>, sesi: Sesi) -> Result<Response, ApiError> {
+async fn berhenti(
+    State(s): State<AppState>,
+    KlienIp(ip): KlienIp,
+    sesi: Sesi,
+) -> Result<Response, ApiError> {
     let admin_id = sesi.impersonated_by.ok_or(DILARANG)?;
     let mut tx = s.db.begin().await?;
     sqlx::query("DELETE FROM sesi WHERE id_hash = $1")
@@ -104,6 +120,15 @@ async fn berhenti(State(s): State<AppState>, sesi: Sesi) -> Result<Response, Api
         return Err(SESI_TIDAK_VALID);
     };
     let token = simpan_sesi(&mut *tx, admin_id, None, MASA_SESI_DETIK).await?;
+    catat(
+        &mut *tx,
+        Some(admin_id),
+        "impersonate.berhenti",
+        Some(sesi.user_id.to_string()),
+        json!({}),
+        &ip,
+    )
+    .await?;
     tx.commit().await?;
 
     let sesi = Sesi {

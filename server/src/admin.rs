@@ -18,7 +18,9 @@ use crate::{
         ok, ApiError, DATA_TIDAK_VALID, DILARANG, GALAT_SERVER, PERMINTAAN_SALAH,
         SERIAL_TIDAK_VALID, TIDAK_DITEMUKAN,
     },
+    audit::catat,
     auth::{hash_kata_sandi, sha256_hex, Sesi},
+    batas::KlienIp,
     AppState,
 };
 
@@ -77,7 +79,8 @@ struct BuatTenant {
 
 async fn buat_tenant(
     State(s): State<AppState>,
-    _: Superadmin,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
     body: Result<Json<BuatTenant>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
@@ -113,6 +116,15 @@ async fn buat_tenant(
         .bind(tenant_id)
         .execute(&mut *tx)
         .await?;
+    catat(
+        &mut *tx,
+        Some(admin.user_id),
+        "tenant.buat",
+        Some(tenant_id.to_string()),
+        json!({ "nama": nama, "pemilik": email }),
+        &ip,
+    )
+    .await?;
     tx.commit().await?;
     let data = json!({ "tenant": { "id": tenant_id, "nama": nama }, "pemilik": { "id": user_id, "email": email } });
     Ok((StatusCode::CREATED, ok(data)))
@@ -154,7 +166,8 @@ struct DaftarkanSerial {
 
 async fn daftarkan_serial(
     State(s): State<AppState>,
-    _: Superadmin,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
     body: Result<Json<DaftarkanSerial>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
@@ -172,6 +185,7 @@ async fn daftarkan_serial(
         .await?;
     ada.ok_or(TENANT_TIDAK_DITEMUKAN)?;
 
+    let mut tx = s.db.begin().await?;
     let hasil = sqlx::query_scalar::<_, Uuid>(
         "INSERT INTO serial_terdaftar (tenant_id, hash_serial, nama_di_serial, berakhir, maks_perangkat, catatan)
          VALUES ($1, $2, $3, $4::text::date, $5, $6) ON CONFLICT (hash_serial) DO NOTHING RETURNING id",
@@ -182,7 +196,7 @@ async fn daftarkan_serial(
     .bind(&berakhir)
     .bind(maks)
     .bind(b.catatan)
-    .fetch_optional(&s.db)
+    .fetch_optional(&mut *tx)
     .await;
     let id = match hasil {
         Ok(id) => id.ok_or(SERIAL_SUDAH_TERDAFTAR)?,
@@ -196,23 +210,38 @@ async fn daftarkan_serial(
         }
         Err(e) => return Err(e.into()),
     };
+    // Detail hanya metadata; teks serial tidak ikut dicatat.
+    catat(&mut *tx, Some(admin.user_id), "serial.daftar", Some(id.to_string()), json!({ "tenant_id": b.tenant_id, "nama_di_serial": nama, "berakhir": berakhir, "maks_perangkat": maks }), &ip).await?;
+    tx.commit().await?;
     let data = json!({ "id": id, "tenant_id": b.tenant_id, "nama_di_serial": nama, "berakhir": berakhir, "maks_perangkat": maks, "status": "aktif" });
     Ok((StatusCode::CREATED, ok(data)))
 }
 
 async fn cabut_serial(
     State(s): State<AppState>,
-    _: Superadmin,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
     id: Result<Path<Uuid>, PathRejection>,
 ) -> Result<Json<Value>, ApiError> {
     let Path(id) = id.map_err(|_| TIDAK_DITEMUKAN)?;
+    let mut tx = s.db.begin().await?;
     let diubah = sqlx::query("UPDATE serial_terdaftar SET status = 'dicabut' WHERE id = $1")
         .bind(id)
-        .execute(&s.db)
+        .execute(&mut *tx)
         .await?;
     if diubah.rows_affected() == 0 {
         return Err(TIDAK_DITEMUKAN);
     }
+    catat(
+        &mut *tx,
+        Some(admin.user_id),
+        "serial.cabut",
+        Some(id.to_string()),
+        json!({}),
+        &ip,
+    )
+    .await?;
+    tx.commit().await?;
     Ok(ok(json!({ "id": id, "status": "dicabut" })))
 }
 

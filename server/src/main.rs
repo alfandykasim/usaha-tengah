@@ -1,5 +1,6 @@
 mod admin;
 mod api;
+mod audit;
 mod auth;
 mod batas;
 mod impersonate;
@@ -68,6 +69,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let spa = ServeDir::new(web_dir).fallback(ServeFile::new(format!("{web_dir}/index.html")));
     let api = auth::routes()
         .merge(admin::routes())
+        .merge(audit::routes())
         .merge(impersonate::routes())
         .merge(lisensi::routes())
         .merge(sinkron::routes())

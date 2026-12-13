@@ -21,3 +21,4 @@
 - **Laporan (P7):** `GET /kantor`, `/laporan/ringkasan`, `/laporan/penjualan` (per hari/barang/kantor), `/laporan/kas`, `/laporan/stok` dari data tersinkron; tenant selalu dari sesi; respons memuat `data_per`. Migrasi 0003: fungsi `angka()` dan `tanggal()` agar data rusak dari perangkat tidak menggagalkan laporan.
 - **Impersonate (P9):** `POST /admin/impersonate` (sesi pemilik 1 jam bertanda `impersonated_by`, tercatat satu transaksi), `POST /admin/impersonate/berhenti`, `GET /admin/impersonate-log`; sesi impersonate tidak bisa memakai admin atau impersonate lagi.
 - **Pengerasan (P11, bagian 1):** batas permintaan per alamat IP untuk `/auth/login` (20/menit) dan `/aktivasi` (10/menit) → 429; `PROXY_TERPERCAYA` untuk membaca alamat klien di belakang reverse proxy.
+- **Pengerasan (P11, bagian 3):** audit log aksi penting (login, logout, tenant, serial, impersonate, perangkat) di tabel `audit_log` dan `GET /admin/audit-log`; tanpa rahasia. Migrasi 0004.
