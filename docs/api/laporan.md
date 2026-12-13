@@ -14,6 +14,12 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
 | GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
 | GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P41` |
+| GET | `/laporan/arus-kas` | sama | Uang masuk/keluar per metode dan rekening, modal, prive, refund. `P43` |
+| GET | `/laporan/jam-ramai` | sama | Penjualan per jam (0–23) dan per hari. `P43` |
+| GET | `/laporan/kategori` | sama | Penjualan kasir per kategori barang, retur dikurangkan. `P43` |
+| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci. `P43` |
+| GET | `/laporan/pajak` | sama | PPN, pembulatan, dan DPP penjualan kasir. `P43` |
+| GET | `/laporan/kerugian` | sama | Barang rusak/hilang, selisih opname, dan riwayat opname. `P43` |
 
 ## Parameter umum
 
@@ -96,3 +102,14 @@ Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 ### GET /laporan/piutang, /laporan/utang-supplier
 
 `data.baris`: `[{ kantor_id, pihak_id, nama, telepon, total, jumlah, tertua, umur_0_30, umur_31_60, umur_60_lebih }]`, terbesar dulu. Sisa = nilai transaksi belum lunas dikurangi pembayaran. Piutang: penjualan `masuk` berpelanggan; utang: transaksi yang ditautkan ke `purchases`. Umur dihitung dari tanggal transaksi sampai hari ini (server).
+
+### Laporan lanjutan (P43)
+
+Semua memakai `dari`, `sampai`, `kantor_id` dan membungkus hasil di `data.<kunci>` bersama `data_per`.
+
+- **`arus-kas`** → `data.arus`: `{ masuk, keluar, per_metode: [{nama,jumlah}], per_rekening, modal_masuk, prive_keluar, pembelian, refund, isi_saldo, bayar_saldo }`. `masuk`/`keluar` = jumlah `payments` menurut tanggal bayar, tanpa metode `saldo`; `modal_masuk` = Modal, Pinjaman, Saldo awal kas; `prive_keluar` = Prive pemilik, Bayar pinjaman.
+- **`jam-ramai`** → `data.jam`: `{ per_jam: [{jam,jumlah,transaksi}] (24 baris), per_hari: [{tanggal,jumlah}] }`. Pemasukan usaha tanpa uang pemilik dan tanpa modul `saldo`.
+- **`kategori`** → `data.baris`: `[{kategori,qty,omzet,modal,laba}]`; `qty` = qty × faktor satuan; retur (`return_items`) dikurangkan; barang tanpa kategori = `Tanpa kategori`.
+- **`kasir`** → `data.kasir`: `{ kasir: [{user_id,nama,transaksi,penjualan,batal,per_metode}], shift: [{id,kantor,kasir,dibuka,ditutup,modal_awal,seharusnya,dihitung,selisih,catatan}] }`. Nota batal dihitung terpisah dari penjualan.
+- **`pajak`** → `data.baris`: `[{periode,penjualan,ppn,pembulatan,dpp}]`, per hari bila rentang ≤ 31 hari, selain itu per bulan. `dpp = penjualan − ppn − pembulatan`. Biaya layanan dan biaya tambahan belum dipisahkan karena tidak ada kolomnya di data sinkron.
+- **`kerugian`** → `data.kerugian`: `{ rugi, kelebihan, rincian: [{produk,jenis,catatan,qty,nilai,waktu}] (maks 200), opname: [{id,kantor,waktu,pengguna,catatan,dicacah,berubah,selisih_qty,selisih_nilai}] }`. `nilai` = qty × harga modal barang saat ini.
