@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Dokumen:** butir `P17` (landing page berkonfigurasi: harga, FAQ, kontak) dan kontrak `docs/api/landing.md` ditambahkan.
+
 - **Web (P16):** landing page publik untuk pengunjung tanpa sesi (fitur, cara kerja, tombol Masuk); pengguna yang sudah login langsung ke aplikasi.
 
 - **Dokumen:** butir `P16` (landing page publik) ditambahkan ke ROADMAP dan rancangannya ke `dokumen/planning.md` bagian 4.1.

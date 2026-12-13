@@ -109,8 +109,10 @@ dokumen/       rencana
 
 - **Siapa:** pengunjung tanpa sesi (calon pelanggan atau pemilik yang belum masuk). Pengguna yang sudah punya sesi langsung ke aplikasi (laporan atau admin); halaman depan tidak ditampilkan.
 - **Isi:** (1) judul dan satu kalimat nilai UsahaKu: kasir dan usaha kecil yang tetap jalan tanpa internet; (2) fitur: kasir offline-first, sinkron otomatis ke pusat, laporan online per kantor atau gabungan, banyak kantor dalam satu akun; (3) cara kerja tiga langkah: pasang aplikasi, aktifkan dengan serial, lihat laporan di web; (4) tombol **Masuk** yang membuka form login.
-- **Sengaja tidak ada:** harga, formulir kontak, dan pendaftaran mandiri. Akun pemilik dibuat superadmin (keputusan terbuka 4) dan harga belum diputuskan; tambahkan bila sudah ada.
-- **Teknis:** hanya `web/`, tanpa endpoint dan tanpa pustaka routing baru. Satu alamat (`/`): `App.vue` memilih tampilan: belum tahu sesi → kosong, ada sesi → aplikasi, tanpa sesi → landing, tombol Masuk → `Login`. Tautan langsung ke `/masuk` belum ada (tambahkan routing bila perlu).
+- **Konfigurasi (`P17`):** isi bisa diatur superadmin dari web tanpa deploy ulang: judul, fitur, langkah, **paket harga**, FAQ, kontak (WhatsApp, email), dan footer. Disimpan sebagai satu dokumen JSON di tabel `landing` (satu baris); `GET /landing` publik, `PUT /admin/landing` superadmin dan dicatat di audit log. Kontrak: [docs/api/landing.md](../docs/api/landing.md).
+- **Harga tidak diisi sendiri:** harga adalah teks bebas yang diisi pemilik produk; tanpa paket, bagian harga disembunyikan. Pembayaran/langganan online tetap di luar tujuan (bagian 1); tombol paket mengarah ke kontak (WhatsApp/email).
+- **Sengaja tidak ada:** pendaftaran mandiri dan formulir kontak (akun pemilik dibuat superadmin, keputusan terbuka 4).
+- **Teknis:** `P16` hanya `web/`; `P17` menambah satu tabel, dua endpoint, dan form di halaman admin. Tanpa pustaka routing baru. Satu alamat (`/`): `App.vue` memilih tampilan: belum tahu sesi → kosong, ada sesi → aplikasi, tanpa sesi → landing, tombol Masuk → `Login`. Tautan langsung ke `/masuk` belum ada (tambahkan routing bila perlu).
 - **Teks UI** bahasa Indonesia; layout responsif dan bisa dipakai keyboard (tombol dan tautan asli, kontras cukup).
 
 ## 5. Skema database (Postgres) — rencana `P2`
