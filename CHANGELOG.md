@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Dokumen:** butir `P16` (landing page publik) ditambahkan ke ROADMAP dan rancangannya ke `dokumen/planning.md` bagian 4.1.
+
 - **Pengembangan:** perintah `usaha-pusat seed-dev` mengisi data contoh (superadmin, pemilik, tenant, 2 kantor, data laporan 3 hari); idempoten, ditolak bila `PUBLIC_URL` https.
 
 - **Dokumen:** README menjelaskan langkah membuat superadmin, tenant, dan login untuk pengembangan (belum ada seeder).

@@ -105,6 +105,14 @@ docs/api/      kontrak per modul
 dokumen/       rencana
 ```
 
+### 4.1 Halaman depan (landing page, `P16`)
+
+- **Siapa:** pengunjung tanpa sesi (calon pelanggan atau pemilik yang belum masuk). Pengguna yang sudah punya sesi langsung ke aplikasi (laporan atau admin); halaman depan tidak ditampilkan.
+- **Isi:** (1) judul dan satu kalimat nilai UsahaKu: kasir dan usaha kecil yang tetap jalan tanpa internet; (2) fitur: kasir offline-first, sinkron otomatis ke pusat, laporan online per kantor atau gabungan, banyak kantor dalam satu akun; (3) cara kerja tiga langkah: pasang aplikasi, aktifkan dengan serial, lihat laporan di web; (4) tombol **Masuk** yang membuka form login.
+- **Sengaja tidak ada:** harga, formulir kontak, dan pendaftaran mandiri. Akun pemilik dibuat superadmin (keputusan terbuka 4) dan harga belum diputuskan; tambahkan bila sudah ada.
+- **Teknis:** hanya `web/`, tanpa endpoint dan tanpa pustaka routing baru. Satu alamat (`/`): `App.vue` memilih tampilan: belum tahu sesi → kosong, ada sesi → aplikasi, tanpa sesi → landing, tombol Masuk → `Login`. Tautan langsung ke `/masuk` belum ada (tambahkan routing bila perlu).
+- **Teks UI** bahasa Indonesia; layout responsif dan bisa dipakai keyboard (tombol dan tautan asli, kontras cukup).
+
 ## 5. Skema database (Postgres) — rencana `P2`
 
 | Tabel | Isi |
