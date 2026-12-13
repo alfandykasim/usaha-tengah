@@ -1,4 +1,5 @@
 mod admin;
+mod admin_pengguna;
 mod api;
 mod audit;
 mod auth;
@@ -78,6 +79,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let api = auth::routes()
         .merge(devlogin::routes())
         .merge(admin::routes())
+        .merge(admin_pengguna::routes())
         .merge(audit::routes())
         .merge(impersonate::routes())
         .merge(lisensi::routes())

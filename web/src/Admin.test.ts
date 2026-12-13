@@ -211,3 +211,56 @@ test('audit log tampil dan filter aksi meminta ulang ke server', async () => {
   expect(disaring).toContain('tenant.buat')
   expect(disaring).not.toContain('login.gagal')
 })
+
+test('superadmin mencari akun tenant dan mereset kata sandi akun terpilih', async () => {
+  const data = [
+    {
+      id: 'p1',
+      email: 'pemilik@x.id',
+      role: 'owner',
+      aktif: true,
+      tenants: [{ id: 't1', nama: 'Toko A' }],
+    },
+    {
+      id: 'm1',
+      email: 'manajer@x.id',
+      role: 'manajer',
+      aktif: false,
+      tenants: [{ id: 't2', nama: 'Toko B' }],
+    },
+  ]
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    if (url.endsWith('/auth/saya')) return Promise.resolve(ok(admin))
+    if (url.endsWith('/admin/pengguna')) return Promise.resolve(ok(data))
+    if (url.endsWith('/reset-kata-sandi') && init?.method === 'POST')
+      return Promise.resolve(ok({ id: 'm1' }))
+    return Promise.resolve(ok([]))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-admin-pengguna]').trigger('click')
+  await flushPromises()
+  await w.get('input[type=search]').setValue('Toko B')
+  expect(w.get('[data-testid=akun-tenant]').text()).not.toContain(
+    'pemilik@x.id',
+  )
+  expect(w.get('[data-testid=akun-tenant]').text()).toContain(
+    'Manajer · Nonaktif',
+  )
+  await w.get('[data-testid=akun-tenant] button').trigger('click')
+  await w.get('input[type=password]').setValue('sementara-2')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(
+    fetchMock.mock.calls.find(([, init]) => init?.method === 'POST'),
+  ).toEqual([
+    '/api/v1/admin/pengguna/m1/reset-kata-sandi',
+    expect.objectContaining({
+      body: JSON.stringify({ kata_sandi: 'sementara-2' }),
+    }),
+  ])
+  expect(w.get('[role=status]').text()).toContain('manajer@x.id')
+  expect(w.find('input[type=password]').exists()).toBe(false)
+  w.unmount()
+})

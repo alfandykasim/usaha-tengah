@@ -62,7 +62,7 @@ async fn daftar_tenant(State(s): State<AppState>, _: Superadmin) -> Result<Json<
              SELECT t.id, t.nama, t.aktif,
                     to_char(t.dibuat_pada AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS dibuat_pada,
                     COALESCE((SELECT json_agg(json_build_object('id', u.id, 'email', u.email)) FROM tenant_anggota a JOIN users u ON u.id = a.user_id
-                              WHERE a.tenant_id = t.id), '[]'::json) AS pemilik
+                              WHERE a.tenant_id = t.id AND u.role = 'owner'), '[]'::json) AS pemilik
              FROM tenants t) q"#,
     )
     .fetch_one(&s.db)

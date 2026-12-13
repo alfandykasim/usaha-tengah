@@ -46,3 +46,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P22`** — Perbaikan keramahan pengguna di web (label isian, pesan Indonesia, filter dan grafik terbaca)
 - [x] **`P23`** — Kelola pengguna tenant, peran Manajer, serta matriks hak akses di web. Kontrak di `docs/api/pengguna.md`.
 - [x] **`P24`** — Pengaturan profil tenant oleh pemilik (nama usaha dan kontak), dengan audit; kontrak di `docs/api/pengaturan.md`.
+- [x] **`P25`** — Menu Pengguna superadmin untuk mencari akun tenant dan mereset kata sandi dengan pencabutan sesi serta audit.

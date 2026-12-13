@@ -27,6 +27,7 @@ const HAK = [
   { superadmin: true, nama: 'Ganti kata sandi sendiri', owner: true, manajer: true, kasir: false },
   { superadmin: false, nama: 'Transaksi di aplikasi kasir', owner: false, manajer: false, kasir: true },
   { nama: 'Kelola tenant, serial, audit, dan halaman depan', owner: false, manajer: false, kasir: false, superadmin: true },
+  { nama: 'Reset kata sandi pengguna tenant dari pusat', owner: false, manajer: false, kasir: false, superadmin: true },
   { nama: 'Lihat sebagai pemilik', owner: false, manajer: false, kasir: false, superadmin: true },
 ]
 const KOLOM = [['superadmin', 'Superadmin'], ['owner', 'Pemilik'], ['manajer', 'Manajer'], ['kasir', 'Kasir (aplikasi)']] as const

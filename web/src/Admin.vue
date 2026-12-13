@@ -40,6 +40,7 @@ const AKSI = [
   'landing.ubah',
   'pengguna.buat',
   'pengguna.ubah',
+  'pengguna.reset_admin',
   'login.dev',
 ]
 

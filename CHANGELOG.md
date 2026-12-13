@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Superadmin (P25):** menu Pengguna menampilkan email, peran, status, dan nama usaha. Superadmin dapat mereset kata sandi akun tenant dengan pencabutan sesi dan audit. Daftar pemilik di Tenant & serial hanya memuat pemilik.
+
 - **Pengaturan usaha (P24):** pemilik dapat mengubah nama usaha, email kontak, dan nomor telepon. Perubahan profil dicatat di audit dan nama usaha di sidebar diperbarui setelah disimpan. Server menerapkan migrasi `0007_kontak_tenant.sql` saat mulai.
 
 - **Pengguna (P23):** pemilik dapat menambah akun, mengubah peran dan status, serta mereset kata sandi pengguna tenant. Halaman Pengguna menampilkan matriks hak akses. Manajer dapat membaca laporan tenant. Perubahan akun dicatat dan mencabut sesi aktif. Migrasi `0006_peran_manajer.sql` diterapkan saat server dimulai.
