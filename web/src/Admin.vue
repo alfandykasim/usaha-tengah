@@ -5,6 +5,7 @@ import { onMounted, ref, watch } from 'vue'
 import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
 import Bidang from './Bidang.vue'
+import BuatSerial from './BuatSerial.vue'
 import Lembar from './Lembar.vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
@@ -214,6 +215,8 @@ onMounted(muat)
         <div class="sm:col-span-3"><Button type="submit">Buat tenant</Button></div>
       </form>
     </section>
+
+    <BuatSerial v-if="bagian === 'utama' && tenant.length" v-show="!selectedTenant" :tenant="tenant" @dibuat="muat" />
 
     <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-serial">
       <div class="flex flex-wrap items-center justify-between gap-2">

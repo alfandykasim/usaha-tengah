@@ -209,6 +209,60 @@ async fn daftarkan_serial(
     body: Result<Json<DaftarkanSerial>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    Ok((StatusCode::CREATED, ok(simpan_serial(&s, admin.user_id, &ip, b).await?)))
+}
+
+#[derive(Deserialize)]
+struct BuatSerial {
+    tenant_id: Uuid,
+    nama_di_serial: String,
+    berakhir: String,
+    maks_perangkat: Option<i32>,
+    catatan: Option<String>,
+}
+
+/// Terbitkan serial dengan kunci penerbit server lalu daftarkan; teks serial hanya dikembalikan sekali.
+async fn buat_serial(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    body: Result<Json<BuatSerial>, JsonRejection>,
+) -> Result<axum::response::Response, ApiError> {
+    use axum::response::IntoResponse;
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let seed = s.kunci_penerbit.ok_or(PENERBIT_MATI)?;
+    let nama = b.nama_di_serial.trim();
+    let tgl = b.berakhir.as_bytes();
+    let tanggal_ok = tgl.len() == 10
+        && tgl.iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == b'-' } else { c.is_ascii_digit() });
+    if nama.is_empty() || nama.chars().count() > 80 || nama.chars().any(char::is_control) || !tanggal_ok {
+        return Err(DATA_TIDAK_VALID);
+    }
+    let serial = usahaku_protocol::serial::make_serial(nama, &b.berakhir, &seed);
+    let data = simpan_serial(
+        &s,
+        admin.user_id,
+        &ip,
+        DaftarkanSerial { tenant_id: b.tenant_id, serial: serial.clone(), maks_perangkat: b.maks_perangkat, catatan: b.catatan },
+    )
+    .await?;
+    let mut data = data;
+    data["serial"] = json!(serial);
+    Ok((StatusCode::CREATED, [("cache-control", "no-store")], ok(data)).into_response())
+}
+
+const PENERBIT_MATI: ApiError = ApiError::new(
+    StatusCode::SERVICE_UNAVAILABLE,
+    "PENERBIT_SERIAL_BELUM_DIAKTIFKAN",
+    "Penerbitan serial di web belum diaktifkan di server.",
+);
+
+async fn simpan_serial(
+    s: &AppState,
+    admin_id: Uuid,
+    ip: &str,
+    b: DaftarkanSerial,
+) -> Result<Value, ApiError> {
     let maks = b.maks_perangkat.unwrap_or(1);
     if !(1..=1000).contains(&maks) {
         return Err(DATA_TIDAK_VALID);
@@ -249,10 +303,10 @@ async fn daftarkan_serial(
         Err(e) => return Err(e.into()),
     };
     // Detail hanya metadata; teks serial tidak ikut dicatat.
-    catat(&mut *tx, Some(admin.user_id), "serial.daftar", Some(id.to_string()), json!({ "tenant_id": b.tenant_id, "nama_di_serial": nama, "berakhir": berakhir, "maks_perangkat": maks }), &ip).await?;
+    catat(&mut *tx, Some(admin_id), "serial.daftar", Some(id.to_string()), json!({ "tenant_id": b.tenant_id, "nama_di_serial": nama, "berakhir": berakhir, "maks_perangkat": maks }), ip).await?;
     tx.commit().await?;
     let data = json!({ "id": id, "tenant_id": b.tenant_id, "nama_di_serial": nama, "berakhir": berakhir, "maks_perangkat": maks, "status": "aktif" });
-    Ok((StatusCode::CREATED, ok(data)))
+    Ok(data)
 }
 
 async fn cabut_serial(
@@ -316,6 +370,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/tenant/{id}", get(tenant_detail))
         .route("/admin/monitor-sinkron", get(monitor_sync))
         .route("/admin/serial", get(daftar_serial).post(daftarkan_serial))
+        .route("/admin/serial/buat", post(buat_serial))
         .route("/admin/serial/{id}/cabut", post(cabut_serial))
 }
 
@@ -754,5 +809,35 @@ mod tests {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn buat_serial_menerbitkan_dan_mendaftarkan(db: PgPool) {
+        let cookie = admin(&db).await;
+        let tenant = tenant_baru(&db, &cookie, "p@x.id").await;
+        let kirim = |body: Value, cookie: Option<String>, nyala: bool| {
+            let mut state = AppState::baru(db.clone(), false);
+            state.kunci_serial = ed25519_dalek::SigningKey::from_bytes(&KUNCI_RAHASIA).verifying_key().to_bytes();
+            state.kunci_penerbit = nyala.then_some(KUNCI_RAHASIA);
+            let app = crate::app(state, "/tidak-ada");
+            async move { crate::tes_util::kirim_ke(app, "POST", "/api/v1/admin/serial/buat", body, cookie.as_deref()).await }
+        };
+        let ok_body = json!({ "tenant_id": tenant, "nama_di_serial": "Warung Maju", "berakhir": "2030-01-31", "maks_perangkat": 2 });
+        assert_eq!(kirim(ok_body.clone(), Some(cookie.clone()), false).await.0, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(kirim(ok_body.clone(), None, true).await.0, StatusCode::UNAUTHORIZED);
+        let (status, headers, body) = kirim(ok_body.clone(), Some(cookie.clone()), true).await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        assert_eq!(headers["cache-control"], "no-store");
+        let serial = body["data"]["serial"].as_str().unwrap();
+        // Serial hasil web sah menurut kunci publik aplikasi dan hanya hash-nya yang tersimpan.
+        assert_eq!(parse_serial(serial, &ed25519_dalek::SigningKey::from_bytes(&KUNCI_RAHASIA).verifying_key().to_bytes()).unwrap().1, "2030-01-31");
+        let hash: String = sqlx::query_scalar("SELECT hash_serial FROM serial_terdaftar").fetch_one(&db).await.unwrap();
+        assert_eq!(hash, sha256_hex(serial));
+        for buruk in [json!({"nama_di_serial": " ", "berakhir": "2030-01-31"}), json!({"nama_di_serial": "A", "berakhir": "31-01-2030"}), json!({"nama_di_serial": "A", "berakhir": "2030-02-31"})] {
+            let mut b = ok_body.clone();
+            b.as_object_mut().unwrap().extend(buruk.as_object().unwrap().clone());
+            let st = kirim(b, Some(cookie.clone()), true).await.0;
+            assert!(st == StatusCode::UNPROCESSABLE_ENTITY || st == StatusCode::BAD_REQUEST, "{st}");
+        }
     }
 }
