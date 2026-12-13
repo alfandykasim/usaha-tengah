@@ -23,12 +23,11 @@ cp .env.example .env
 ```
 Lalu isi `.env`: `DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha`. Bila port 5432 sudah dipakai Postgres lain, ganti `-p 5432:5432` dan port di `DATABASE_URL` (mis. 5434); jangan sampai migrasi berjalan di database proyek lain.
 
-**2. Server** (port 3000, migrasi jalan otomatis). Server hanya membaca **variabel lingkungan**, bukan berkas `.env` (berkas itu dibaca docker compose). Muat dulu ke shell yang sama:
+**2. Server** (port 3000, migrasi jalan otomatis). Server memuat `.env` dari folder kerja (atau induknya) sendiri; variabel yang sudah ada di shell tidak ditimpa. Jalankan dari root repo:
 ```bash
-set -a; source .env; set +a
-WEB_DIR=web/dist cargo run --locked   # WEB_DIR hanya perlu bila web sudah di-build; tanpa itu API tetap jalan
+cargo run --locked
 ```
-Tanpa langkah `source`, server berhenti dengan `DATABASE_URL belum diisi`. Perintah lain di bawah (`buat-superadmin`, tes) juga perlu variabel ini di shell.
+Web hasil build disajikan dari `web/dist` (ubah dengan `WEB_DIR`); tanpa build, API tetap jalan. Bila muncul `DATABASE_URL belum diisi`, `.env` tidak ditemukan dari folder tempat perintah dijalankan: pindah ke root repo atau `export DATABASE_URL=…`.
 
 **3. Web** (hot reload; `/api` dan `/health` diteruskan ke server):
 ```bash
