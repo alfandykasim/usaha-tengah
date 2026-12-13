@@ -49,7 +49,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let api = auth::routes().fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
-        .nest("/api/v1", api)
+        .nest(usahaku_protocol::api::API_PREFIX, api)
         .fallback_service(spa)
         .with_state(state)
 }

@@ -7,11 +7,16 @@ COPY web/ ./
 RUN pnpm build
 
 FROM rust:1-slim AS server
+# usahaku-protocol ada di repo GitLab privat: diambil lewat SSH agent (docker build --ssh default).
+RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p ~/.ssh && ssh-keyscan gitlab.com >> ~/.ssh/known_hosts
+ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY server/ server/
 COPY migrations/ migrations/
-RUN cargo build --release --locked
+RUN --mount=type=ssh cargo build --release --locked
 
 FROM debian:stable-slim
 WORKDIR /app

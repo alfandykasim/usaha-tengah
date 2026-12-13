@@ -8,3 +8,4 @@
 - **Database (P2):** skema PostgreSQL awal (users, sesi, tenant, kantor, serial, perangkat, data sinkron, log impersonate) di `migrations/`; server membaca `DATABASE_URL` dan menjalankan migrasi saat start.
 - **Login (P3):** `POST /auth/login`, `POST /auth/logout`, `GET /auth/saya` (argon2, sesi di Postgres disimpan sebagai hash, cookie HttpOnly, batas 5 percobaan gagal per 15 menit); perintah `usaha-pusat buat-superadmin`; `GET /health` kini sesuai kontrak (JSON + cek database, 503 bila database mati).
 - **CI/CD:** ditunda; `.gitlab-ci.yml` diganti nama menjadi `.gitlab-ci.yml.nonaktif` (isinya tetap, ganti nama lagi untuk mengaktifkan).
+- **Protokol (P12):** server memakai crate bersama `usahaku-protocol` (git dependency, terkunci tag `protocol-v0.2.0`); awalan `/api/v1` kini berasal dari crate itu. Build Docker perlu `--ssh default` karena repo UsahaKu privat.
