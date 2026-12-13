@@ -48,13 +48,14 @@ Uji implementasi server harus mencakup kunci otomatis untuk usaha baru, migrasi 
 
 ## Pengelolaan di web
 
-Superadmin membuka **Admin → Sinkron laporan UsahaKu**. Rute memakai cookie sesi Superadmin asli; pemilik, manajer, dan sesi impersonate ditolak (`403`). Semua aksi tercatat di audit (`sinkron.kantor_buat`, `sinkron.token_buat`, `sinkron.token_cabut`, `sinkron.ikatan_lepas`) tanpa nilai rahasia.
+Superadmin membuka **Admin → Tenant & serial → Detail** pada tenant, bagian **Sinkron laporan UsahaKu**. Tombol **Unduh panduan PDF** membuka jendela cetak berisi lembar serah terima dan langkah di desktop (simpan sebagai PDF). Rute memakai cookie sesi Superadmin asli; pemilik, manajer, dan sesi impersonate ditolak (`403`). Semua aksi tercatat di audit (`sinkron.kantor_buat`, `sinkron.token_buat`, `sinkron.token_cabut`, `sinkron.ikatan_lepas`) tanpa nilai rahasia.
 
 | Metode | Path | Permintaan dan respons |
 | --- | --- | --- |
 | GET | `/api/v1/admin/tenant/{tenant}/sinkron` | `data.kantor` berisi `{id,nama,ikatan}` (`ikatan` null atau `{mesin,terhubung_pada,terakhir_pada}`), `data.token` berisi token aktif. |
 | POST | `/api/v1/admin/tenant/{tenant}/sinkron/kantor` | `{nama}` → `201`, `data: {id,nama}`. |
 | GET | `/api/v1/admin/tenant/{tenant}/sinkron/secret-key` | `200`, `data: {secret_key}`; `Cache-Control: no-store`. |
+| POST | `/api/v1/admin/tenant/{tenant}/sinkron/secret-key` | Buat ulang Secret Key → `200`, `data: {secret_key}`; `Cache-Control: no-store`. Desktop yang memakai kunci lama ditolak `401` sampai diisi kunci baru. Ikatan tidak berubah. Audit `sinkron.secret_ulang`. |
 | POST | `/api/v1/admin/tenant/{tenant}/sinkron/token` | `{nama,kantor_id}` → `201`, `data: {id,personal_token}`; `Cache-Control: no-store`. |
 | DELETE | `/api/v1/admin/tenant/{tenant}/sinkron/token/{id}` | `200`, `data: {dicabut:true}`. |
 | DELETE | `/api/v1/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan` | `200`, `data: {dilepas:true}`; `404` bila tidak terikat. |

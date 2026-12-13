@@ -92,7 +92,7 @@ Semua lewat variabel lingkungan; daftar dan artinya ada di [.env.example](.env.e
    ```
 
 2. Isi `KUNCI_ENKRIPSI_SINKRON` di `.env` server dengan hasil tersebut. Siapkan alamat HTTPS dan isi `PUBLIC_URL` dengan alamat itu. Jalankan ulang server agar migrasi dan pengisian Secret Key untuk usaha lama berjalan. Jika memakai Docker Compose, buat ulang kontainer `app` agar membaca variabel yang baru.
-3. Masuk sebagai Superadmin. Di **Admin → Sinkron laporan UsahaKu**, pilih usaha, tampilkan Secret Key, lalu buat Personal Token untuk kantor dan cetak lembar serah terima untuk pemilik. Satu kantor hanya terhubung ke satu database; lepas ikatan di halaman yang sama bila komputer diganti.
+3. Masuk sebagai Superadmin. Di **Admin → Tenant & serial → Detail**, bagian **Sinkron laporan UsahaKu**: tampilkan Secret Key (bisa dibuat ulang), buat Personal Token untuk kantor, lalu tekan **Unduh panduan PDF** untuk lembar serah terima beserta langkah di desktop. Satu kantor hanya terhubung ke satu database; lepas ikatan di halaman yang sama bila komputer diganti.
 4. Di UsahaKu desktop, buka **Pengaturan → Backup & sinkron → Server pusat**. Isi URL HTTPS, Secret Key usaha, dan Personal Token kantor, lalu **Hubungkan**.
 5. Periksa di web: **Monitor sinkron** (Superadmin) atau kartu *Data terakhir tersinkron* di dasbor pemilik menunjukkan kapan kantor terakhir mengirim.
 

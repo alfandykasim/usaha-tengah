@@ -237,6 +237,26 @@ async fn reveal(
     Ok(no_store(json!({ "secret_key": key.open(tenant, &encrypted)? })))
 }
 
+async fn rotate(
+    State(state): State<AppState>,
+    admin: Superadmin,
+    KlienIp(ip): KlienIp,
+    Path(tenant): Path<Uuid>,
+) -> Result<Response, ApiError> {
+    let key = state.sinkron_key.as_deref().ok_or(UNAVAILABLE)?;
+    let encrypted = key.generate(tenant)?;
+    let mut tx = state.db.begin().await?;
+    sqlx::query_scalar::<_, Uuid>("UPDATE tenants SET secret_sinkron = $2 WHERE id = $1 RETURNING id")
+        .bind(tenant)
+        .bind(&encrypted)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TIDAK_DITEMUKAN)?;
+    catat(&mut *tx, Some(admin.0.user_id), "sinkron.secret_ulang", Some(tenant.to_string()), json!({}), &ip).await?;
+    tx.commit().await?;
+    Ok(no_store(json!({ "secret_key": key.open(tenant, &encrypted)? })))
+}
+
 #[derive(Deserialize)]
 struct NewToken {
     nama: String,
@@ -375,7 +395,7 @@ async fn create_office(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/tenant/{tenant}/sinkron", get(list))
-        .route("/admin/tenant/{tenant}/sinkron/secret-key", get(reveal))
+        .route("/admin/tenant/{tenant}/sinkron/secret-key", get(reveal).post(rotate))
         .route("/admin/tenant/{tenant}/sinkron/kantor", post(create_office))
         .route("/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan", delete(release))
         .route("/admin/tenant/{tenant}/sinkron/token", post(issue))
@@ -551,6 +571,10 @@ mod tests {
             async move { kirim_ke(app, method, &path, body, Some(&admin)).await }
         };
         let (_, _, body) = call("GET", format!("{base}/secret-key"), json!({})).await;
+        let secret = body["data"]["secret_key"].as_str().unwrap().to_owned();
+        let (status, _, body) = call("POST", format!("{base}/secret-key"), json!({})).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_ne!(body["data"]["secret_key"], secret.as_str());
         let secret = body["data"]["secret_key"].as_str().unwrap().to_owned();
         let (_, _, office) = call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
         let office = office["data"]["id"].as_str().unwrap().to_owned();

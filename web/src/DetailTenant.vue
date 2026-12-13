@@ -3,6 +3,7 @@ import { Alert, Badge, Button } from '@idds/vue'
 import { ArrowLeft, Building2 } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
+import KredensialSinkron from './KredensialSinkron.vue'
 import { api } from '@/lib/api'
 
 interface Detail {
@@ -48,7 +49,7 @@ watch(() => props.tenantId, load, { immediate: true })
           <Building2 :size="24" class="shrink-0 text-primary" aria-hidden="true" />
           {{ data?.nama ?? 'Detail tenant' }}
         </h1>
-        <p class="text-sm text-muted-foreground">Profil usaha, kantor, pengguna, dan serial terdaftar.</p>
+        <p class="text-sm text-muted-foreground">Profil usaha, pengguna, kantor, sinkron laporan, dan serial. Tekan Lihat sebagai pada pemilik untuk membuka laporannya.</p>
       </div>
       <Button hierarchy="secondary" :prefix-icon="ArrowLeft" @click="emit('kembali')">Kembali ke tenant</Button>
     </header>
@@ -93,6 +94,8 @@ watch(() => props.tenantId, load, { immediate: true })
           </li>
         </DaftarRekaman>
       </section>
+
+      <KredensialSinkron :tenant="{ id: data.id, nama: data.nama }" />
 
       <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-serial">
         <h2 id="detail-serial" class="text-lg font-semibold">Serial</h2>
