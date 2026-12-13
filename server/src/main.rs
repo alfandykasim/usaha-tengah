@@ -6,6 +6,7 @@ mod batas;
 mod impersonate;
 mod laporan;
 mod lisensi;
+mod seed;
 mod sinkron;
 #[cfg(test)]
 mod tes_util;
@@ -126,6 +127,26 @@ async fn main() {
         if perintah == "buat-superadmin" {
             return buat_superadmin(&pool, email).await;
         }
+    }
+    if args.get(1).is_some_and(|a| a == "seed-dev") {
+        assert!(
+            !std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://")),
+            "seed-dev hanya untuk pengembangan (PUBLIC_URL https terdeteksi)"
+        );
+        let baru = seed::seed_dev(&pool).await.expect("seed gagal");
+        println!(
+            "{}\nsuperadmin: {} / {}\npemilik: {} / {}",
+            if baru {
+                "data contoh dibuat"
+            } else {
+                "data contoh sudah ada"
+            },
+            seed::SUPERADMIN.0,
+            seed::SUPERADMIN.1,
+            seed::PEMILIK.0,
+            seed::PEMILIK.1
+        );
+        return;
     }
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".into());

@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Pengembangan:** perintah `usaha-pusat seed-dev` mengisi data contoh (superadmin, pemilik, tenant, 2 kantor, data laporan 3 hari); idempoten, ditolak bila `PUBLIC_URL` https.
+
 - **Dokumen:** README menjelaskan langkah membuat superadmin, tenant, dan login untuk pengembangan (belum ada seeder).
 
 - **Web (P9):** spanduk "Anda melihat sebagai …" dengan tombol Berhenti saat sesi impersonate; akun superadmin tanpa impersonate melihat halaman info. Pemilihan tenant belum ada antarmukanya: `GET /admin/tenant` hanya mengembalikan email pemilik, belum id.
