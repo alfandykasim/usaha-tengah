@@ -59,7 +59,7 @@ Serial yang dicabut atau kedaluwarsa tetap bisa dibaca statusnya (aplikasi perlu
 - `device_id` sama + serial sama → token baru, **tidak** memakai slot kedua; token lama langsung mati. `kantor_id` kosong pada perangkat yang sudah terdaftar memakai kantornya semula.
 - Kantor dan tenant mengikuti serial: `kantor_id` yang bukan milik tenant serial (atau tidak ada) → `KANTOR_BUKAN_MILIK_TENANT`; `kantor_id` bukan uuid, `device_id`/`nama_perangkat` kosong atau lebih dari 100 karakter → `422` `DATA_TIDAK_VALID`; `platform` di luar daftar → `400`.
 - Serial milik tenant yang dinonaktifkan diperlakukan seperti dicabut. Batas perangkat dijaga dengan mengunci baris serial saat aktivasi, jadi aktivasi bersamaan tidak melewati batas.
-- "Rate limit ketat" untuk `/aktivasi` belum ada; dikerjakan di `P11`. Sementara ini aktivasi hanya berhasil untuk serial yang sudah didaftarkan admin, dan jumlah perangkat dibatasi slot.
+- `/aktivasi` dibatasi **10 permintaan per menit per alamat IP** → `429` `TERLALU_SERING`. Aktivasi juga hanya berhasil untuk serial yang sudah didaftarkan admin, dan jumlah perangkat dibatasi slot.
 - Serial mengikat perangkat ke **tenant**; data tersinkron mengikuti **kantor** (database), bukan serial.
 - Token perangkat berupa string acak buram; server hanya menyimpan hash-nya dan dapat mencabutnya. Klien menyimpannya apa adanya.
 - **Offline-first:** bila server tidak terjangkau, aplikasi tetap berjalan penuh dengan pemeriksaan serial offline yang sudah ada. Server hanya diperlukan untuk sinkron.

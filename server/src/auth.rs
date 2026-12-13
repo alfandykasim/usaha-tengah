@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{ok, ApiError, PERMINTAAN_SALAH},
+    batas::{KlienIp, JENDELA, MAKS_LOGIN_PER_MENIT},
     AppState,
 };
 
@@ -193,8 +194,16 @@ pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Va
 
 async fn login(
     State(state): State<AppState>,
+    KlienIp(ip): KlienIp,
     body: Result<Json<Login>, JsonRejection>,
 ) -> Result<Response, ApiError> {
+    // Batas per IP mencegah satu alamat menebak kata sandi banyak akun (batas per email tidak menangkapnya).
+    if !state
+        .laju
+        .izinkan(&format!("login:{ip}"), MAKS_LOGIN_PER_MENIT, JENDELA)
+    {
+        return Err(TERLALU_SERING);
+    }
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let email = b.email.trim().to_lowercase();
     if email.is_empty() || b.kata_sandi.is_empty() || b.kata_sandi.len() > MAKS_PANJANG_KATA_SANDI {

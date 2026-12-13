@@ -33,4 +33,4 @@ v1.0  Rilis ke pelanggan pertama
 
 ## Milestone v1.0 — Rilis
 - [ ] **`P10`** — Deploy gratis pertama dengan domain sendiri (image dari CI) + panduan pindah ke server lokal (`docker compose`) — **panduan dan compose produksi selesai (`docs/deploy.md`); tersisa: aktifkan CI dan deploy sungguhan (butuh akun + domain pemilik)**
-- [ ] **`P11`** — Pengerasan: rate limit, audit log, backup database, pemantauan galat, kebijakan privasi
+- [ ] **`P11`** — Pengerasan: rate limit, audit log, backup database, pemantauan galat, kebijakan privasi — **bagian 1 (rate limit) selesai; tersisa: audit log, backup + pemantauan, kebijakan privasi**
