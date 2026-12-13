@@ -3,7 +3,11 @@ import { onMounted, ref, watch } from 'vue'
 import Admin from './Admin.vue'
 import GantiSandi from './GantiSandi.vue'
 import Landing from './Landing.vue'
-import Laporan from './Laporan.vue'
+import Dasbor from './Dasbor.vue'
+import Kantor from './Kantor.vue'
+import Kas from './Kas.vue'
+import Penjualan from './Penjualan.vue'
+import Stok from './Stok.vue'
 import Login from './Login.vue'
 import Panduan from './Panduan.vue'
 import Panel, { type Halaman } from './Panel.vue'
@@ -63,8 +67,14 @@ onMounted(muatSaya)
       </div>
       <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />
       <Panduan v-else-if="halaman === 'panduan'" :role="saya.role" :impersonasi="!!saya.impersonated_by" @tutup="halaman = 'utama'" />
-      <Laporan v-else-if="saya.role === 'owner'" @keluar="saya = false" />
-      <Admin v-else @keluar="saya = false" @lihat="muatSaya" />
+      <template v-else-if="saya.role === 'owner'">
+        <Penjualan v-if="halaman === 'penjualan'" @keluar="saya = false" />
+        <Kas v-else-if="halaman === 'kas'" @keluar="saya = false" />
+        <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
+        <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
+        <Dasbor v-else @keluar="saya = false" />
+      </template>
+      <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />
     </Panel>
   </template>
   <template v-else-if="saya === false">

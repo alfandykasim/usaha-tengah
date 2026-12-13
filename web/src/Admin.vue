@@ -38,6 +38,8 @@ const AKSI = [
   'landing.ubah',
 ]
 
+const props = defineProps<{ bagian: 'utama' | 'audit' | 'landing' }>()
+const JUDUL = { utama: 'Tenant & serial', audit: 'Audit log', landing: 'Landing page' }
 const emit = defineEmits<{ keluar: []; lihat: [] }>()
 const tenant = ref<Tenant[]>([])
 const serial = ref<Serial[]>([])
@@ -123,12 +125,12 @@ onMounted(muat)
 <template>
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
     <header>
-      <h1 class="text-2xl font-bold">Superadmin</h1>
+      <h1 class="text-2xl font-bold">{{ JUDUL[props.bagian] }}</h1>
       <p class="text-sm text-muted-foreground">Kelola tenant, serial, dan lihat jejak audit.</p>
     </header>
     <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
 
-    <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-tenant">
+    <section v-if="bagian === 'utama'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-tenant">
       <h2 id="h-tenant" class="text-lg font-semibold">Tenant</h2>
       <ul data-testid="tenant" class="flex flex-col gap-2">
         <li v-for="t in tenant" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
@@ -144,7 +146,7 @@ onMounted(muat)
       </form>
     </section>
 
-    <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-serial">
+    <section v-if="bagian === 'utama'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-serial">
       <h2 id="h-serial" class="text-lg font-semibold">Serial</h2>
       <ul data-testid="serial" class="flex flex-col gap-2">
         <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
@@ -167,9 +169,9 @@ onMounted(muat)
       </form>
     </section>
 
-    <AdminLanding @keluar="emit('keluar')" />
+    <AdminLanding v-if="bagian === 'landing'" @keluar="emit('keluar')" />
 
-    <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-audit">
+    <section v-if="bagian === 'audit'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-audit">
       <div class="flex items-center justify-between gap-2">
         <h2 id="h-audit" class="text-lg font-semibold">Audit log</h2>
         <select v-model="filterAksi" aria-label="Filter aksi" class="isian !w-auto">

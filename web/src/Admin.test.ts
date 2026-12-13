@@ -198,6 +198,8 @@ test('audit log tampil dan filter aksi meminta ulang ke server', async () => {
   const { diminta } = serverPalsu()
   const w = mount(App)
   await flushPromises()
+  await w.get('[data-testid=buka-audit]').trigger('click')
+  await flushPromises()
   const awal = w.get('[data-testid=audit]').text()
   expect(awal).toContain('login.gagal')
   expect(awal).toContain('1.2.3.4')

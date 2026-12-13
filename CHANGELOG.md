@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Web (P21):** menu dasbor lengkap. Pemilik: Dasbor (kartu, tren omzet, barang terlaris, stok menipis), Penjualan (per hari/barang/kantor), Kas (total, per metode, per hari), Stok (cari, filter menipis), Kantor (status sinkron, tanda usang). Superadmin: Tenant & serial, Audit log, Landing page. Memakai API yang ada, tanpa endpoint baru.
+
 - **Dokumen:** butir `P21` (menu dasbor lengkap) dan rancangannya di `dokumen/planning.md` bagian 4.2.
 
 - **Landing (P17):** isi landing diatur superadmin dari web: judul, fitur, langkah, paket harga, FAQ, WhatsApp/email, footer. `GET /landing` (publik), `PUT /admin/landing` (superadmin, audit `landing.ubah`), migrasi 0005; landing menyembunyikan harga/FAQ/kontak bila kosong. `seed-dev` mengisi paket contoh.

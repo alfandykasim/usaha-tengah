@@ -1,16 +1,28 @@
 <script setup lang="ts">
-import { BookOpen, KeyRound, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from '@lucide/vue'
+import { BookOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Package, ScrollText, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { api } from '@/lib/api'
 
-export type Halaman = 'utama' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'landing' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
 const terbuka = ref(false) // laci sidebar di HP
 
+const menuPemilik = [
+  { id: 'utama' as const, label: 'Dasbor', ikon: LayoutDashboard },
+  { id: 'penjualan' as const, label: 'Penjualan', ikon: ShoppingCart },
+  { id: 'kas' as const, label: 'Kas', ikon: Wallet },
+  { id: 'stok' as const, label: 'Stok', ikon: Package },
+  { id: 'kantor' as const, label: 'Kantor', ikon: Building2 },
+]
+const menuAdmin = [
+  { id: 'utama' as const, label: 'Tenant & serial', ikon: ShieldCheck },
+  { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
+  { id: 'landing' as const, label: 'Landing page', ikon: Globe },
+]
 const menu = computed(() => [
-  { id: 'utama' as const, label: props.role === 'owner' ? 'Laporan' : 'Superadmin', ikon: props.role === 'owner' ? LayoutDashboard : ShieldCheck, tid: 'buka-utama' },
+  ...(props.role === 'owner' ? menuPemilik : menuAdmin).map((m) => ({ ...m, tid: `buka-${m.id}` })),
   { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, tid: 'buka-panduan' },
   ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Ganti kata sandi', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
 ])
