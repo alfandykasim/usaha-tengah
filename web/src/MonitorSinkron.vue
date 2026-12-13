@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Alert, Badge, Button, TextField } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
+import { useLayout } from '@/lib/layout'
 
 const statuses = {
   terbaru: { label: 'Terbaru', variant: 'success' },
@@ -29,9 +30,7 @@ const error = ref('')
 const tenant = ref('')
 const status = ref('')
 const search = ref('')
-const desktop = ref(false)
-let breakpoint: MediaQueryList | undefined
-const updateLayout = () => { desktop.value = breakpoint?.matches ?? false }
+const { desktop } = useLayout()
 
 const tenants = computed(() => new Map(rows.value?.map((row) => [row.tenant_id, row.tenant])))
 const results = computed(() => {
@@ -63,12 +62,8 @@ async function refresh() {
 }
 
 onMounted(() => {
-  breakpoint = window.matchMedia('(min-width: 1024px)')
-  updateLayout()
-  breakpoint.addEventListener('change', updateLayout)
   void refresh()
 })
-onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
 </script>
 
 <template>
