@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P32):** landing page didesain ulang: hero dengan pratinjau laporan, fitur berpola kisi, langkah berpenghubung, harga dengan paket sorotan, dan pita kontak. Di mobile navigasi pindah ke bilah tab bawah dengan laci Menu dan penanda bagian aktif.
 - **Web (P32):** di mobile menu utama pindah ke bilah tab di bawah layar (gaya PWA) dengan tab Lainnya untuk menu sisanya.
 - **Web (P32):** halaman form (Pengguna, Pengaturan usaha, Ganti kata sandi, Konfigurasi landing) punya template mobile sendiri: formulir di panel, matriks hak sebagai kartu, bilah simpan menempel di bawah.
 - **Web (P28):** landing page, dasbor pemilik, filter laporan, dan halaman superadmin memakai layout adaptif. Di bawah 1024 px panel memakai bilah atas dengan menu laci, tabel ringkas berubah menjadi kartu, dan filter serta formulir dibuka di panel bawah. Desktop tetap memakai sidebar dan tabel. Filter dan isian formulir bertahan saat lebar layar berubah, dan halaman tidak dimuat ulang.
