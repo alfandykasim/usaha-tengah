@@ -37,3 +37,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P13`** — Halaman superadmin (Vue): tenant, serial, "Lihat sebagai" (impersonate) — melengkapi `P4` dan `P9`
 - [x] **`P14`** — Tampilan audit log di halaman superadmin (filter aksi) — melengkapi `P11`
 - [x] **`P15`** — Ganti kata sandi sendiri (pemilik dan superadmin): endpoint, form web — akun pemilik dibuat dengan kata sandi sementara
+- [x] **`P16`** — Landing page publik: halaman depan untuk pengunjung belum login (apa itu UsahaKu, fitur, cara kerja, tombol Masuk); lihat `dokumen/planning.md` bagian 4.1 — hanya web, tanpa endpoint baru
