@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { ref } from 'vue'
 
@@ -19,11 +20,7 @@ function aturUlangTampilan() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6 lg:px-8">
-    <header>
-      <h1 class="text-2xl font-bold">Pengaturan aplikasi</h1>
-      <p class="text-sm text-muted-foreground">Akun Anda, tampilan, dan informasi aplikasi.</p>
-    </header>
+  <HalamanPanel judul="Pengaturan aplikasi" deskripsi="Akun Anda, tampilan, dan informasi aplikasi." lebar="sempit">
     <Alert v-if="info" role="status" variant="success" :message="info" />
 
     <section class="kartu flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="h-akun">
@@ -50,5 +47,5 @@ function aturUlangTampilan() {
       <p>UsahaCentrall: laporan online untuk aplikasi kasir UsahaKu. Kasir tetap berjalan tanpa internet dan mengirim data ke sini saat tersambung.</p>
       <p class="text-muted-foreground">Butuh bantuan? Buka menu Panduan.</p>
     </section>
-  </main>
+  </HalamanPanel>
 </template>

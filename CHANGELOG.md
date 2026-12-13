@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P48, #62):** semua menu memakai kerangka dan komponen yang sama (HalamanPanel, TabHalaman, BilahAlat, KartuStat, KartuData, Paginasi). Setiap halaman punya URL sendiri (`/panel/<halaman>`, `/masuk`), tab dan filter ada di query (`?tab=`, `?dari=&sampai=&kantor=`, `?tenant=`), dan daftar panjang dipaginasi 20 baris. Tombol Kembali dan muat ulang memulihkan halaman.
 - **Laporan (P47, #60):** angka laporan keuangan sekarang sama dengan laporan aplikasi desktop dan dibuktikan tes golden yang memakai kode inti UsahaKu. Laba rugi memuat HPP retur, kerugian dan kelebihan barang, penyusutan aset, serta pos pendapatan lain per modul. Ditambah saldo kas, penjualan per barang dan per kategori (retur dikurangkan), per kasir dan shift, pajak dan biaya layanan, perbandingan dengan periode sebelumnya, serta posisi piutang dan utang per tanggal.
 - **Superadmin (P46, #61):** tab Ringkasan Detail Tenant menampilkan **Laporan bulan ini** (omzet, transaksi, kas masuk dan keluar) tanpa impersonate.
 - **Superadmin (P45, #58):** kartu **Perlu perhatian** di Dasbor: serial kedaluwarsa atau berakhir ≤30 hari, kantor tidak sinkron >24 jam, dan token berakhir ≤14 hari.

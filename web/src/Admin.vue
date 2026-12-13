@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ChevronRight, Plus, Search } from '@lucide/vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
+import HalamanPanel from './components/HalamanPanel.vue'
+import Paginasi from './components/Paginasi.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
@@ -9,6 +11,8 @@ import Lembar from './Lembar.vue'
 import { Alert, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
+import { usePaginasi } from '@/lib/paginasi'
+import { useParam } from '@/lib/rute'
 
 interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
 interface Catatan {
@@ -48,10 +52,11 @@ const props = defineProps<{ bagian: 'utama' | 'audit' | 'landing' }>()
 const JUDUL = { utama: 'Tenant', audit: 'Audit log', landing: 'Landing page' }
 const emit = defineEmits<{ keluar: []; lihat: [] }>()
 const { desktop } = useLayout()
-const selectedTenant = ref<string | null>(null)
+// Tenant yang dibuka dan filter audit ada di URL (?tenant=, ?aksi=) agar bisa dibagikan dan tahan dimuat ulang.
+const selectedTenant = useParam('tenant', '', true)
 const tenant = ref<Tenant[]>([])
 const audit = ref<Catatan[]>([])
-const filterAksi = ref('')
+const filterAksi = useParam('aksi')
 const galat = ref('')
 const info = ref('') // konfirmasi aksi yang berhasil
 const tenantBaru = ref({ nama: '', email: '', kata_sandi: '' })
@@ -134,25 +139,28 @@ async function muatAudit() {
 }
 
 watch(filterAksi, muatAudit)
-watch(() => props.bagian, () => { selectedTenant.value = null })
+const { tampil: tenantHal, halaman: halTenant, total: totalTenant } = usePaginasi(tenantTampil, 10)
+const { tampil: auditHal, halaman: halAudit, total: totalAudit } = usePaginasi(audit, 25)
 onMounted(muat)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
-    <header v-if="!selectedTenant" class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold">{{ JUDUL[props.bagian] }}</h1>
-        <p class="text-sm text-muted-foreground">{{ bagian === 'utama' ? 'Satu tenant = satu usaha pelanggan. Buka tenant untuk mengelola pengguna, kantor, serial, dan sinkron.' : 'Kelola tenant, serial, dan lihat jejak audit.' }}</p>
-      </div>
-      <Button v-if="bagian === 'utama'" class="max-lg:w-full" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
-    </header>
-    <Alert v-if="galat && !formulir" role="alert" variant="critical" :message="galat" />
-    <Alert v-if="info" role="status" variant="success" :message="info" />
+  <template v-if="bagian === 'utama' && selectedTenant">
+    <Alert v-if="galat && !formulir" role="alert" variant="critical" :message="galat" class="mx-auto max-w-6xl" />
+    <DetailTenant :key="selectedTenant" :tenant-id="selectedTenant" @kembali="selectedTenant = ''" @keluar="emit('keluar')" @lihat="lihatSebagai" />
+  </template>
+  <HalamanPanel
+    v-else
+    :judul="JUDUL[props.bagian]"
+    :deskripsi="bagian === 'utama' ? 'Satu tenant = satu usaha pelanggan. Buka tenant untuk mengelola pengguna, kantor, serial, dan sinkron.' : bagian === 'landing' ? 'Atur isi halaman depan: judul, fitur, harga, FAQ, dan kontak.' : 'Jejak tindakan penting di sistem: masuk, perubahan data, dan akses lintas tenant.'"
+    :galat="formulir ? '' : galat"
+    :info="info"
+  >
+    <template v-if="bagian === 'utama'" #aksi>
+      <Button class="max-lg:w-full" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
+    </template>
 
-    <DetailTenant v-if="selectedTenant" :key="selectedTenant" :tenant-id="selectedTenant" @kembali="selectedTenant = null" @keluar="emit('keluar')" @lihat="lihatSebagai" />
-
-    <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="flex flex-col gap-4" aria-labelledby="h-tenant">
+    <section v-if="bagian === 'utama'" class="flex flex-col gap-4" aria-labelledby="h-tenant">
       <DaftarRekaman data-testid="tenant" resource="admin-tenant" label="tenant">
         <template #toolbar>
           <h2 id="h-tenant" class="text-lg font-semibold">Daftar tenant <span class="font-normal text-muted-foreground">({{ tenant.length }})</span></h2>
@@ -162,7 +170,7 @@ onMounted(muat)
             <input v-model="cari" type="search" placeholder="Cari nama atau email pemilik" class="isian !pl-9" />
           </label>
         </template>
-        <li v-for="t in tenantTampil" :key="t.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <li v-for="t in tenantHal" :key="t.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <span class="flex min-w-0 flex-col"><span class="font-semibold wrap-anywhere">{{ t.nama }}</span><span class="text-sm text-muted-foreground wrap-anywhere">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
           <span class="action-group">
             <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
@@ -170,6 +178,7 @@ onMounted(muat)
           </span>
         </li>
       </DaftarRekaman>
+      <Paginasi v-model="halTenant" :total="totalTenant" :per-halaman="10" />
       <p v-if="!tenant.length" class="kartu border-dashed p-6 text-center text-sm text-muted-foreground">Belum ada tenant. Tekan <strong>Tambah tenant</strong> untuk usaha pertama.</p>
       <p v-else-if="!tenantTampil.length" class="text-sm text-muted-foreground">Tidak ada tenant yang cocok dengan "{{ cari }}".</p>
     </section>
@@ -186,7 +195,7 @@ onMounted(muat)
       </div>
       <p v-if="!audit.length" class="text-sm text-muted-foreground">Belum ada catatan.</p>
       <ul v-if="desktop" data-testid="audit" class="flex flex-col gap-1 text-sm">
-        <li v-for="c in audit" :key="c.id" class="flex flex-wrap gap-x-3 rounded-lg border px-3 py-1.5">
+        <li v-for="c in auditHal" :key="c.id" class="flex flex-wrap gap-x-3 rounded-lg border px-3 py-1.5">
           <time :datetime="c.waktu">{{ waktu(c) }}</time>
           <strong>{{ c.aksi }}</strong>
           <span>{{ c.aktor?.email ?? '—' }}</span>
@@ -196,7 +205,7 @@ onMounted(muat)
       </ul>
       <!-- Mobile: daftar hanya waktu dan aksi; aktor, target, dan IP ada di rincian. -->
       <ul v-else data-testid="audit" class="flex flex-col gap-2 text-sm">
-        <li v-for="c in audit" :key="c.id">
+        <li v-for="c in auditHal" :key="c.id">
           <button type="button" class="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left hover:bg-accent" :aria-label="`Rincian ${c.aksi} ${waktu(c)}`" @click="rincian = c">
             <span class="min-w-0">
               <strong class="block wrap-anywhere">{{ c.aksi }}</strong>
@@ -206,6 +215,7 @@ onMounted(muat)
           </button>
         </li>
       </ul>
+      <Paginasi v-model="halAudit" :total="totalAudit" :per-halaman="25" />
     </section>
 
     <Lembar v-if="formulir === 'tenant'" judul="Tambah tenant baru" @tutup="formulir = ''">
@@ -230,5 +240,5 @@ onMounted(muat)
         <div><dt class="text-muted-foreground">Alamat IP</dt><dd>{{ rincian.ip ?? '—' }}</dd></div>
       </dl>
     </Lembar>
-  </main>
+  </HalamanPanel>
 </template>

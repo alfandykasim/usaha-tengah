@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert, Badge, Button, TextField } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
@@ -63,16 +64,10 @@ onMounted(refresh)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6 lg:px-8">
-    <header class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold">Monitor sinkron</h1>
-        <p class="text-sm text-muted-foreground">Pantau pengiriman data dari kantor pada tiap usaha aktif. Kantor ditandai terlambat jika sinkron terakhir lebih dari 24 jam yang lalu.</p>
-      </div>
-      <Button hierarchy="secondary" :prefix-icon="RefreshCw" :disabled="loading" @click="refresh">
-        {{ loading ? 'Memuat…' : 'Muat ulang' }}
-      </Button>
-    </header>
+  <HalamanPanel judul="Monitor sinkron" deskripsi="Pantau pengiriman data dari kantor pada tiap usaha aktif. Kantor ditandai terlambat jika sinkron terakhir lebih dari 24 jam yang lalu.">
+    <template #aksi>
+      <Button hierarchy="secondary" :prefix-icon="RefreshCw" :disabled="loading" @click="refresh">{{ loading ? 'Memuat…' : 'Muat ulang' }}</Button>
+    </template>
 
     <Alert v-if="error" role="alert" variant="critical" :message="error" />
     <p v-if="error && rows" class="text-sm text-muted-foreground">Menampilkan data dari pemuatan terakhir.</p>
@@ -134,5 +129,5 @@ onMounted(refresh)
         </TampilanData>
       </template>
     </section>
-  </main>
+  </HalamanPanel>
 </template>

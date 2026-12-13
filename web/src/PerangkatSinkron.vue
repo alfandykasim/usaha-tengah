@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert, Button } from '@idds/vue'
 import { ref } from 'vue'
 import { api } from '@/lib/api'
@@ -24,8 +25,7 @@ async function lepas(p: Perangkat) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 lg:px-8">
-    <header><h1 class="text-2xl font-bold">Perangkat sinkron</h1><p class="text-sm text-muted-foreground">Database desktop yang terikat ke tiap kantor. Lepas ikatan bila komputer diganti atau rusak.</p></header>
+  <HalamanPanel judul="Perangkat sinkron" deskripsi="Database desktop yang terikat ke tiap kantor. Lepas ikatan bila komputer diganti atau rusak.">
     <Alert v-if="galat || pesan" role="alert" variant="critical" :message="galat || pesan" />
     <p v-if="data && !data.length" class="kartu p-4 text-sm text-muted-foreground">Belum ada desktop yang tersambung.</p>
     <ul class="grid gap-3" data-testid="perangkat">
@@ -44,5 +44,5 @@ async function lepas(p: Perangkat) {
         </div>
       </li>
     </ul>
-  </main>
+  </HalamanPanel>
 </template>

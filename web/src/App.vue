@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Admin from './Admin.vue'
 import SystemSettings from './SystemSettings.vue'
 import AdminPengguna from './AdminPengguna.vue'
@@ -24,6 +24,7 @@ import Panel, { type Halaman } from './Panel.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
+import { halamanDariSlug, lokasi, pindah, slugDariPath, urlPanel } from '@/lib/rute'
 
 interface Saya {
   email: string
@@ -34,13 +35,20 @@ interface Saya {
 
 // null = belum tahu; tanpa sesi → tampilkan login.
 const saya = ref<Saya | null | false>(null)
-const halaman = ref<Halaman>('utama')
-const bukaLogin = ref(false) // landing → form login
+// Halaman dan layar masuk ada di URL (`/panel/<halaman>`, `/masuk`) sehingga tautan, muat ulang, dan tombol Kembali berfungsi.
+const peran = computed(() => (saya.value ? saya.value.role : 'owner'))
+const halaman = computed<Halaman>(() => halamanDariSlug(slugDariPath(lokasi().path), peran.value) as Halaman)
+const bukaLogin = computed(() => lokasi().path === '/masuk')
+const ke = (h: Halaman, ganti = false) => pindah(urlPanel(h, peran.value), {}, ganti)
 const { desktop } = useLayout()
 
 const muatSaya = () =>
   api<Saya>('/auth/saya').then(
-    (s) => (saya.value = s),
+    (s) => {
+      saya.value = s
+      // Setelah masuk (atau membuka alamat awal) arahkan ke halaman panel; alamat panel yang valid dibiarkan.
+      if (!lokasi().path.startsWith('/panel/')) pindah(urlPanel('utama', s.role), {}, true)
+    },
     () => (saya.value = false),
   )
 
@@ -51,7 +59,7 @@ async function berhenti() {
 
 // Panel ditutup saat sesi berakhir; kalau tidak, ia terbawa ke akun berikutnya yang masuk di peramban yang sama.
 watch(saya, (s) => {
-  if (!s) halaman.value = 'utama'
+  if (s === false && lokasi().path.startsWith('/panel/')) pindah('/', {}, true)
 })
 
 onMounted(muatSaya)
@@ -65,7 +73,7 @@ onMounted(muatSaya)
       :tenant="saya.tenant?.nama ?? null"
       :impersonasi="!!saya.impersonated_by"
       :halaman="halaman"
-      @pilih="halaman = $event"
+      @pilih="ke($event)"
       @keluar="saya = false"
     >
       <template v-if="saya.impersonated_by" #spanduk>
@@ -84,8 +92,8 @@ onMounted(muatSaya)
           <Button size="sm" hierarchy="secondary" :class="!desktop && 'shrink-0'" @click="berhenti">Berhenti</Button>
         </div>
       </template>
-      <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />
-      <Panduan v-else-if="halaman === 'panduan'" :role="saya.role === 'superadmin' ? 'superadmin' : 'owner'" :impersonasi="!!saya.impersonated_by" @tutup="halaman = 'utama'" />
+      <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="ke('utama')" @keluar="saya = false" />
+      <Panduan v-else-if="halaman === 'panduan'" :role="saya.role === 'superadmin' ? 'superadmin' : 'owner'" :impersonasi="!!saya.impersonated_by" @tutup="ke('utama')" />
       <template v-else-if="saya.role !== 'superadmin'">
         <Penjualan v-if="halaman === 'penjualan'" @keluar="saya = false" />
         <Kas v-else-if="halaman === 'kas'" @keluar="saya = false" />
@@ -98,7 +106,7 @@ onMounted(muatSaya)
           @keluar="saya = false"
           @tersimpan="saya.tenant && (saya.tenant.nama = $event)"
         />
-        <PengaturanAplikasi v-else-if="halaman === 'aplikasi'" :email="saya.email" :role="saya.role" :tenant="saya.tenant?.nama ?? null" :impersonasi="!!saya.impersonated_by" @sandi="halaman = 'sandi'" />
+        <PengaturanAplikasi v-else-if="halaman === 'aplikasi'" :email="saya.email" :role="saya.role" :tenant="saya.tenant?.nama ?? null" :impersonasi="!!saya.impersonated_by" @sandi="ke('sandi')" />
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <SystemSettings v-else-if="halaman === 'sistem'" @keluar="saya = false" />
@@ -111,7 +119,7 @@ onMounted(muatSaya)
     </Panel>
   </template>
   <template v-else-if="saya === false">
-    <Login v-if="bukaLogin" @masuk="muatSaya" @kembali="bukaLogin = false" />
-    <Landing v-else @masuk="bukaLogin = true" />
+    <Login v-if="bukaLogin" @masuk="muatSaya" @kembali="pindah('/')" />
+    <Landing v-else @masuk="pindah('/masuk')" />
   </template>
 </template>

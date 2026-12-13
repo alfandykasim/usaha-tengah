@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
@@ -103,11 +104,7 @@ onMounted(muat)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6 lg:px-8">
-    <header>
-      <h1 class="text-2xl font-bold">Pengguna tenant</h1>
-      <p class="text-sm text-muted-foreground">Cari pemilik atau manajer lintas tenant dan bantu pengguna yang lupa kata sandi.</p>
-    </header>
+  <HalamanPanel judul="Pengguna tenant" deskripsi="Cari pemilik atau manajer lintas tenant dan bantu pengguna yang lupa kata sandi.">
 
     <p v-if="info" role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ info }}</p>
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat pengguna…</p>
@@ -169,5 +166,5 @@ onMounted(muat)
         </div>
       </form>
     </Lembar>
-  </main>
+  </HalamanPanel>
 </template>

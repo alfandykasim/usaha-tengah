@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import { Check, Minus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
@@ -94,11 +95,7 @@ onMounted(muat)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
-    <header>
-      <h1 class="text-2xl font-bold">Pengguna</h1>
-      <p class="text-sm text-muted-foreground">Atur siapa yang boleh masuk ke laporan usaha Anda dan apa yang boleh mereka lakukan.</p>
-    </header>
+  <HalamanPanel judul="Pengguna" deskripsi="Atur siapa yang boleh masuk ke laporan usaha Anda dan apa yang boleh mereka lakukan.">
     <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
     <p v-if="info" role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ info }}</p>
 
@@ -189,5 +186,5 @@ onMounted(muat)
         </li>
       </ul>
     </section>
-  </main>
+  </HalamanPanel>
 </template>

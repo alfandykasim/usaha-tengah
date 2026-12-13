@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import { useLayout } from '@/lib/layout'
@@ -79,11 +80,7 @@ onMounted(muat)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6 lg:px-8">
-    <header>
-      <h1 class="text-2xl font-bold">Pengaturan usaha</h1>
-      <p class="text-sm text-muted-foreground">Ubah nama usaha yang tampil di dasbor dan simpan informasi kontaknya.</p>
-    </header>
+  <HalamanPanel judul="Pengaturan usaha" deskripsi="Ubah nama usaha yang tampil di dasbor dan simpan informasi kontaknya." lebar="sempit">
 
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat profil usaha…</p>
     <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
@@ -111,5 +108,5 @@ onMounted(muat)
         <Button type="submit" size="lg" class="flex-1" :disabled="menyimpan || !adaPerubahan">{{ menyimpan ? 'Menyimpan…' : 'Simpan perubahan' }}</Button>
       </div>
     </form>
-  </main>
+  </HalamanPanel>
 </template>
