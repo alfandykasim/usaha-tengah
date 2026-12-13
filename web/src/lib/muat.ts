@@ -28,13 +28,29 @@ export interface Filter {
   dari: string
   sampai: string
   kantorId: string
+  tenantId: string
 }
 export const filterAwal = (): Filter => {
   const hariIni = new Date().toISOString().slice(0, 10)
-  return { dari: `${hariIni.slice(0, 8)}01`, sampai: hariIni, kantorId: '' }
+  return {
+    dari: `${hariIni.slice(0, 8)}01`,
+    sampai: hariIni,
+    kantorId: '',
+    tenantId: '',
+  }
 }
 export const kueri = (f: Filter, tambahan: Record<string, string> = {}) => {
   const q = new URLSearchParams({ dari: f.dari, sampai: f.sampai, ...tambahan })
   if (f.kantorId) q.set('kantor_id', f.kantorId)
+  if (f.tenantId) q.set('tenant_id', f.tenantId)
   return q.toString()
+}
+
+// Untuk laporan tanpa tanggal (stok, piutang, utang): hanya usaha dan kantor.
+export const kueriKantor = (f: Filter) => {
+  const q = new URLSearchParams()
+  if (f.kantorId) q.set('kantor_id', f.kantorId)
+  if (f.tenantId) q.set('tenant_id', f.tenantId)
+  const teks = q.toString()
+  return teks ? `?${teks}` : ''
 }

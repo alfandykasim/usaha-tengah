@@ -30,6 +30,8 @@ const TAB = [
 const tab = ref<(typeof TAB)[number]['id']>('ringkasan')
 interface Pratinjau { dari: string; sampai: string; total: { omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number } }
 const pratinjau = ref<Pratinjau | null>(null)
+const emailPemilik = ref('')
+const pesanPemilik = ref('')
 const data = ref<Detail | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -47,6 +49,18 @@ async function load() {
     else error.value = (failure as Error).message
   } finally {
     loading.value = false
+  }
+}
+
+async function tambahPemilik() {
+  pesanPemilik.value = ''
+  try {
+    await api(`/admin/tenant/${encodeURIComponent(props.tenantId)}/pemilik`, { method: 'POST', body: JSON.stringify({ email: emailPemilik.value }) })
+    emailPemilik.value = ''
+    loading.value = false
+    await load()
+  } catch (failure) {
+    pesanPemilik.value = (failure as Error).message
   }
 }
 
@@ -138,6 +152,15 @@ watch(() => props.tenantId, load, { immediate: true })
               <Button v-if="data.aktif && user.aktif && user.role === 'owner'" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai</Button>
             </li>
           </DaftarRekaman>
+          <form class="grid gap-2 border-t pt-3 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="tambahPemilik">
+            <div class="grid gap-1">
+              <label for="email-pemilik-ada" class="text-sm font-medium">Hubungkan akun pemilik yang sudah ada</label>
+              <input id="email-pemilik-ada" v-model="emailPemilik" type="email" required class="isian min-h-11" placeholder="pemilik@usaha.id" />
+              <p class="text-xs text-muted-foreground">Satu akun bisa memegang beberapa usaha dan melihat laporannya digabung atau per usaha. Serial dan sambungan sinkron tetap terpisah per usaha.</p>
+            </div>
+            <Button type="submit" hierarchy="secondary" class="min-h-11">Hubungkan</Button>
+            <p v-if="pesanPemilik" role="alert" class="text-sm text-destructive sm:col-span-2">{{ pesanPemilik }}</p>
+          </form>
         </section>
 
         <section v-else-if="tab === 'kantor'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-kantor">

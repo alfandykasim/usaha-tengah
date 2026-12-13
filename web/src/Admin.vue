@@ -54,7 +54,7 @@ const audit = ref<Catatan[]>([])
 const filterAksi = ref('')
 const galat = ref('')
 const info = ref('') // konfirmasi aksi yang berhasil
-const tenantBaru = ref({ nama: '', email: '', kata_sandi: '' })
+const tenantBaru = ref({ nama: '', email: '', kata_sandi: '', akun_ada: false })
 const cari = ref('')
 
 // Panel terpisah khusus mobile. Isian formulir tetap disimpan di atas, jadi tidak hilang bila layout beralih.
@@ -105,8 +105,8 @@ const kirim = (path: string, body?: unknown) =>
 async function buatTenant() {
   const ok = await jalankan(async () => {
     await kirim('/admin/tenant', tenantBaru.value)
-    tenantBaru.value = { nama: '', email: '', kata_sandi: '' }
-  }, `Tenant ${tenantBaru.value.nama} dibuat. Beri tahu pemilik email dan kata sandi sementaranya.`)
+    tenantBaru.value = { nama: '', email: '', kata_sandi: '', akun_ada: false }
+  }, `Tenant ${tenantBaru.value.nama} dibuat. ${tenantBaru.value.akun_ada ? 'Pemilik masuk dengan akunnya yang sudah ada.' : 'Beri tahu pemilik email dan kata sandi sementaranya.'}`)
   if (ok) formulir.value = ''
 }
 
@@ -213,7 +213,8 @@ onMounted(muat)
         <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
         <Bidang label="Nama usaha"><input v-model="tenantBaru.nama" required placeholder="mis. Warung Maju" aria-label="Nama usaha" class="isian min-h-11" /></Bidang>
         <Bidang label="Email pemilik" hint="Dipakai untuk masuk."><input v-model="tenantBaru.email" type="email" required placeholder="pemilik@usaha.id" aria-label="Email pemilik" class="isian min-h-11" /></Bidang>
-        <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter. Pemilik diminta menggantinya."><input v-model="tenantBaru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi sementara" class="isian min-h-11" /></Bidang>
+        <label class="flex items-center gap-2 text-sm sm:col-span-3"><input v-model="tenantBaru.akun_ada" type="checkbox" /> Pemilik sudah punya akun (satu akun, banyak usaha; laporan bisa digabung)</label>
+        <Bidang v-if="!tenantBaru.akun_ada" label="Kata sandi sementara" hint="Minimal 8 karakter. Pemilik diminta menggantinya."><input v-model="tenantBaru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi sementara" class="isian min-h-11" /></Bidang>
         <div class="action-group pt-2">
           <Button type="button" hierarchy="secondary" @click="formulir = ''">Batal</Button>
           <Button type="submit">Buat tenant</Button>

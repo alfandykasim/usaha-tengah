@@ -25,23 +25,41 @@ const KANTOR_TIDAK_DITEMUKAN: ApiError = ApiError::new(
 );
 const MAKS_HARI: i64 = 366;
 
-/// Tenant dari sesi: akun owner, atau sesi impersonate (P9). Superadmin tanpa impersonate tidak punya tenant.
-pub struct TenantSesi(Uuid);
+/// Usaha (tenant) yang boleh dibaca sesi ini. Satu akun bisa menjadi anggota beberapa usaha: tanpa
+/// `tenant_id` di query, laporan menggabungkan semua usaha aktifnya; dengan `tenant_id`, hanya usaha itu
+/// (bukan anggota → 404, sama dengan usaha yang tidak ada). Konfigurasi serial dan lainnya tetap per usaha.
+pub struct TenantSesi(Vec<Uuid>);
 
 impl FromRequestParts<AppState> for TenantSesi {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let sesi = Sesi::from_request_parts(parts, state).await?;
-        // shortcut: satu akun satu tenant (cara P4 membuatnya); pilih terkecil bila ada beberapa.
-        let tenant: Option<Uuid> = sqlx::query_scalar(
+        let semua: Vec<Uuid> = sqlx::query_scalar(
             "SELECT a.tenant_id FROM tenant_anggota a JOIN tenants t ON t.id = a.tenant_id
-             WHERE a.user_id = $1 AND t.aktif ORDER BY a.tenant_id LIMIT 1",
+             WHERE a.user_id = $1 AND t.aktif ORDER BY a.tenant_id",
         )
         .bind(sesi.user_id)
-        .fetch_optional(&state.db)
+        .fetch_all(&state.db)
         .await?;
-        tenant.map(Self).ok_or(DILARANG)
+        if semua.is_empty() {
+            return Err(DILARANG);
+        }
+        let pilihan = parts
+            .uri
+            .query()
+            .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("tenant_id=")));
+        match pilihan {
+            None | Some("") => Ok(Self(semua)),
+            Some(id) => {
+                let id = Uuid::parse_str(id).map_err(|_| DATA_TIDAK_VALID)?;
+                if semua.contains(&id) {
+                    Ok(Self(vec![id]))
+                } else {
+                    Err(crate::api::TIDAK_DITEMUKAN)
+                }
+            }
+        }
     }
 }
 
@@ -55,7 +73,7 @@ macro_rules! tx_cte {
                   d.data->>'kind' AS jenis, d.data->>'module' AS modul,
                   COALESCE(d.data->>'category', '') AS kategori, angka(d.data->>'amount') AS jumlah
            FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-           WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2)
+           WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2)
              AND d.tabel = 'transactions' AND NOT d.dihapus AND COALESCE(d.data->>'voided_at', '') = ''
              AND angka(d.data->>'amount') IS NOT NULL)"
     };
@@ -95,11 +113,12 @@ macro_rules! periode {
 }
 
 const SQL_DATA_PER: &str = "SELECT COALESCE(json_agg(json_build_object(
-         'kantor_id', k.id, 'nama', k.nama,
+         'kantor_id', k.id, 'nama', k.nama, 'tenant_id', k.tenant_id,
+         'tenant', (SELECT t.nama FROM tenants t WHERE t.id = k.tenant_id),
          'terakhir_sinkron', to_char(s.terakhir_sinkron AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
        ) ORDER BY k.nama, k.id), '[]'::json)
      FROM kantor k LEFT JOIN status_sinkron s ON s.kantor_id = k.id
-     WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR k.id = $2)";
+     WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR k.id = $2)";
 
 const SQL_RINGKASAN: &str = concat!(
     "WITH ", tx_cte!(), ", ", kas_cte!(), ",
@@ -151,7 +170,7 @@ const SQL_PENJUALAN_KANTOR: &str = concat!(
               'kantor_id', k.id, 'nama', k.nama, 'penjualan', COALESCE(a.penjualan, 0),
               'retur', COALESCE(a.retur, 0), 'jumlah_transaksi', COALESCE(a.n, 0)) ORDER BY k.nama, k.id), '[]'::json)
      FROM kantor k LEFT JOIN agg a ON a.kantor_id = k.id
-     WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR k.id = $2)"
+     WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR k.id = $2)"
 );
 
 const SQL_KAS: &str = concat!(
@@ -177,12 +196,12 @@ const SQL_STOK: &str = "WITH produk AS (
        SELECT d.kantor_id, d.row_id AS produk_id, d.data->>'name' AS nama, COALESCE(d.data->>'category', '') AS kategori,
               COALESCE(angka(d.data->>'min_stock'), 0) AS min_stok
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'products' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'products' AND NOT d.dihapus
          AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true') AND COALESCE(d.data->>'track_stock', '1') NOT IN ('0', 'false')),
      stok AS (
        SELECT m.kantor_id, m.data->>'product_id' AS produk_id, COALESCE(sum(angka(m.data->>'qty')), 0) AS stok
        FROM data_sinkron m JOIN kantor k ON k.id = m.kantor_id
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR m.kantor_id = $2) AND m.tabel = 'stock_moves' AND NOT m.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR m.kantor_id = $2) AND m.tabel = 'stock_moves' AND NOT m.dihapus
        GROUP BY 1, 2),
      hasil AS (
        SELECT p.kantor_id, p.produk_id, p.nama, p.kategori, COALESCE(s.stok, 0) AS stok, p.min_stok,
@@ -207,7 +226,7 @@ const SQL_TRANSAKSI: &str = concat!(
               COALESCE(d.data->>'description', '') AS keterangan, angka(d.data->>'amount') AS jumlah,
               COALESCE(d.data->>'method', '') AS metode, COALESCE(d.data->>'paid', '1') IN ('1', 'true') AS lunas
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
          AND COALESCE(d.data->>'voided_at', '') = '' AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "
        ORDER BY d.data->>'created_at' DESC, d.row_id LIMIT 200) q"
 );
@@ -215,7 +234,7 @@ const SQL_TRANSAKSI: &str = concat!(
 const SQL_PEMBELIAN: &str = concat!(
     "WITH baris AS (SELECT i.kantor_id, i.data->>'purchase_id' AS pid, count(*) AS n
                     FROM data_sinkron i JOIN kantor k ON k.id = i.kantor_id
-                    WHERE k.tenant_id = $1 AND i.tabel = 'purchase_items' AND NOT i.dihapus GROUP BY 1, 2)
+                    WHERE k.tenant_id = ANY($1::uuid[]) AND i.tabel = 'purchase_items' AND NOT i.dihapus GROUP BY 1, 2)
      SELECT COALESCE(json_agg(q), '[]'::json) FROM (
        SELECT d.row_id AS id, k.nama AS kantor, d.data->>'created_at' AS waktu,
               COALESCE(s.data->>'name', 'Tanpa supplier') AS supplier, angka(d.data->>'total') AS total,
@@ -223,7 +242,7 @@ const SQL_PEMBELIAN: &str = concat!(
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
        LEFT JOIN data_sinkron s ON s.kantor_id = d.kantor_id AND s.tabel = 'suppliers' AND s.row_id = d.data->>'supplier_id'
        LEFT JOIN baris b ON b.kantor_id = d.kantor_id AND b.pid = d.row_id
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'purchases' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'purchases' AND NOT d.dihapus
          AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "
        ORDER BY d.data->>'created_at' DESC, d.row_id LIMIT 200) q"
 );
@@ -243,7 +262,7 @@ struct ParamKantor {
 }
 
 struct Konteks {
-    tenant: Uuid,
+    tenant: Vec<Uuid>,
     kantor: Option<Uuid>,
     dari: String,
     sampai: String,
@@ -257,7 +276,7 @@ fn tanggal(teks: &str) -> Result<Date, ApiError> {
 
 async fn konteks(
     db: &PgPool,
-    tenant: Uuid,
+    tenant: &[Uuid],
     q: Result<Query<Param>, QueryRejection>,
 ) -> Result<Konteks, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
@@ -274,7 +293,7 @@ async fn konteks(
     }
     pastikan_kantor(db, tenant, p.kantor_id).await?;
     Ok(Konteks {
-        tenant,
+        tenant: tenant.to_vec(),
         kantor: p.kantor_id,
         dari: dari.to_string(),
         sampai: sampai.to_string(),
@@ -284,10 +303,10 @@ async fn konteks(
 }
 
 /// Kantor milik tenant lain dan kantor yang tidak ada sama-sama 404, agar keberadaannya tidak bocor.
-async fn pastikan_kantor(db: &PgPool, tenant: Uuid, kantor: Option<Uuid>) -> Result<(), ApiError> {
+async fn pastikan_kantor(db: &PgPool, tenant: &[Uuid], kantor: Option<Uuid>) -> Result<(), ApiError> {
     let Some(kantor) = kantor else { return Ok(()) };
     let ada: Option<i32> =
-        sqlx::query_scalar("SELECT 1 FROM kantor WHERE id = $1 AND tenant_id = $2")
+        sqlx::query_scalar("SELECT 1 FROM kantor WHERE id = $1 AND tenant_id = ANY($2::uuid[])")
             .bind(kantor)
             .bind(tenant)
             .fetch_optional(db)
@@ -295,7 +314,7 @@ async fn pastikan_kantor(db: &PgPool, tenant: Uuid, kantor: Option<Uuid>) -> Res
     ada.map(|_| ()).ok_or(KANTOR_TIDAK_DITEMUKAN)
 }
 
-async fn data_per(db: &PgPool, tenant: Uuid, kantor: Option<Uuid>) -> Result<Value, ApiError> {
+async fn data_per(db: &PgPool, tenant: &[Uuid], kantor: Option<Uuid>) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(SQL_DATA_PER)
         .bind(tenant)
         .bind(kantor)
@@ -306,7 +325,7 @@ async fn data_per(db: &PgPool, tenant: Uuid, kantor: Option<Uuid>) -> Result<Val
 /// Query laporan berparameter: $1 tenant, $2 kantor, $3 dari, $4 sampai, $5 kelompok.
 async fn jalankan(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(sql)
-        .bind(k.tenant)
+        .bind(&k.tenant)
         .bind(k.kantor)
         .bind(&k.dari)
         .bind(&k.sampai)
@@ -319,7 +338,7 @@ async fn daftar_kantor(
     State(s): State<AppState>,
     TenantSesi(tenant): TenantSesi,
 ) -> Result<Json<Value>, ApiError> {
-    Ok(ok(data_per(&s.db, tenant, None).await?))
+    Ok(ok(data_per(&s.db, &tenant, None).await?))
 }
 
 async fn ringkasan(
@@ -327,11 +346,11 @@ async fn ringkasan(
     TenantSesi(tenant): TenantSesi,
     q: Result<Query<Param>, QueryRejection>,
 ) -> Result<Json<Value>, ApiError> {
-    let k = konteks(&s.db, tenant, q).await?;
+    let k = konteks(&s.db, &tenant, q).await?;
     let hasil = jalankan(&s.db, SQL_RINGKASAN, &k).await?;
     Ok(ok(json!({
         "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai, "kelompok": k.kelompok,
-        "data_per": data_per(&s.db, tenant, k.kantor).await?, "total": hasil["total"], "periode": hasil["periode"],
+        "data_per": data_per(&s.db, &tenant, k.kantor).await?, "total": hasil["total"], "periode": hasil["periode"],
     })))
 }
 
@@ -340,7 +359,7 @@ async fn penjualan(
     TenantSesi(tenant): TenantSesi,
     q: Result<Query<Param>, QueryRejection>,
 ) -> Result<Json<Value>, ApiError> {
-    let k = konteks(&s.db, tenant, q).await?;
+    let k = konteks(&s.db, &tenant, q).await?;
     let sql = match k.per.as_str() {
         "barang" => paritas::SQL_PENJUALAN_BARANG,
         "kantor" => SQL_PENJUALAN_KANTOR,
@@ -351,7 +370,7 @@ async fn penjualan(
         jalankan(&s.db, sql, &k).await?
     } else {
         sqlx::query_scalar(sql)
-            .bind(k.tenant)
+            .bind(&k.tenant)
             .bind(k.kantor)
             .bind(&k.dari)
             .bind(&k.sampai)
@@ -360,7 +379,7 @@ async fn penjualan(
     };
     Ok(ok(json!({
         "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai, "per": k.per, "kelompok": k.kelompok,
-        "data_per": data_per(&s.db, tenant, k.kantor).await?, "baris": baris,
+        "data_per": data_per(&s.db, &tenant, k.kantor).await?, "baris": baris,
     })))
 }
 
@@ -369,11 +388,11 @@ async fn kas(
     TenantSesi(tenant): TenantSesi,
     q: Result<Query<Param>, QueryRejection>,
 ) -> Result<Json<Value>, ApiError> {
-    let k = konteks(&s.db, tenant, q).await?;
+    let k = konteks(&s.db, &tenant, q).await?;
     let hasil = jalankan(&s.db, SQL_KAS, &k).await?;
     Ok(ok(json!({
         "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai, "kelompok": k.kelompok,
-        "data_per": data_per(&s.db, tenant, k.kantor).await?,
+        "data_per": data_per(&s.db, &tenant, k.kantor).await?,
         "total": hasil["total"], "per_metode": hasil["per_metode"], "periode": hasil["periode"],
     })))
 }
@@ -384,21 +403,21 @@ async fn stok(
     q: Result<Query<ParamKantor>, QueryRejection>,
 ) -> Result<Json<Value>, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
-    pastikan_kantor(&s.db, tenant, p.kantor_id).await?;
+    pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
     let produk: Value = sqlx::query_scalar(SQL_STOK)
-        .bind(tenant)
+        .bind(&tenant)
         .bind(p.kantor_id)
         .fetch_one(&s.db)
         .await?;
     Ok(ok(
-        json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, tenant, p.kantor_id).await?, "produk": produk }),
+        json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "produk": produk }),
     ))
 }
 
 /// Query bertanggal tanpa $5 (kelompok): $1 tenant, $2 kantor, $3 dari, $4 sampai.
 async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(sql)
-        .bind(k.tenant)
+        .bind(&k.tenant)
         .bind(k.kantor)
         .bind(&k.dari)
         .bind(&k.sampai)
@@ -427,23 +446,24 @@ async fn pratinjau(
     )
     .fetch_one(&s.db)
     .await?;
-    let k = Konteks { tenant, kantor: None, dari, sampai, kelompok: "bulan".into(), per: "hari".into() };
+    let tenant = vec![tenant];
+    let k = Konteks { tenant: tenant.clone(), kantor: None, dari, sampai, kelompok: "bulan".into(), per: "hari".into() };
     let hasil = jalankan(&s.db, SQL_RINGKASAN, &k).await?;
-    Ok(ok(json!({ "dari": k.dari, "sampai": k.sampai, "total": hasil["total"], "data_per": data_per(&s.db, tenant, None).await? })))
+    Ok(ok(json!({ "dari": k.dari, "sampai": k.sampai, "total": hasil["total"], "data_per": data_per(&s.db, &tenant, None).await? })))
 }
 
 async fn daftar_tanggal(
     s: AppState,
-    tenant: Uuid,
+    tenant: Vec<Uuid>,
     q: Result<Query<Param>, QueryRejection>,
     sql: &'static str,
     kunci: &str,
 ) -> Result<Json<Value>, ApiError> {
-    let k = konteks(&s.db, tenant, q).await?;
+    let k = konteks(&s.db, &tenant, q).await?;
     let baris = jalankan4(&s.db, sql, &k).await?;
     Ok(ok(json!({
         "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai,
-        "data_per": data_per(&s.db, tenant, k.kantor).await?, kunci: baris,
+        "data_per": data_per(&s.db, &tenant, k.kantor).await?, kunci: baris,
     })))
 }
 
@@ -457,7 +477,7 @@ async fn pembelian(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Resu
 
 const SQL_JENIS_USAHA: &str = concat!(
     "WITH d AS (SELECT d.tabel, d.data FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-                WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND NOT d.dihapus
+                WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND NOT d.dihapus
                   AND d.tabel IN ('laundry_orders', 'rooms', 'rent_bills', 'bookings')),
      laundry AS (SELECT COALESCE(data->>'status', '') AS status, COALESCE(angka(data->>'total'), 0) AS jumlah FROM d
                  WHERE tabel = 'laundry_orders' AND tanggal(left(data->>'created_at', 10)) ", rentang!(), "),
@@ -1385,5 +1405,45 @@ mod tests {
         assert_eq!(b["data"]["total"]["omzet"], 12_000);
         assert_eq!(ambil(&db, Some(&owner), &jalur).await.0, StatusCode::FORBIDDEN);
         assert_eq!(ambil(&db, Some(&admin), &format!("/api/v1/admin/tenant/{}/pratinjau", Uuid::nil())).await.0, StatusCode::NOT_FOUND);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn satu_akun_banyak_usaha_laporan_digabung_atau_dipilih(db: PgPool) {
+        let (k1, cookie) = tenant(&db, "a@x.id", "A").await;
+        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'").fetch_one(&db).await.unwrap();
+        let t2 = buat_tenant(&db, "A2", pemilik).await;
+        let k2: Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) VALUES ($1, 'Kantor A2') RETURNING id").bind(t2).fetch_one(&db).await.unwrap();
+        let (k3, _) = tenant(&db, "c@x.id", "C").await; // usaha orang lain
+        let t1: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1").bind(k1).fetch_one(&db).await.unwrap();
+        let t3: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1").bind(k3).fetch_one(&db).await.unwrap();
+        let w = "2026-12-14 09:00:00";
+        tx(&db, k1, "a", ("masuk", "kasir", ""), 1_000, w).await;
+        tx(&db, k2, "b", ("masuk", "kasir", ""), 20_000, w).await;
+        tx(&db, k3, "c", ("masuk", "kasir", ""), 300_000, w).await;
+        let omzet = |q: String| {
+            let (db, cookie) = (db.clone(), cookie.clone());
+            async move {
+                let (st, b) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/ringkasan?{RENTANG}{q}")).await;
+                (st, b["data"]["total"]["omzet"].as_i64())
+            }
+        };
+        // Tanpa tenant_id: gabungan semua usaha milik akun, tidak termasuk usaha orang lain.
+        assert_eq!(omzet(String::new()).await, (StatusCode::OK, Some(21_000)));
+        assert_eq!(omzet(format!("&tenant_id={t1}")).await, (StatusCode::OK, Some(1_000)));
+        assert_eq!(omzet(format!("&tenant_id={t2}")).await, (StatusCode::OK, Some(20_000)));
+        // Bukan anggota (usaha orang lain atau tidak ada) 404; id rusak 422.
+        assert_eq!(omzet(format!("&tenant_id={t3}")).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(omzet("&tenant_id=bukan-uuid".into()).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+        // Kantor usaha lain tetap 404 walau akun punya banyak usaha; kantor sendiri dari usaha mana pun boleh.
+        assert_eq!(omzet(format!("&kantor_id={k3}")).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(omzet(format!("&kantor_id={k2}")).await, (StatusCode::OK, Some(20_000)));
+        // Daftar kantor memuat nama usaha agar tampilan gabungan bisa membedakan.
+        let (_, kantor) = ambil(&db, Some(&cookie), "/api/v1/kantor").await;
+        assert_eq!(kantor["data"].as_array().unwrap().len(), 2);
+        assert!(kantor["data"][0]["tenant"].is_string());
+        // Usaha dinonaktifkan: keluar dari gabungan.
+        sqlx::query("UPDATE tenants SET aktif = false WHERE id = $1").bind(t2).execute(&db).await.unwrap();
+        assert_eq!(omzet(String::new()).await, (StatusCode::OK, Some(1_000)));
+        assert_eq!(omzet(format!("&tenant_id={t2}")).await.0, StatusCode::NOT_FOUND);
     }
 }

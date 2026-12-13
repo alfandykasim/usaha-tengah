@@ -15,7 +15,7 @@ const per = ref<Per>('hari')
 const kantor = ref(new Map<string, string>())
 const { data, galat } = useMuat<{ baris: Baris[] }>(
   () => `/laporan/penjualan?${kueri(f.value, { per: per.value })}`,
-  [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, per],
+  [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId, per],
   () => emit('keluar'),
 )
 type Column = { label: string; value: (row: Baris) => string | number | undefined }

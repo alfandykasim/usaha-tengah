@@ -109,7 +109,11 @@ async fn tenant_detail(
 struct BuatTenant {
     nama: String,
     email: String,
+    #[serde(default)]
     kata_sandi: String,
+    /// Hubungkan akun pemilik yang sudah ada (satu akun, banyak usaha) alih-alih membuat akun baru.
+    #[serde(default)]
+    akun_ada: bool,
 }
 
 async fn buat_tenant(
@@ -124,7 +128,7 @@ async fn buat_tenant(
         || nama.len() > 200
         || !email.contains('@')
         || email.len() > 254
-        || !(8..=1024).contains(&b.kata_sandi.len())
+        || (!b.akun_ada && !(8..=1024).contains(&b.kata_sandi.len()))
     {
         return Err(DATA_TIDAK_VALID);
     }
@@ -134,14 +138,23 @@ async fn buat_tenant(
         .map_err(|_| GALAT_SERVER)?;
 
     let mut tx = s.db.begin().await?;
-    let user_id: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'owner') ON CONFLICT (email) DO NOTHING RETURNING id",
-    )
-    .bind(&email)
-    .bind(hash)
-    .fetch_optional(&mut *tx)
-    .await?;
-    let user_id = user_id.ok_or(EMAIL_SUDAH_ADA)?;
+    let user_id: Uuid = if b.akun_ada {
+        // Hanya pemilik aktif yang boleh dihubungkan; superadmin dan manajer tidak.
+        sqlx::query_scalar("SELECT id FROM users WHERE email = $1 AND role = 'owner' AND aktif")
+            .bind(&email)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(TIDAK_DITEMUKAN)?
+    } else {
+        sqlx::query_scalar(
+            "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'owner') ON CONFLICT (email) DO NOTHING RETURNING id",
+        )
+        .bind(&email)
+        .bind(hash)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(EMAIL_SUDAH_ADA)?
+    };
     let tenant_id: Uuid = sqlx::query_scalar("INSERT INTO tenants (nama) VALUES ($1) RETURNING id")
         .bind(&nama)
         .fetch_one(&mut *tx)
@@ -159,13 +172,50 @@ async fn buat_tenant(
         Some(admin.user_id),
         "tenant.buat",
         Some(tenant_id.to_string()),
-        json!({ "nama": nama, "pemilik": email }),
+        json!({ "nama": nama, "pemilik": email, "akun_ada": b.akun_ada }),
         &ip,
     )
     .await?;
     tx.commit().await?;
     let data = json!({ "tenant": { "id": tenant_id, "nama": nama }, "pemilik": { "id": user_id, "email": email } });
     Ok((StatusCode::CREATED, ok(data)))
+}
+
+#[derive(Deserialize)]
+struct TambahPemilik {
+    email: String,
+}
+
+/// Jadikan akun pemilik yang sudah ada sebagai pemilik usaha ini juga (laporan antar usaha bisa digabung).
+async fn tambah_pemilik(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    id: Result<Path<Uuid>, PathRejection>,
+    body: Result<Json<TambahPemilik>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(tenant) = id.map_err(|_| TENANT_TIDAK_DITEMUKAN)?;
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let email = b.email.trim().to_lowercase();
+    let mut tx = s.db.begin().await?;
+    sqlx::query_scalar::<_, i32>("SELECT 1 FROM tenants WHERE id = $1")
+        .bind(tenant)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TENANT_TIDAK_DITEMUKAN)?;
+    let user: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = $1 AND role = 'owner' AND aktif")
+        .bind(&email)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TIDAK_DITEMUKAN)?;
+    sqlx::query("INSERT INTO tenant_anggota (user_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+        .bind(user)
+        .bind(tenant)
+        .execute(&mut *tx)
+        .await?;
+    catat(&mut *tx, Some(admin.user_id), "tenant.pemilik_tambah", Some(tenant.to_string()), json!({ "pemilik": email }), &ip).await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "id": user, "email": email })))
 }
 
 #[derive(Deserialize)]
@@ -368,6 +418,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/tenant", get(daftar_tenant).post(buat_tenant))
         .route("/admin/tenant/{id}", get(tenant_detail))
+        .route("/admin/tenant/{id}/pemilik", post(tambah_pemilik))
         .route("/admin/monitor-sinkron", get(monitor_sync))
         .route("/admin/serial", get(daftar_serial).post(daftarkan_serial))
         .route("/admin/serial/buat", post(buat_serial))
@@ -839,5 +890,30 @@ mod tests {
             let st = kirim(b, Some(cookie.clone()), true).await.0;
             assert!(st == StatusCode::UNPROCESSABLE_ENTITY || st == StatusCode::BAD_REQUEST, "{st}");
         }
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn satu_akun_dihubungkan_ke_banyak_usaha(db: PgPool) {
+        let cookie = admin(&db).await;
+        let tenant_a = tenant_baru(&db, &cookie, "p@x.id").await;
+        buat_user(&db, "manajer@x.id", "manajer").await;
+        let b = json!({ "nama": "Usaha Kedua", "email": "p@x.id", "akun_ada": true });
+        let (status, body) = panggil(&db, "POST", "/api/v1/admin/tenant", b.clone(), Some(&cookie)).await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        let (n, ): (i64,) = sqlx::query_as("SELECT count(*) FROM tenant_anggota a JOIN users u ON u.id = a.user_id WHERE u.email = 'p@x.id'").fetch_one(&db).await.unwrap();
+        assert_eq!(n, 2);
+        // Akun yang bukan pemilik (manajer, superadmin) atau tidak ada tidak bisa dihubungkan.
+        for email in ["manajer@x.id", "admin@x.id", "tidak-ada@x.id"] {
+            let jalur = format!("/api/v1/admin/tenant/{tenant_a}/pemilik");
+            let (st, _) = panggil(&db, "POST", &jalur, json!({ "email": email }), Some(&cookie)).await;
+            assert_eq!(st, StatusCode::NOT_FOUND, "{email}");
+        }
+        let jalur = format!("/api/v1/admin/tenant/{tenant_a}/pemilik");
+        assert_eq!(panggil(&db, "POST", &jalur, json!({ "email": "p@x.id" }), Some(&cookie)).await.0, StatusCode::OK);
+        // Pemilik biasa tidak boleh menghubungkan akun.
+        buat_user(&db, "o@x.id", "owner").await;
+        let owner_cookie = masuk(&db, "o@x.id").await;
+        assert_eq!(panggil(&db, "POST", &jalur, json!({ "email": "p@x.id" }), Some(&owner_cookie)).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(panggil(&db, "POST", &jalur, json!({ "email": "p@x.id" }), None).await.0, StatusCode::UNAUTHORIZED);
     }
 }

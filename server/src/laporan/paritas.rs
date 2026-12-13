@@ -37,12 +37,12 @@ const SQL_LABA_RUGI: &str = concat!(
      rugi AS (SELECT COALESCE(angka(m.data->>'qty'), 0) * COALESCE(angka(p.data->>'cost'), 0) AS nilai
               FROM data_sinkron m JOIN kantor k ON k.id = m.kantor_id
               JOIN data_sinkron p ON p.kantor_id = m.kantor_id AND p.tabel = 'products' AND p.row_id = m.data->>'product_id'
-              WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR m.kantor_id = $2) AND m.tabel = 'stock_moves' AND NOT m.dihapus
+              WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR m.kantor_id = $2) AND m.tabel = 'stock_moves' AND NOT m.dihapus
                 AND m.data->>'kind' IN ('keluar', 'opname') AND tanggal(left(m.data->>'created_at', 10)) ", rentang!(), "),
      aset AS (SELECT angka(a.data->>'cost') - COALESCE(angka(a.data->>'salvage'), 0) AS nilai,
                      tanggal(a.data->>'bought') AS beli, angka(a.data->>'life_months') AS bulan
               FROM data_sinkron a JOIN kantor k ON k.id = a.kantor_id
-              WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR a.kantor_id = $2) AND a.tabel = 'assets' AND NOT a.dihapus
+              WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR a.kantor_id = $2) AND a.tabel = 'assets' AND NOT a.dihapus
                 AND COALESCE(a.data->>'deleted', '0') NOT IN ('1', 'true') AND angka(a.data->>'life_months') > 0
                 AND tanggal(a.data->>'bought') IS NOT NULL),
      -- Akhir umur aset menurut aturan bulan SQLite (tanggal 31 + 1 bulan jatuh ke awal bulan berikutnya).
@@ -91,7 +91,7 @@ const SQL_ARUS_KAS: &str = concat!(
        'bayar_saldo', (SELECT COALESCE(sum(jumlah), 0) FROM u WHERE jenis = 'masuk' AND metode = 'saldo'),
        'saldo_member', (SELECT COALESCE(sum(angka(b.data->>'amount')), 0)
                         FROM data_sinkron b JOIN kantor k ON k.id = b.kantor_id
-                        WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR b.kantor_id = $2) AND b.tabel = 'balance_moves'
+                        WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR b.kantor_id = $2) AND b.tabel = 'balance_moves'
                           AND NOT b.dihapus AND COALESCE(b.data->>'deleted', '0') NOT IN ('1', 'true')))"
 );
 
@@ -155,13 +155,13 @@ const SQL_KASIR: &str = concat!(
        SELECT d.kantor_id, d.row_id, d.data->>'user_id' AS uid, angka(d.data->>'amount') AS jumlah,
               COALESCE(d.data->>'voided_at', '') <> '' AS batal
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
          AND d.data->>'module' = 'kasir' AND d.data->>'kind' = 'masuk' AND angka(d.data->>'amount') IS NOT NULL
          AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "),
      tk AS (
        SELECT d.kantor_id, d.row_id, d.data->>'user_id' AS uid
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
          AND d.data->>'module' = 'kasir' AND d.data->>'kind' = 'masuk' AND COALESCE(d.data->>'voided_at', '') = ''),
      nama AS (SELECT kantor_id, row_id, data->>'name' AS nm FROM data_sinkron WHERE tabel = 'users'),
      metode AS (SELECT tk.kantor_id, tk.uid, COALESCE(p.data->>'method', '') AS m, sum(COALESCE(angka(p.data->>'amount'), 0)) AS j
@@ -176,17 +176,17 @@ const SQL_KASIR: &str = concat!(
      pay AS (SELECT p.kantor_id, p.row_id, p.data->>'transaction_id' AS tid, COALESCE(p.data->>'method', '') AS metode,
                     COALESCE(angka(p.data->>'amount'), 0) AS jumlah, p.data->>'created_at' AS waktu
              FROM data_sinkron p JOIN kantor k ON k.id = p.kantor_id
-             WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR p.kantor_id = $2) AND p.tabel = 'payments' AND NOT p.dihapus),
+             WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR p.kantor_id = $2) AND p.tabel = 'payments' AND NOT p.dihapus),
      trx AS (SELECT d.kantor_id, d.row_id, COALESCE(d.data->>'number', '') AS nomor, d.data->>'kind' AS jenis, d.data->>'created_at' AS waktu
              FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-             WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+             WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
                AND COALESCE(d.data->>'voided_at', '') = ''),
      sh AS (SELECT s.kantor_id, s.row_id, k.nama AS kantor, s.data->>'device_code' AS kode, s.data->>'user_id' AS uid,
                    s.data->>'opened_at' AS dibuka, NULLIF(s.data->>'closed_at', '') AS ditutup,
                    COALESCE(angka(s.data->>'opening_cash'), 0) AS modal_awal, angka(s.data->>'expected_cash') AS tersimpan,
                    angka(s.data->>'counted_cash') AS dihitung, COALESCE(s.data->>'note', '') AS catatan
             FROM data_sinkron s JOIN kantor k ON k.id = s.kantor_id
-            WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR s.kantor_id = $2) AND s.tabel = 'shifts' AND NOT s.dihapus
+            WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR s.kantor_id = $2) AND s.tabel = 'shifts' AND NOT s.dihapus
               AND tanggal(left(s.data->>'opened_at', 10)) ", rentang!(), "),
      -- Pembayaran selama shift: transaksi perangkat ini (nomor berawalan kode perangkat), tidak dibatalkan.
      sp AS (SELECT sh.row_id AS sid, sh.kantor_id, pay.metode, trx.jenis, pay.jumlah
@@ -237,7 +237,7 @@ const SQL_KERUGIAN: &str = concat!(
               COALESCE(angka(d.data->>'qty'), 0) * COALESCE(angka(p.data->>'cost'), 0) AS nilai, d.data->>'created_at' AS waktu
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
        JOIN data_sinkron p ON p.kantor_id = d.kantor_id AND p.tabel = 'products' AND p.row_id = d.data->>'product_id'
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'stock_moves' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'stock_moves' AND NOT d.dihapus
          AND d.data->>'kind' IN ('keluar', 'opname') AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "),
      b AS (
        SELECT d.kantor_id, d.row_id AS oid, i.row_id AS iid, p.data->>'name' AS produk,
@@ -246,14 +246,14 @@ const SQL_KERUGIAN: &str = concat!(
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
        JOIN data_sinkron i ON i.kantor_id = d.kantor_id AND i.tabel = 'opname_items' AND NOT i.dihapus AND i.data->>'opname_id' = d.row_id
        JOIN data_sinkron p ON p.kantor_id = d.kantor_id AND p.tabel = 'products' AND p.row_id = i.data->>'product_id'
-       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'stock_opnames' AND NOT d.dihapus
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'stock_opnames' AND NOT d.dihapus
          AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "),
      o AS (
        SELECT d.kantor_id, d.row_id, k.nama AS kantor, d.data->>'created_at' AS waktu, u.data->>'name' AS pengguna,
               COALESCE(d.data->>'note', '') AS catatan
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
        LEFT JOIN data_sinkron u ON u.kantor_id = d.kantor_id AND u.tabel = 'users' AND u.row_id = d.data->>'user_id'
-       WHERE d.tabel = 'stock_opnames' AND NOT d.dihapus AND k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2)
+       WHERE d.tabel = 'stock_opnames' AND NOT d.dihapus AND k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2)
          AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "
          AND EXISTS (SELECT 1 FROM b WHERE b.kantor_id = d.kantor_id AND b.oid = d.row_id))
      SELECT json_build_object(
@@ -280,14 +280,14 @@ macro_rules! sisa_tagihan {
         concat!(
             "WITH bayar AS (SELECT p.kantor_id, p.data->>'transaction_id' AS tid, sum(COALESCE(angka(p.data->>'amount'), 0)) AS dibayar
                             FROM data_sinkron p JOIN kantor k ON k.id = p.kantor_id
-                            WHERE k.tenant_id = $1 AND p.tabel = 'payments' AND NOT p.dihapus GROUP BY 1, 2),
+                            WHERE k.tenant_id = ANY($1::uuid[]) AND p.tabel = 'payments' AND NOT p.dihapus GROUP BY 1, 2),
              t AS (SELECT d.kantor_id, d.row_id, tanggal(left(d.data->>'created_at', 10)) AS tgl, ",
             $pihak,
             " AS pihak, angka(d.data->>'amount') - COALESCE(b.dibayar, 0) AS sisa, COALESCE(d.data->>'due_date', '') AS jatuh_tempo
                    FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id ",
             $gabung,
             " LEFT JOIN bayar b ON b.kantor_id = d.kantor_id AND b.tid = d.row_id
-                   WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+                   WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
                      AND COALESCE(d.data->>'voided_at', '') = '' AND COALESCE(d.data->>'paid', '1') IN ('0', 'false')
                      AND angka(d.data->>'amount') IS NOT NULL ", $transaksi, "),
              agg AS (SELECT kantor_id, pihak, sum(sisa) AS total, count(*) AS jumlah, min(tgl) AS tertua,
@@ -330,7 +330,7 @@ const SQL_UTANG_SUPPLIER: &str = sisa_tagihan!(
 /// Urutan mengikuti aplikasi: menurut nama (`ORDER BY 1 <> 'Kas laci (tunai)', 1` di SQLite mengurutkan nama).
 const SQL_SALDO_KAS: &str = "WITH tx AS (SELECT d.kantor_id, d.row_id, d.data->>'kind' AS jenis
                  FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
-                 WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+                 WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
                    AND COALESCE(d.data->>'voided_at', '') = ''),
      s AS (SELECT CASE WHEN p.data->>'method' = 'tunai' THEN 'Kas laci (tunai)'
                        WHEN COALESCE(p.data->>'account', '') <> '' THEN p.data->>'account' ELSE 'Non-tunai tanpa rekening' END AS nama,
@@ -339,7 +339,7 @@ const SQL_SALDO_KAS: &str = "WITH tx AS (SELECT d.kantor_id, d.row_id, d.data->>
            WHERE p.tabel = 'payments' AND NOT p.dihapus AND COALESCE(p.data->>'method', '') NOT IN ('saldo', 'utang')),
      daftar AS (SELECT btrim(l) AS nama FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id,
                        regexp_split_to_table(COALESCE(d.data->>'value', ''), E'\\n') l
-                WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'shared_settings' AND d.row_id = 'pay_accounts'
+                WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'shared_settings' AND d.row_id = 'pay_accounts'
                   AND btrim(l) <> ''),
      hasil AS (SELECT nama, sum(jumlah) AS jumlah FROM s GROUP BY nama
                UNION ALL SELECT DISTINCT nama, 0 FROM daftar WHERE nama NOT IN (SELECT nama FROM s))
@@ -354,18 +354,18 @@ struct ParamTagihan {
 
 async fn tagihan(
     s: AppState,
-    tenant: Uuid,
+    tenant: Vec<Uuid>,
     q: Result<Query<ParamTagihan>, QueryRejection>,
     sql: &'static str,
 ) -> Result<Json<Value>, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
-    pastikan_kantor(&s.db, tenant, p.kantor_id).await?;
+    pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
     let per = match p.per_tanggal {
         Some(t) => baca_tanggal(&t)?,
         None => time::OffsetDateTime::now_utc().to_offset(time::UtcOffset::from_hms(7, 0, 0).unwrap()).date(),
     };
-    let baris: Value = sqlx::query_scalar(sql).bind(tenant).bind(p.kantor_id).bind(per.to_string()).fetch_one(&s.db).await?;
-    Ok(ok(json!({ "kantor_id": p.kantor_id, "per_tanggal": per.to_string(), "data_per": data_per(&s.db, tenant, p.kantor_id).await?, "baris": baris })))
+    let baris: Value = sqlx::query_scalar(sql).bind(&tenant).bind(p.kantor_id).bind(per.to_string()).fetch_one(&s.db).await?;
+    Ok(ok(json!({ "kantor_id": p.kantor_id, "per_tanggal": per.to_string(), "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "baris": baris })))
 }
 
 async fn piutang(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<ParamTagihan>, QueryRejection>) -> Result<Json<Value>, ApiError> {
@@ -378,9 +378,9 @@ async fn utang_supplier(State(s): State<AppState>, TenantSesi(t): TenantSesi, q:
 
 async fn saldo_kas(State(s): State<AppState>, TenantSesi(tenant): TenantSesi, q: Result<Query<ParamTagihan>, QueryRejection>) -> Result<Json<Value>, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
-    pastikan_kantor(&s.db, tenant, p.kantor_id).await?;
-    let baris: Value = sqlx::query_scalar(SQL_SALDO_KAS).bind(tenant).bind(p.kantor_id).fetch_one(&s.db).await?;
-    Ok(ok(json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, tenant, p.kantor_id).await?, "baris": baris })))
+    pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
+    let baris: Value = sqlx::query_scalar(SQL_SALDO_KAS).bind(&tenant).bind(p.kantor_id).fetch_one(&s.db).await?;
+    Ok(ok(json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "baris": baris })))
 }
 
 async fn laba_rugi(
@@ -388,7 +388,7 @@ async fn laba_rugi(
     TenantSesi(tenant): TenantSesi,
     q: Result<Query<Param>, QueryRejection>,
 ) -> Result<Json<Value>, ApiError> {
-    let k = konteks(&s.db, tenant, q).await?;
+    let k = konteks(&s.db, &tenant, q).await?;
     let h = jalankan4(&s.db, SQL_LABA_RUGI, &k).await?;
     let angka = |nama: &str| h[nama].as_i64().unwrap_or(0);
     let jumlah = |daftar: &Value| -> i64 { daftar.as_array().map_or(0, |b| b.iter().filter_map(|x| x["jumlah"].as_i64()).sum()) };
@@ -403,7 +403,7 @@ async fn laba_rugi(
     let laba_bersih = laba_kotor + pendapatan_lain - biaya_total - angka("kerugian_barang") + angka("kelebihan_barang") - angka("penyusutan");
     Ok(ok(json!({
         "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai,
-        "data_per": data_per(&s.db, tenant, k.kantor).await?,
+        "data_per": data_per(&s.db, &tenant, k.kantor).await?,
         "penjualan": angka("penjualan"), "retur": angka("retur"), "penjualan_bersih": penjualan_bersih,
         "hpp": angka("hpp"), "laba_kotor": laba_kotor,
         "pendapatan_lain_rinci": lain, "pendapatan_lain": pendapatan_lain,

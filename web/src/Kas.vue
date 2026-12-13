@@ -13,7 +13,7 @@ interface Kas {
 }
 const emit = defineEmits<{ keluar: [] }>()
 const f = ref(filterAwal())
-const { data, galat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId], () => emit('keluar'))
+const { data, galat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const amounts = [
   { label: 'Masuk', value: (row: { masuk: number }) => rupiah(row.masuk) },
   { label: 'Keluar', value: (row: { keluar: number }) => rupiah(row.keluar) },
