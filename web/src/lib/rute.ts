@@ -59,16 +59,19 @@ export function useFilterUrl(): WritableComputedRef<Filter> {
   const dari = useParam('dari', awal.dari)
   const sampai = useParam('sampai', awal.sampai)
   const kantor = useParam('kantor')
+  const usaha = useParam('usaha')
   return computed({
     get: () => ({
       dari: dari.value,
       sampai: sampai.value,
       kantorId: kantor.value,
+      tenantId: usaha.value,
     }),
     set: (f) => {
       dari.value = f.dari
       sampai.value = f.sampai
       kantor.value = f.kantorId
+      usaha.value = f.tenantId
     },
   })
 }

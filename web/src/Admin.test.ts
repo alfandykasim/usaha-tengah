@@ -189,7 +189,12 @@ test('membuat tenant mengirim isian dan memuat ulang daftar', async () => {
   await flushPromises()
   expect(posts.at(-1)).toEqual({
     url: '/api/v1/admin/tenant',
-    body: { nama: 'Toko Baru', email: 'baru@x.id', kata_sandi: 'sementara-1' },
+    body: {
+      nama: 'Toko Baru',
+      email: 'baru@x.id',
+      kata_sandi: 'sementara-1',
+      akun_ada: false,
+    },
   })
   expect(w.get('[data-testid=tenant]').text()).toContain('Toko Baru')
 })

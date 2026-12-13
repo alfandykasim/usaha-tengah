@@ -7,7 +7,7 @@ import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import TombolEkspor from './TombolEkspor.vue'
-import { useMuat } from '@/lib/muat'
+import { kueriKantor, useMuat } from '@/lib/muat'
 import { useFilterUrl, useParam } from '@/lib/rute'
 
 interface Produk { kantor_id: string; produk_id: number; nama: string; kategori: string; stok: number; min_stok: number; menipis: boolean }
@@ -17,7 +17,7 @@ const f = useFilterUrl()
 const kantor = ref(new Map<string, string>())
 const cari = useParam('cari')
 const menipis = useParam('menipis')
-const { data, galat } = useMuat<Stok>(() => `/laporan/stok${f.value.kantorId ? `?kantor_id=${f.value.kantorId}` : ''}`, [() => f.value.kantorId], () => emit('keluar'))
+const { data, galat } = useMuat<Stok>(() => `/laporan/stok${kueriKantor(f.value)}`, [() => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tampil = computed(() => (data.value?.produk ?? []).filter((p) => (!menipis.value || p.menipis) && p.nama.toLowerCase().includes(cari.value.trim().toLowerCase())))
 const hanyaMenipis = computed({ get: () => menipis.value === '1', set: (v) => (menipis.value = v ? '1' : '') })
 const columns = [

@@ -31,6 +31,16 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | `kantor_id` | Satu kantor. **Kosong = gabungan semua kantor tenant** |
 | `kelompok` | `hari` \| `minggu` \| `bulan` (ringkasan/penjualan) |
 
+## Akun dengan banyak usaha (P48)
+
+Satu akun pemilik bisa menjadi anggota beberapa tenant. Semua endpoint `/laporan/*` dan `/kantor` menerima `tenant_id` (opsional):
+
+- **Tanpa `tenant_id`**: gabungan semua tenant **aktif** milik akun (kantor dari semua usaha).
+- **Dengan `tenant_id`**: hanya usaha itu. Bukan anggota atau tidak aktif → `404 TIDAK_DITEMUKAN` (sama dengan usaha yang tidak ada); format salah → `422`.
+- `kantor_id` harus milik salah satu usaha yang boleh dibaca; selain itu `404`.
+- `/kantor` dan `data_per` memuat `tenant_id` dan `tenant` (nama usaha) agar tampilan gabungan bisa membedakan kantor.
+- Serial, kredensial sinkron, dan konfigurasi tetap per tenant (dikelola Superadmin). Menu Pengguna dan Pengaturan usaha pemilik memakai usaha pertama (urut id) akun itu.
+
 ## Aturan
 
 - Tenant ditentukan dari sesi: akun owner atau manajer, atau sesi impersonate superadmin; **tidak pernah dari parameter**.

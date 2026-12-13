@@ -9,7 +9,7 @@ import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import TombolEkspor from './TombolEkspor.vue'
 import { api, rupiah } from '@/lib/api'
-import { kueri, useMuat } from '@/lib/muat'
+import { kueri, kueriKantor, useMuat } from '@/lib/muat'
 import { useFilterUrl, useParam } from '@/lib/rute'
 
 interface LabaRugi {
@@ -56,11 +56,11 @@ const tab = useParam('tab', 'laba-rugi', true)
 const f = useFilterUrl()
 const tanpaTanggal = computed(() => ['piutang', 'utang-supplier', 'saldo-kas'].includes(tab.value))
 const path = () => tanpaTanggal.value
-  ? `/laporan/${tab.value}${f.value.kantorId ? `?kantor_id=${f.value.kantorId}` : ''}`
+  ? `/laporan/${tab.value}${kueriKantor(f.value)}`
   : tab.value === 'barang'
     ? `/laporan/penjualan?${kueri(f.value, { per: 'barang' })}`
     : `/laporan/${tab.value}?${kueri(f.value)}`
-const { data, galat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId], () => emit('keluar'))
+const { data, galat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tanggal = (iso: string) => (iso ? new Date(iso.replace(' ', 'T')).toLocaleString('id-ID') : '—')
 const kolomAktif = computed(() => (tab.value === 'transaksi' ? kolomTransaksi : tab.value === 'pembelian' ? kolomPembelian : kolomTagihan) as { label: string; value: (r: unknown) => string | number }[])
 const baris = <T,>() => (data.value?.baris ?? []) as T[]
@@ -169,7 +169,7 @@ async function muatBanding() {
     banding.value = null // pembanding hanya pelengkap; laporan utama tetap tampil
   }
 }
-watch([tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId], muatBanding, { immediate: true })
+watch([tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], muatBanding, { immediate: true })
 const selisihPersen = (ini: number, lalu: number) => {
   if (!lalu) return ini ? 'baru' : ''
   const p = Math.round(((ini - lalu) / Math.abs(lalu)) * 100)

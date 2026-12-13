@@ -42,6 +42,8 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 
   Filter tenant, pencarian, dan status diterapkan di web. Endpoint menampilkan hasil sinkron terakhir yang tercatat. Riwayat kegagalan sinkron tidak tersedia. Sesi pemilik, manajer, atau **Lihat sebagai** mendapat `403`. Tanpa sesi yang sah mendapat `401`.
 
+- `POST /admin/tenant/{id}/pemilik` — body `{ email }`: jadikan akun **pemilik** aktif yang sudah ada sebagai pemilik tenant ini juga (idempotent) → `200 { id, email }`. Superadmin, manajer, atau email tak dikenal → `404`. Audit `tenant.pemilik_tambah`.
+- `POST /admin/tenant` menerima `akun_ada: true`: `kata_sandi` tidak diperlukan dan akun pemilik yang sudah ada dihubungkan ke tenant baru.
 - `GET /admin/ringkasan` — `200 { tenant_aktif, tenant_nonaktif, serial_aktif, serial_hampir_habis (≤30 hari), serial_kedaluwarsa, serial_dicabut, kantor, kantor_terikat, sinkron_terlambat (>24 jam), belum_sinkron, serial_segera[{id,tenant,nama,berakhir}] (maks. 10) }`.
 - `GET /admin/tenant/{id}/pratinjau` — ringkasan bulan berjalan (Asia/Jakarta) satu tenant, semua kantor: `{ dari, sampai, total{omzet,jumlah_transaksi,kas_masuk,kas_keluar}, data_per }`. Definisi angka sama dengan `/laporan/ringkasan`. Tenant tak ada → `404`.
 - `GET /admin/notifikasi` — hal yang perlu ditindak, dihitung saat diminta (tanpa tabel): `[{ jenis, tenant, pesan }]`, jenis `serial_kedaluwarsa` | `serial_segera` (≤30 hari) | `sinkron_terlambat` (>24 jam) | `token_segera` (≤14 hari). Hanya tenant aktif.

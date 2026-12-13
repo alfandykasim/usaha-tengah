@@ -12,7 +12,13 @@ const kirim = (data: unknown) =>
       status: 200,
       json: async () => ({
         data: url.includes('/notifikasi')
-          ? [{ jenis: 'serial_segera', tenant: 'Warung', pesan: 'Serial Lama berakhir 2026-12-20.' }]
+          ? [
+              {
+                jenis: 'serial_segera',
+                tenant: 'Warung',
+                pesan: 'Serial Lama berakhir 2026-12-20.',
+              },
+            ]
           : data,
       }),
     })),
@@ -44,7 +50,9 @@ test('dasbor admin menampilkan angka dan serial segera berakhir', async () => {
   await flushPromises()
   expect(w.get('[data-testid=ringkasan]').text()).toContain('Tenant aktif3')
   expect(w.text()).toContain('Warung Maju · Warung')
-  expect(w.get('[data-testid=notifikasi]').text()).toContain('Serial Lama berakhir')
+  expect(w.get('[data-testid=notifikasi]').text()).toContain(
+    'Serial Lama berakhir',
+  )
 })
 
 test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => {
