@@ -61,7 +61,7 @@ async fn daftar_tenant(State(s): State<AppState>, _: Superadmin) -> Result<Json<
         r#"SELECT COALESCE(json_agg(q ORDER BY q.dibuat_pada DESC), '[]'::json) FROM (
              SELECT t.id, t.nama, t.aktif,
                     to_char(t.dibuat_pada AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS dibuat_pada,
-                    COALESCE((SELECT json_agg(u.email) FROM tenant_anggota a JOIN users u ON u.id = a.user_id
+                    COALESCE((SELECT json_agg(json_build_object('id', u.id, 'email', u.email)) FROM tenant_anggota a JOIN users u ON u.id = a.user_id
                               WHERE a.tenant_id = t.id), '[]'::json) AS pemilik
              FROM tenants t) q"#,
     )
@@ -361,7 +361,11 @@ mod tests {
         )
         .await;
         assert_eq!(daftar["data"][0]["nama"], "Warung Maju");
-        assert_eq!(daftar["data"][0]["pemilik"], json!(["pemilik@warung.id"]));
+        assert_eq!(
+            daftar["data"][0]["pemilik"][0]["email"],
+            "pemilik@warung.id"
+        );
+        assert!(daftar["data"][0]["pemilik"][0]["id"].is_string());
 
         let ulang = panggil(
             &db,

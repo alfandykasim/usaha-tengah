@@ -80,6 +80,7 @@ test('sesi impersonate menampilkan spanduk, berhenti kembali ke superadmin', asy
       if (url.includes('/auth/saya')) return Promise.resolve(ok(pemilik))
       if (url.includes('/impersonate/berhenti'))
         return Promise.resolve(ok(admin))
+      if (url.includes('/admin/')) return Promise.resolve(ok([]))
       if (url.includes('/kantor')) return Promise.resolve(ok([]))
       if (url.includes('/laporan/ringkasan'))
         return Promise.resolve(ok(laporan))

@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+
+interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
+interface Serial {
+  id: string
+  tenant_id: string
+  nama_di_serial: string
+  berakhir: string
+  maks_perangkat: number
+  perangkat_terpakai: number
+  status: string
+}
+
+const emit = defineEmits<{ keluar: []; lihat: [] }>()
+const tenant = ref<Tenant[]>([])
+const serial = ref<Serial[]>([])
+const galat = ref('')
+const tenantBaru = ref({ nama: '', email: '', kata_sandi: '' })
+const serialBaru = ref({ tenant_id: '', serial: '', maks_perangkat: 1, catatan: '' })
+
+const namaTenant = (id: string) => tenant.value.find((t) => t.id === id)?.nama ?? '?'
+
+function tangani(e: unknown) {
+  if ((e as { status?: number }).status === 401) return emit('keluar')
+  galat.value = (e as Error).message
+}
+
+async function muat() {
+  try {
+    ;[tenant.value, serial.value] = await Promise.all([api<Tenant[]>('/admin/tenant'), api<Serial[]>('/admin/serial')])
+  } catch (e) {
+    tangani(e)
+  }
+}
+
+// Menjalankan aksi lalu memuat ulang daftar; galat server ditampilkan apa adanya.
+async function jalankan(aksi: () => Promise<unknown>) {
+  galat.value = ''
+  try {
+    await aksi()
+    await muat()
+  } catch (e) {
+    tangani(e)
+  }
+}
+
+const kirim = (path: string, body?: unknown) =>
+  api(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
+const buatTenant = () =>
+  jalankan(async () => {
+    await kirim('/admin/tenant', tenantBaru.value)
+    tenantBaru.value = { nama: '', email: '', kata_sandi: '' }
+  })
+
+const daftarkan = () =>
+  jalankan(async () => {
+    await kirim('/admin/serial', { ...serialBaru.value, catatan: serialBaru.value.catatan || undefined })
+    serialBaru.value = { ...serialBaru.value, serial: '', catatan: '' }
+  })
+
+const cabut = (s: Serial) =>
+  confirm(`Cabut serial ${s.nama_di_serial}? Perangkat yang sudah terikat tidak bisa aktivasi ulang.`) &&
+  jalankan(() => kirim(`/admin/serial/${s.id}/cabut`))
+
+async function lihatSebagai(userId: string) {
+  galat.value = ''
+  try {
+    await kirim('/admin/impersonate', { user_id: userId })
+    emit('lihat')
+  } catch (e) {
+    tangani(e)
+  }
+}
+
+async function keluar() {
+  await api('/auth/logout', { method: 'POST' }).catch(() => {})
+  emit('keluar')
+}
+
+onMounted(muat)
+</script>
+
+<template>
+  <main class="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8">
+    <header class="flex items-center justify-between">
+      <h1 class="text-2xl font-semibold">Superadmin</h1>
+      <Button variant="outline" @click="keluar">Keluar</Button>
+    </header>
+    <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
+
+    <section class="flex flex-col gap-3" aria-labelledby="h-tenant">
+      <h2 id="h-tenant" class="text-lg font-semibold">Tenant</h2>
+      <ul data-testid="tenant" class="flex flex-col gap-2">
+        <li v-for="t in tenant" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2">
+          <span>{{ t.nama }} <span class="text-sm text-gray-500">{{ t.pemilik.map((p) => p.email).join(', ') }}</span></span>
+          <Button v-for="p in t.pemilik" :key="p.id" size="sm" variant="outline" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
+        </li>
+      </ul>
+      <form class="grid gap-2 sm:grid-cols-4" @submit.prevent="buatTenant">
+        <input v-model="tenantBaru.nama" required placeholder="Nama usaha" aria-label="Nama usaha" class="rounded border px-3 py-2" />
+        <input v-model="tenantBaru.email" type="email" required placeholder="Email pemilik" aria-label="Email pemilik" class="rounded border px-3 py-2" />
+        <input v-model="tenantBaru.kata_sandi" type="password" required minlength="8" placeholder="Kata sandi sementara" aria-label="Kata sandi sementara" class="rounded border px-3 py-2" />
+        <Button type="submit">Buat tenant</Button>
+      </form>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="h-serial">
+      <h2 id="h-serial" class="text-lg font-semibold">Serial</h2>
+      <ul data-testid="serial" class="flex flex-col gap-2">
+        <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2">
+          <span>
+            {{ s.nama_di_serial }} · {{ namaTenant(s.tenant_id) }} · s/d {{ s.berakhir }} · perangkat {{ s.perangkat_terpakai }}/{{ s.maks_perangkat }} ·
+            <strong>{{ s.status }}</strong>
+          </span>
+          <Button v-if="s.status === 'aktif'" size="sm" variant="outline" @click="cabut(s)">Cabut</Button>
+        </li>
+      </ul>
+      <form class="grid gap-2 sm:grid-cols-2" @submit.prevent="daftarkan">
+        <select v-model="serialBaru.tenant_id" required aria-label="Tenant" class="rounded border px-3 py-2">
+          <option value="" disabled>Pilih tenant</option>
+          <option v-for="t in tenant" :key="t.id" :value="t.id">{{ t.nama }}</option>
+        </select>
+        <input v-model.number="serialBaru.maks_perangkat" type="number" min="1" max="1000" required aria-label="Maksimum perangkat" class="rounded border px-3 py-2" />
+        <textarea v-model="serialBaru.serial" required rows="2" placeholder="Serial (UK1.…)" aria-label="Serial" class="rounded border px-3 py-2 sm:col-span-2"></textarea>
+        <input v-model="serialBaru.catatan" placeholder="Catatan (opsional)" aria-label="Catatan" class="rounded border px-3 py-2" />
+        <Button type="submit">Daftarkan serial</Button>
+      </form>
+    </section>
+  </main>
+</template>
