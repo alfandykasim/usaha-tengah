@@ -307,7 +307,7 @@ test('monitor sinkron menyaring status dan mempertahankan filter saat layout ber
   await wrapper.get('[data-testid=buka-monitor-sinkron]').trigger('click')
   await flushPromises()
   expect(wrapper.get('[data-testid=sinkron-mobile]').text()).toContain('Pusat')
-  await wrapper.findAll('select')[1]?.setValue('terlambat')
+  await wrapper.get('select[aria-label=Status]').setValue('terlambat')
   expect(wrapper.get('[data-testid=sinkron-mobile]').text()).not.toContain(
     'Pusat',
   )

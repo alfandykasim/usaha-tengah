@@ -93,13 +93,13 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
         <div class="kartu grid gap-3 p-4" :class="desktop ? 'grid-cols-3' : 'grid-cols-1'">
           <TextField v-model="search" label="Cari usaha atau kantor" input-mode="search" />
           <Bidang label="Tenant">
-            <select v-model="tenant" class="isian min-h-11">
+            <select v-model="tenant" aria-label="Tenant" class="isian min-h-11">
               <option value="">Semua tenant</option>
               <option v-for="[id, name] in tenants" :key="id" :value="id">{{ name }}</option>
             </select>
           </Bidang>
           <Bidang label="Status">
-            <select v-model="status" class="isian min-h-11">
+            <select v-model="status" aria-label="Status" class="isian min-h-11">
               <option value="">Semua status</option>
               <option v-for="[id, item] in Object.entries(statuses)" :key="id" :value="id">{{ item.label }}</option>
             </select>
