@@ -107,6 +107,8 @@ async fn buat_superadmin(db: &PgPool, email: &str) {
 
 #[tokio::main]
 async fn main() {
+    // `.env` opsional untuk pengembangan lokal; variabel yang sudah ada di lingkungan tidak ditimpa.
+    let _ = dotenvy::dotenv();
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
@@ -127,7 +129,7 @@ async fn main() {
     }
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".into());
-    let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "../web/dist".into());
+    let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "web/dist".into());
     let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
     let mut state = AppState::baru(pool, secure);
     state.proxy_terpercaya = std::env::var("PROXY_TERPERCAYA").is_ok_and(|v| v == "true");
