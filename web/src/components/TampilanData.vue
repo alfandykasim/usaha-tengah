@@ -43,11 +43,18 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
   <div class="flex min-w-0 flex-col gap-3" :data-mode="mode">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <slot name="toolbar" />
-      <div class="ml-auto flex min-w-0 flex-wrap gap-1 rounded-lg bg-muted p-1" role="group" :aria-label="`Tampilan ${label}`">
-        <Button size="sm" class="min-h-11" :prefix-icon="List" :hierarchy="mode === 'daftar' ? 'primary' : 'tertiary'" :aria-pressed="mode === 'daftar'" @click="choose('daftar')">Daftar</Button>
-        <Button size="sm" class="min-h-11" :prefix-icon="LayoutGrid" :hierarchy="mode === 'kartu' ? 'primary' : 'tertiary'" :aria-pressed="mode === 'kartu'" @click="choose('kartu')">Kartu</Button>
+      <div class="ml-auto flex min-w-0 flex-wrap gap-1 rounded-lg border bg-card p-1 max-lg:w-full max-lg:*:flex-1" role="group" :aria-label="`Tampilan ${label}`">
+        <Button size="sm" :prefix-icon="List" hierarchy="tertiary" :aria-pressed="mode === 'daftar'" @click="choose('daftar')">Daftar</Button>
+        <Button size="sm" :prefix-icon="LayoutGrid" hierarchy="tertiary" :aria-pressed="mode === 'kartu'" @click="choose('kartu')">Kartu</Button>
       </div>
     </div>
     <slot :mode="mode" :desktop="desktop" />
   </div>
 </template>
+
+<style scoped>
+[aria-pressed="true"] {
+  background: var(--ina-primary-200);
+  color: var(--accent-foreground);
+}
+</style>

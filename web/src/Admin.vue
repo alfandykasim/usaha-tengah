@@ -145,33 +145,33 @@ onMounted(muat)
         <h1 class="text-2xl font-bold">{{ JUDUL[props.bagian] }}</h1>
         <p class="text-sm text-muted-foreground">{{ bagian === 'utama' ? 'Satu tenant = satu usaha pelanggan. Buka tenant untuk mengelola pengguna, kantor, serial, dan sinkron.' : 'Kelola tenant, serial, dan lihat jejak audit.' }}</p>
       </div>
-      <Button v-if="bagian === 'utama'" class="min-h-11" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
+      <Button v-if="bagian === 'utama'" class="max-lg:w-full" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
     </header>
     <Alert v-if="galat && !formulir" role="alert" variant="critical" :message="galat" />
     <Alert v-if="info" role="status" variant="success" :message="info" />
 
     <DetailTenant v-if="selectedTenant" :key="selectedTenant" :tenant-id="selectedTenant" @kembali="selectedTenant = null" @keluar="emit('keluar')" @lihat="lihatSebagai" />
 
-    <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="kartu flex flex-col gap-4 p-4" aria-labelledby="h-tenant">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="h-tenant" class="text-lg font-semibold">Daftar tenant <span class="font-normal text-muted-foreground">({{ tenant.length }})</span></h2>
-        <label v-if="tenant.length > 5" class="relative block w-full sm:w-72">
-          <span class="sr-only">Cari tenant</span>
-          <Search :size="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input v-model="cari" type="search" placeholder="Cari nama atau email pemilik" class="isian !pl-9" />
-        </label>
-      </div>
-      <p v-if="!tenant.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Belum ada tenant. Tekan <strong>Tambah tenant</strong> untuk usaha pertama.</p>
-      <p v-else-if="!tenantTampil.length" class="text-sm text-muted-foreground">Tidak ada tenant yang cocok dengan "{{ cari }}".</p>
+    <section v-if="bagian === 'utama'" v-show="!selectedTenant" class="flex flex-col gap-4" aria-labelledby="h-tenant">
       <DaftarRekaman data-testid="tenant" resource="admin-tenant" label="tenant">
-        <li v-for="t in tenantTampil" :key="t.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+        <template #toolbar>
+          <h2 id="h-tenant" class="text-lg font-semibold">Daftar tenant <span class="font-normal text-muted-foreground">({{ tenant.length }})</span></h2>
+          <label v-if="tenant.length > 5" class="relative block w-full sm:w-72">
+            <span class="sr-only">Cari tenant</span>
+            <Search :size="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input v-model="cari" type="search" placeholder="Cari nama atau email pemilik" class="isian !pl-9" />
+          </label>
+        </template>
+        <li v-for="t in tenantTampil" :key="t.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <span class="flex min-w-0 flex-col"><span class="font-semibold wrap-anywhere">{{ t.nama }}</span><span class="text-sm text-muted-foreground wrap-anywhere">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
-          <span class="flex flex-wrap items-center gap-2">
+          <span class="action-group">
             <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
             <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
           </span>
         </li>
       </DaftarRekaman>
+      <p v-if="!tenant.length" class="kartu border-dashed p-6 text-center text-sm text-muted-foreground">Belum ada tenant. Tekan <strong>Tambah tenant</strong> untuk usaha pertama.</p>
+      <p v-else-if="!tenantTampil.length" class="text-sm text-muted-foreground">Tidak ada tenant yang cocok dengan "{{ cari }}".</p>
     </section>
 
     <AdminLanding v-if="bagian === 'landing'" @keluar="emit('keluar')" />
@@ -214,9 +214,9 @@ onMounted(muat)
         <Bidang label="Nama usaha"><input v-model="tenantBaru.nama" required placeholder="mis. Warung Maju" aria-label="Nama usaha" class="isian min-h-11" /></Bidang>
         <Bidang label="Email pemilik" hint="Dipakai untuk masuk."><input v-model="tenantBaru.email" type="email" required placeholder="pemilik@usaha.id" aria-label="Email pemilik" class="isian min-h-11" /></Bidang>
         <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter. Pemilik diminta menggantinya."><input v-model="tenantBaru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi sementara" class="isian min-h-11" /></Bidang>
-        <div class="flex flex-wrap justify-end gap-2 pt-2">
-          <Button type="button" hierarchy="secondary" class="min-h-11" @click="formulir = ''">Batal</Button>
-          <Button type="submit" class="min-h-11">Buat tenant</Button>
+        <div class="action-group pt-2">
+          <Button type="button" hierarchy="secondary" @click="formulir = ''">Batal</Button>
+          <Button type="submit">Buat tenant</Button>
         </div>
       </form>
     </Lembar>

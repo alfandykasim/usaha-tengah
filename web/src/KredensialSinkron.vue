@@ -141,7 +141,7 @@ async function buatUlangKunci() {
           <Bidang label="Secret Key" class="min-w-0 flex-1"><input class="isian" readonly :value="secret" autocomplete="off" spellcheck="false" /></Bidang>
           <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(secret)">Salin</Button>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="action-group lg:justify-start">
           <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="tampilkanKunci">{{ secret ? 'Sembunyikan' : 'Tampilkan Secret Key' }}</Button>
           <Button v-if="!ulangKonfirmasi" type="button" hierarchy="tertiary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang</Button>
         </div>
@@ -175,7 +175,7 @@ async function buatUlangKunci() {
           </li>
         </ul>
         <p v-if="!daftar.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor. Tambahkan kantor pertama di bawah.</p>
-        <form class="flex flex-wrap items-end gap-2 border-t pt-3" @submit.prevent="buatKantor">
+        <form class="grid gap-2 border-t pt-4 lg:flex lg:items-end" @submit.prevent="buatKantor">
           <Bidang label="Nama kantor baru" class="min-w-0 flex-1"><input v-model="kantorBaru" class="isian" required maxlength="120" /></Bidang>
           <Button type="submit" hierarchy="secondary" :disabled="sibuk">Tambah kantor</Button>
         </form>
@@ -190,13 +190,13 @@ async function buatUlangKunci() {
           <Bidang label="Kantor"><select v-model="kantorId" class="isian" required><option v-for="k in daftar.kantor" :key="k.id" :value="k.id">{{ k.nama }}</option></select></Bidang>
           <Bidang label="Label token" hint="Contoh: Perangkat kasir utama."><input v-model="label" class="isian" required maxlength="120" /></Bidang>
           <Bidang label="Masa berlaku"><select v-model.number="berlakuHari" class="isian"><option v-for="[hari, nama] in MASA" :key="hari" :value="hari">{{ nama }}</option></select></Bidang>
-          <div class="sm:col-span-3"><Button type="submit" :disabled="sibuk">Buat Personal Token</Button></div>
+          <div class="sm:col-span-3"><Button class="max-lg:w-full" type="submit" :disabled="sibuk">Buat Personal Token</Button></div>
         </form>
         <p v-else class="text-sm text-muted-foreground">Tambahkan kantor dulu agar token bisa dibuat.</p>
 
         <div v-if="token" class="grid gap-2 rounded-xl border border-primary/40 bg-accent/50 p-4" role="status">
           <Bidang label="Personal Token baru" hint="Salin sekarang. Nilai token tidak bisa dilihat lagi."><input class="isian" readonly :value="token" autocomplete="off" spellcheck="false" /></Bidang>
-          <div class="flex flex-wrap gap-2">
+          <div class="action-group lg:justify-start">
             <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(token)">Salin Personal Token</Button>
             <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="siapkanCetak">Unduh panduan PDF</Button>
           </div>

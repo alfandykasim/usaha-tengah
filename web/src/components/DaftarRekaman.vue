@@ -6,10 +6,13 @@ defineProps<{ resource: string; label: string }>()
 </script>
 
 <template>
-  <TampilanData :resource="resource" :label="label" v-slot="{ mode, desktop }">
-    <ul v-bind="$attrs" class="daftar-rekaman" :class="{ 'daftar-rekaman-kartu': mode === 'kartu', 'daftar-rekaman-lebar': desktop }">
-      <slot />
-    </ul>
+  <TampilanData :resource="resource" :label="label">
+    <template #toolbar><slot name="toolbar" /></template>
+    <template #default="{ mode, desktop }">
+      <ul v-bind="$attrs" class="daftar-rekaman" :class="{ 'daftar-rekaman-kartu': mode === 'kartu', 'daftar-rekaman-lebar': desktop }">
+        <slot />
+      </ul>
+    </template>
   </TampilanData>
 </template>
 

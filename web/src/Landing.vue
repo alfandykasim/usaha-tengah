@@ -91,7 +91,7 @@ function lompat(id: string) {
         <a href="#" class="flex min-h-11 items-center gap-2 font-bold tracking-tight" aria-label="UsahaKu, halaman depan">
           <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Store :size="18" aria-hidden="true" /></span> UsahaKu
         </a>
-        <Button data-testid="masuk" size="sm" class="min-h-11" @click="$emit('masuk')">Masuk</Button>
+        <Button data-testid="masuk" size="sm" @click="$emit('masuk')">Masuk</Button>
       </div>
     </header>
 

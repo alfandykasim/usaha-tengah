@@ -70,7 +70,7 @@ function tanganiTombol(e: KeyboardEvent) {
         </button>
       </header>
       <div ref="isi" class="min-h-0 flex-1 overflow-y-auto p-4"><slot /></div>
-      <footer v-if="$slots.aksi" class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4"><slot name="aksi" /></footer>
+      <footer v-if="$slots.aksi" class="action-group shrink-0 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><slot name="aksi" /></footer>
     </div>
   </div>
 </template>
