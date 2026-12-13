@@ -70,15 +70,30 @@ pub async fn kirim_header(
     body: serde_json::Value,
     header: Option<(&str, String)>,
 ) -> (StatusCode, HeaderMap, serde_json::Value) {
+    let headers = header
+        .into_iter()
+        .map(|(n, v)| (n.to_string(), v))
+        .collect();
+    kirim_mentah(app, metode, path, body.to_string().into_bytes(), headers).await
+}
+
+/// Inti semua pembantu kirim: badan mentah (mis. gzip) dan header bebas.
+pub async fn kirim_mentah(
+    app: Router,
+    metode: &str,
+    path: &str,
+    body: Vec<u8>,
+    headers: Vec<(String, String)>,
+) -> (StatusCode, HeaderMap, serde_json::Value) {
     let mut req = Request::builder()
         .method(metode)
         .uri(path)
         .header("content-type", "application/json");
-    if let Some((nama, nilai)) = header {
+    for (nama, nilai) in headers {
         req = req.header(nama, nilai);
     }
     let res = app
-        .oneshot(req.body(Body::from(body.to_string())).unwrap())
+        .oneshot(req.body(Body::from(body)).unwrap())
         .await
         .unwrap();
     let (status, headers) = (res.status(), res.headers().clone());

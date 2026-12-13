@@ -50,7 +50,26 @@ const TOKEN_TIDAK_VALID: ApiError = ApiError::new(
 );
 
 /// Perangkat yang dikenali dari `Authorization: Bearer <token>`; mencatat `terakhir_terlihat`.
-pub struct Perangkat(pub Uuid);
+pub struct Perangkat {
+    pub id: Uuid,
+    pub kantor_id: Uuid,
+    status_serial: String,
+    tenant_aktif: bool,
+    kedaluwarsa: bool,
+}
+
+impl Perangkat {
+    /// Sinkron hanya untuk serial yang aktif dan belum kedaluwarsa; status tetap bisa dibaca.
+    pub fn pastikan_aktif(&self) -> Result<(), ApiError> {
+        if self.status_serial != "aktif" || !self.tenant_aktif {
+            Err(SERIAL_DICABUT)
+        } else if self.kedaluwarsa {
+            Err(SERIAL_KEDALUWARSA)
+        } else {
+            Ok(())
+        }
+    }
+}
 
 impl FromRequestParts<AppState> for Perangkat {
     type Rejection = ApiError;
@@ -64,13 +83,24 @@ impl FromRequestParts<AppState> for Perangkat {
             .map(str::trim)
             .filter(|t| !t.is_empty())
             .ok_or(TOKEN_TIDAK_VALID)?;
-        let id: Option<Uuid> = sqlx::query_scalar(
-            "UPDATE perangkat SET terakhir_terlihat = now() WHERE token_hash = $1 RETURNING id",
+        let baris: Option<(Uuid, Uuid, String, bool, bool)> = sqlx::query_as(
+            "UPDATE perangkat p SET terakhir_terlihat = now()
+             FROM serial_terdaftar s JOIN tenants t ON t.id = s.tenant_id
+             WHERE s.id = p.serial_id AND p.token_hash = $1
+             RETURNING p.id, p.kantor_id, s.status, t.aktif, COALESCE(s.berakhir < current_date, false)",
         )
         .bind(sha256_hex(token))
         .fetch_optional(&state.db)
         .await?;
-        id.map(Self).ok_or(TOKEN_TIDAK_VALID)
+        let (id, kantor_id, status_serial, tenant_aktif, kedaluwarsa) =
+            baris.ok_or(TOKEN_TIDAK_VALID)?;
+        Ok(Self {
+            id,
+            kantor_id,
+            status_serial,
+            tenant_aktif,
+            kedaluwarsa,
+        })
     }
 }
 
@@ -239,7 +269,7 @@ type BarisStatus = (
 
 async fn status(
     State(s): State<AppState>,
-    Perangkat(id): Perangkat,
+    Perangkat { id, .. }: Perangkat,
 ) -> Result<Json<Value>, ApiError> {
     let (
         tenant_id,
@@ -282,7 +312,7 @@ async fn status(
 /// Melepas perangkat: token mati dan slot kosong lagi. Data yang sudah tersinkron tetap (milik kantor).
 async fn lepas(
     State(s): State<AppState>,
-    Perangkat(id): Perangkat,
+    Perangkat { id, .. }: Perangkat,
 ) -> Result<Json<Value>, ApiError> {
     sqlx::query("DELETE FROM perangkat WHERE id = $1")
         .bind(id)
