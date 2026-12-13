@@ -5,7 +5,7 @@ import { ref, watch } from 'vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import KredensialSinkron from './KredensialSinkron.vue'
 import SerialTenant from './SerialTenant.vue'
-import { api } from '@/lib/api'
+import { api, rupiah } from '@/lib/api'
 
 interface Detail {
   id: string
@@ -28,6 +28,8 @@ const TAB = [
   { id: 'sinkron', label: 'Sinkron', ikon: RefreshCw },
 ] as const
 const tab = ref<(typeof TAB)[number]['id']>('ringkasan')
+interface Pratinjau { dari: string; sampai: string; total: { omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number } }
+const pratinjau = ref<Pratinjau | null>(null)
 const data = ref<Detail | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -39,6 +41,7 @@ async function load() {
   error.value = ''
   try {
     data.value = await api<Detail>(`/admin/tenant/${encodeURIComponent(props.tenantId)}`)
+    pratinjau.value = await api<Pratinjau>(`/admin/tenant/${encodeURIComponent(props.tenantId)}/pratinjau`).catch(() => null)
   } catch (failure) {
     if ((failure as { status?: number }).status === 401) emit('keluar')
     else error.value = (failure as Error).message
@@ -99,6 +102,16 @@ watch(() => props.tenantId, load, { immediate: true })
               <div><dt class="text-muted-foreground">Email kontak</dt><dd>{{ data.email_kontak ?? '—' }}</dd></div>
               <div><dt class="text-muted-foreground">Telepon</dt><dd>{{ data.telepon ?? '—' }}</dd></div>
             </dl>
+          </section>
+          <section v-if="pratinjau?.total" class="kartu p-4 sm:p-6 lg:col-span-2" aria-labelledby="pratinjau-judul" data-testid="pratinjau">
+            <h2 id="pratinjau-judul" class="mb-1 text-lg font-semibold">Laporan bulan ini</h2>
+            <p class="mb-3 text-sm text-muted-foreground">{{ pratinjau.dari }} s.d. {{ pratinjau.sampai }}, dari data yang sudah dikirim desktop. Tekan Lihat sebagai untuk laporan lengkap.</p>
+            <ul class="grid grid-cols-2 gap-3 text-center text-sm lg:grid-cols-4">
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-xl font-bold tabular-nums">{{ rupiah(pratinjau.total.omzet) }}</p><p class="text-muted-foreground">Omzet</p></li>
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-xl font-bold tabular-nums">{{ pratinjau.total.jumlah_transaksi }}</p><p class="text-muted-foreground">Transaksi</p></li>
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-xl font-bold tabular-nums">{{ rupiah(pratinjau.total.kas_masuk) }}</p><p class="text-muted-foreground">Kas masuk</p></li>
+              <li class="rounded-lg bg-muted/60 p-3"><p class="text-xl font-bold tabular-nums">{{ rupiah(pratinjau.total.kas_keluar) }}</p><p class="text-muted-foreground">Kas keluar</p></li>
+            </ul>
           </section>
           <section class="kartu p-4 sm:p-6" aria-labelledby="ringkas-judul">
             <h2 id="ringkas-judul" class="mb-3 text-lg font-semibold">Ringkasan</h2>

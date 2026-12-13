@@ -519,6 +519,28 @@ async fn jenis_usaha(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Re
     daftar_tanggal(s, t, q, SQL_JENIS_USAHA, "ringkasan").await
 }
 
+/// Pratinjau Superadmin: ringkasan bulan berjalan satu tenant (Asia/Jakarta), tanpa impersonate.
+async fn pratinjau(
+    State(s): State<AppState>,
+    _: crate::admin::Superadmin,
+    axum::extract::Path(tenant): axum::extract::Path<Uuid>,
+) -> Result<Json<Value>, ApiError> {
+    let ada: Option<i32> = sqlx::query_scalar("SELECT 1 FROM tenants WHERE id = $1")
+        .bind(tenant)
+        .fetch_optional(&s.db)
+        .await?;
+    ada.ok_or(crate::api::TIDAK_DITEMUKAN)?;
+    let (dari, sampai): (String, String) = sqlx::query_as(
+        "SELECT to_char(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'), 'YYYY-MM-DD'),
+                to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')",
+    )
+    .fetch_one(&s.db)
+    .await?;
+    let k = Konteks { tenant, kantor: None, dari, sampai, kelompok: "bulan".into(), per: "hari".into() };
+    let hasil = jalankan(&s.db, SQL_RINGKASAN, &k).await?;
+    Ok(ok(json!({ "dari": k.dari, "sampai": k.sampai, "total": hasil["total"], "data_per": data_per(&s.db, tenant, None).await? })))
+}
+
 async fn laba_rugi(
     State(s): State<AppState>,
     TenantSesi(tenant): TenantSesi,
@@ -742,6 +764,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/penjualan", get(penjualan))
         .route("/laporan/kas", get(kas))
         .route("/laporan/stok", get(stok))
+        .route("/admin/tenant/{id}/pratinjau", get(pratinjau))
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .route("/laporan/laba-rugi", get(laba_rugi))
         .route("/laporan/arus-kas", get(arus_kas))
@@ -1537,5 +1560,21 @@ mod tests {
         let (_, kosong) = ambil(&db, Some(&cookie_b), &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await;
         assert_eq!(kosong["data"]["ringkasan"]["laundry"]["pesanan"], 0);
         assert_eq!(ambil(&db, None, &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await.0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn pratinjau_superadmin_membaca_ringkasan_tenant(db: PgPool) {
+        let (k, owner) = tenant(&db, "a@x.id", "A").await;
+        let tid: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1").bind(k).fetch_one(&db).await.unwrap();
+        buat_user(&db, "adm@x.id", "superadmin").await;
+        let admin = masuk(&db, "adm@x.id").await;
+        let hari: String = sqlx::query_scalar("SELECT to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS')").fetch_one(&db).await.unwrap();
+        tx(&db, k, "t1", ("masuk", "kasir", ""), 12_000, &hari).await;
+        let jalur = format!("/api/v1/admin/tenant/{tid}/pratinjau");
+        let (status, b) = ambil(&db, Some(&admin), &jalur).await;
+        assert_eq!(status, StatusCode::OK, "{b}");
+        assert_eq!(b["data"]["total"]["omzet"], 12_000);
+        assert_eq!(ambil(&db, Some(&owner), &jalur).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(ambil(&db, Some(&admin), &format!("/api/v1/admin/tenant/{}/pratinjau", Uuid::nil())).await.0, StatusCode::NOT_FOUND);
     }
 }
