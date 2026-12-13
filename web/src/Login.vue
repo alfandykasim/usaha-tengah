@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import Bidang from './Bidang.vue'
-import { Button } from '@/components/ui/button'
+import { Alert, Button, TextField } from '@idds/vue'
+import { ArrowLeft, Store } from '@lucide/vue'
 import { api } from '@/lib/api'
 
-const emit = defineEmits<{ masuk: [] }>()
+const emit = defineEmits<{ masuk: []; kembali: [] }>()
 const email = ref('')
 const kataSandi = ref('')
 const galat = ref('')
+const mengirim = ref(false)
 // Hanya ada bila server menyalakan DEV_LOGIN=1 (404 → tidak tampil).
 const akunDev = ref<{ email: string; role: string }[]>([])
 onMounted(async () => {
@@ -15,16 +16,22 @@ onMounted(async () => {
 })
 
 async function masukDev(email: string) {
+  if (mengirim.value) return
+  mengirim.value = true
   galat.value = ''
   try {
     await api('/auth/dev/masuk', { method: 'POST', body: JSON.stringify({ email }) })
     emit('masuk')
   } catch (e) {
     galat.value = (e as Error).message
+  } finally {
+    mengirim.value = false
   }
 }
 
 async function masuk() {
+  if (mengirim.value) return
+  mengirim.value = true
   galat.value = ''
   try {
     await api('/auth/login', {
@@ -34,33 +41,34 @@ async function masuk() {
     emit('masuk')
   } catch (e) {
     galat.value = (e as Error).message
+  } finally {
+    mengirim.value = false
   }
 }
 </script>
 
 <template>
-  <div class="grid min-h-screen lg:grid-cols-2">
-    <aside class="hidden flex-col justify-between bg-gradient-to-br from-[#3e135f] via-[#631f99] to-[#8935cb] p-12 text-white lg:flex">
-      <span class="text-xl font-bold">UsahaKu</span>
-      <div>
-        <p class="text-3xl font-bold leading-tight">Pantau usaha Anda dari mana saja.</p>
-        <p class="mt-3 text-white/80">Omzet, kas, dan stok semua kantor dalam satu tempat.</p>
+  <div class="min-h-dvh bg-[#faf7fd]">
+    <header class="border-b bg-white">
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
+        <span class="flex items-center gap-2 font-bold"><Store :size="20" class="text-primary" aria-hidden="true" /> UsahaKu</span>
+        <Button hierarchy="tertiary" size="sm" :prefix-icon="ArrowLeft" @click="$emit('kembali')">Halaman depan</Button>
       </div>
-      <span class="text-sm text-white/60">Kasir offline-first untuk usaha kecil</span>
-    </aside>
-    <main class="flex items-center justify-center bg-muted/40 px-4">
-      <form class="kartu flex w-full max-w-sm flex-col gap-4 p-6" @submit.prevent="masuk">
+    </header>
+    <main class="mx-auto flex max-w-lg flex-col justify-center px-4 py-10 sm:py-20">
+      <form class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" @submit.prevent="masuk">
         <div>
-          <h1 class="text-2xl font-bold">Masuk</h1>
-          <p class="text-sm text-muted-foreground">Gunakan akun yang diberikan penjual aplikasi.</p>
+          <h1 class="text-3xl font-bold tracking-tight">Masuk</h1>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Masuk dengan akun usaha Anda untuk membuka dasbor.</p>
         </div>
-        <Bidang label="Email"><input v-model="email" type="email" required aria-label="Email" autocomplete="username" class="isian" /></Bidang>
-        <Bidang label="Kata sandi" hint="Lupa kata sandi? Hubungi penjual aplikasi."><input v-model="kataSandi" type="password" required aria-label="Kata sandi" autocomplete="current-password" class="isian" /></Bidang>
-        <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
-        <Button type="submit">Masuk</Button>
+        <TextField v-model="email" label="Email" type="email" autocomplete="username" required />
+        <TextField v-model="kataSandi" label="Kata sandi" type="password" autocomplete="current-password" required />
+        <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
+        <Button :disabled="mengirim" size="lg" type="submit">{{ mengirim ? 'Memproses…' : 'Masuk' }}</Button>
+        <p class="text-sm leading-relaxed text-muted-foreground">Lupa kata sandi? Hubungi pemilik usaha atau pengelola UsahaKu.</p>
         <div v-if="akunDev.length" data-testid="akun-dev" class="flex flex-col gap-2 border-t pt-4">
           <p class="text-xs font-medium text-muted-foreground">Masuk sebagai (khusus dev, tanpa kata sandi)</p>
-          <Button v-for="a in akunDev" :key="a.email" type="button" variant="outline" size="sm" @click="masukDev(a.email)">
+          <Button v-for="a in akunDev" :key="a.email" :disabled="mengirim" hierarchy="secondary" size="sm" @click="masukDev(a.email)">
             {{ a.email }} <span class="text-xs text-muted-foreground">{{ a.role }}</span>
           </Button>
         </div>

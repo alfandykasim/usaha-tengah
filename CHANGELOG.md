@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Web (P26):** landing, Masuk, laporan, dan panel pengelolaan memakai komponen INA Digital dari tema Layanan (IDDS Vue 1.6.70) dan font Inter lokal. Panel memiliki sidebar yang dapat diciutkan, bilah atas, dan navigasi seluler. Baris barang pada tampilan gabungan menampilkan nama kantor. Tangkapan layar Panduan diperbarui. Isi konfigurasi landing dan kontrak API tetap kompatibel.
+
 - **Superadmin (P25):** menu Pengguna menampilkan email, peran, status, dan nama usaha. Superadmin dapat mereset kata sandi akun tenant dengan pencabutan sesi dan audit. Daftar pemilik di Tenant & serial hanya memuat pemilik.
 
 - **Pengaturan usaha (P24):** pemilik dapat mengubah nama usaha, email kontak, dan nomor telepon. Perubahan profil dicatat di audit dan nama usaha di sidebar diperbarui setelah disimpan. Server menerapkan migrasi `0007_kontak_tenant.sql` saat mulai.

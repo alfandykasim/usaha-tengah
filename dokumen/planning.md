@@ -38,7 +38,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | Dokumentasi API & tipe web | **utoipa** + `utoipa-axum` → `openapi.json` → tipe TypeScript untuk web | Spesifikasi dibuat dari kode Rust, jadi tidak bisa menyimpang. |
 | Login web | **Dibuat sendiri**: hash argon2 (sama dengan aplikasi), sesi di tabel Postgres, cookie HttpOnly | Kebutuhan kecil: tanpa login sosial dan tanpa email di tahap awal. Bagian paling sensitif; wajib tes keamanan. |
 | Token perangkat | Token acak (string buram), disimpan ter-hash, bisa dicabut | Sederhana dan bisa dicabut. |
-| Web | **Vue 3 + Vite + Tailwind CSS v4 + shadcn-vue** (Reka UI) | Tampilan modern dan ringan; grafik memakai komponen chart shadcn-vue (Unovis). Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
+| Web | **Vue 3 + Vite + Tailwind CSS v4 + INA Digital Design System (@idds/vue)** | Memakai tema ungu dan komponen yang dipakai Layanan. Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
 | Repo | Satu repo (monolit): `server/` (Cargo) dan `web/` (pnpm) | Kontrak dan tipe di satu tempat. |
 | Tes & mutu | `cargo test`, `cargo clippy`, `cargo fmt`; web: Vitest + Biome | Web: pnpm, Vitest, Biome (hanya berkas `.ts`). |
 | Kemasan | **Docker** multi-stage: satu image (biner + berkas web) dan `docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
@@ -97,7 +97,7 @@ Struktur repo (setelah `P1`):
 ```
 Cargo.toml     workspace Rust
 server/        crate Axum
-web/           Vue 3 + Vite + shadcn-vue
+web/           Vue 3 + Vite + IDDS (@idds/vue)
 migrations/    migrasi SQL (SQLx)
 .sqlx/         metadata kueri (di-commit)
 Dockerfile, docker-compose.yml

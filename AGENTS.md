@@ -1,6 +1,6 @@
 # AGENTS.md — Panduan Agen AI di Repositori UsahaCentrall
 
-UsahaCentrall: server pusat untuk aplikasi **UsahaKu** (kasir & usaha kecil, offline-first). Mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap database kantor, dan menampilkan laporan online per tenant. **Rust (Axum, SQLx) + PostgreSQL**, web Vue 3 + shadcn-vue, dikemas **Docker** supaya bisa jalan di hosting gratis maupun server sendiri.
+UsahaCentrall: server pusat untuk aplikasi **UsahaKu** (kasir & usaha kecil, offline-first). Mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap database kantor, dan menampilkan laporan online per tenant. **Rust (Axum, SQLx) + PostgreSQL**, web Vue 3 + IDDS (@idds/vue), dikemas **Docker** supaya bisa jalan di hosting gratis maupun server sendiri.
 
 Aplikasi dan server memakai crate bersama **`usahaku-protocol`**; jangan menulis ulang tipe protokol di sini.
 

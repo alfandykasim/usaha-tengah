@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Alert } from '@idds/vue'
 import { ref } from 'vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
@@ -18,7 +19,7 @@ const { data, galat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [()
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
     <header><h1 class="text-2xl font-bold">Kas</h1><p class="text-sm text-muted-foreground">Arus kas masuk dan keluar per metode bayar dan per hari.</p></header>
     <FilterLaporan v-model="f" />
-    <p v-if="galat" role="alert" class="text-red-600">{{ galat }}</p>
+    <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <template v-if="data">
       <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="kas-total">
         <div class="kartu p-4"><div class="text-sm text-muted-foreground">Kas masuk</div><div class="mt-1 text-xl font-semibold tabular-nums">{{ rupiah(data.total.masuk) }}</div></div>
