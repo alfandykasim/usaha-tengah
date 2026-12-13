@@ -58,12 +58,24 @@ pub async fn kirim_ke(
     body: serde_json::Value,
     cookie: Option<&str>,
 ) -> (StatusCode, HeaderMap, serde_json::Value) {
+    let header = cookie.map(|c| ("cookie", format!("sesi={c}")));
+    kirim_header(app, metode, path, body, header).await
+}
+
+/// Permintaan dengan satu header tambahan (cookie sesi atau `Authorization: Bearer`).
+pub async fn kirim_header(
+    app: Router,
+    metode: &str,
+    path: &str,
+    body: serde_json::Value,
+    header: Option<(&str, String)>,
+) -> (StatusCode, HeaderMap, serde_json::Value) {
     let mut req = Request::builder()
         .method(metode)
         .uri(path)
         .header("content-type", "application/json");
-    if let Some(c) = cookie {
-        req = req.header("cookie", format!("sesi={c}"));
+    if let Some((nama, nilai)) = header {
+        req = req.header(nama, nilai);
     }
     let res = app
         .oneshot(req.body(Body::from(body.to_string())).unwrap())
@@ -95,4 +107,15 @@ pub async fn masuk(db: &PgPool, email: &str) -> String {
         .next()
         .unwrap()
         .to_string()
+}
+
+/// Kunci penerbit serial untuk tes; server tes memeriksa dengan pasangan publiknya.
+pub const KUNCI_RAHASIA: [u8; 32] = [7; 32];
+
+pub fn app_tes(db: &PgPool) -> Router {
+    let mut state = AppState::baru(db.clone(), false);
+    state.kunci_serial = ed25519_dalek::SigningKey::from_bytes(&KUNCI_RAHASIA)
+        .verifying_key()
+        .to_bytes();
+    crate::app(state, "/tidak-ada")
 }

@@ -62,6 +62,13 @@ fn cocok(kata: &str, hash: &str) -> bool {
         .is_ok()
 }
 
+/// 256 bit acak dari OS dalam heks; dipakai untuk token sesi dan token perangkat.
+pub fn token_acak() -> String {
+    let mut mentah = [0u8; 32];
+    getrandom::fill(&mut mentah).expect("sumber acak OS tidak tersedia");
+    mentah.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 pub fn sha256_hex(s: &str) -> String {
     Sha256::digest(s.as_bytes())
         .iter()
@@ -199,9 +206,7 @@ async fn login(
     };
     state.pembatas.berhasil(&email);
 
-    let mut mentah = [0u8; 32];
-    getrandom::fill(&mut mentah).expect("sumber acak OS tidak tersedia");
-    let token: String = mentah.iter().map(|b| format!("{b:02x}")).collect();
+    let token = token_acak();
     sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND kedaluwarsa < now()")
         .bind(user_id)
         .execute(&state.db)

@@ -1,6 +1,7 @@
 mod admin;
 mod api;
 mod auth;
+mod lisensi;
 #[cfg(test)]
 mod tes_util;
 
@@ -55,6 +56,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let spa = ServeDir::new(web_dir).fallback(ServeFile::new(format!("{web_dir}/index.html")));
     let api = auth::routes()
         .merge(admin::routes())
+        .merge(lisensi::routes())
         .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
