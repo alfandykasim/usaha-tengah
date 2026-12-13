@@ -39,7 +39,15 @@ test('dengan sesi menampilkan ringkasan laporan dalam rupiah', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      if (url.includes('/auth/saya')) return Promise.resolve(ok({}))
+      if (url.includes('/auth/saya'))
+        return Promise.resolve(
+          ok({
+            email: 'p@x.id',
+            role: 'owner',
+            tenant: null,
+            impersonated_by: null,
+          }),
+        )
       if (url.includes('/kantor')) return Promise.resolve(ok([]))
       if (url.includes('/laporan/ringkasan'))
         return Promise.resolve(ok(laporan))
@@ -51,4 +59,40 @@ test('dengan sesi menampilkan ringkasan laporan dalam rupiah', async () => {
   const w = mount(App)
   await flushPromises()
   expect(w.get('[data-testid=ringkasan]').text()).toContain('150.000')
+})
+
+test('sesi impersonate menampilkan spanduk, berhenti kembali ke superadmin', async () => {
+  const pemilik = {
+    email: 'p@x.id',
+    role: 'owner',
+    tenant: { nama: 'Warung' },
+    impersonated_by: 'a',
+  }
+  const admin = {
+    email: 'a@x.id',
+    role: 'superadmin',
+    tenant: null,
+    impersonated_by: null,
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (url.includes('/auth/saya')) return Promise.resolve(ok(pemilik))
+      if (url.includes('/impersonate/berhenti'))
+        return Promise.resolve(ok(admin))
+      if (url.includes('/kantor')) return Promise.resolve(ok([]))
+      if (url.includes('/laporan/ringkasan'))
+        return Promise.resolve(ok(laporan))
+      if (url.includes('/laporan/penjualan'))
+        return Promise.resolve(ok({ baris: [] }))
+      return Promise.resolve(ok({ produk: [] }))
+    }),
+  )
+  const w = mount(App)
+  await flushPromises()
+  expect(w.get('[data-testid=spanduk]').text()).toContain('p@x.id')
+  await w.get('[data-testid=spanduk] button').trigger('click')
+  await flushPromises()
+  expect(w.find('[data-testid=spanduk]').exists()).toBe(false)
+  expect(w.text()).toContain('Superadmin')
 })
