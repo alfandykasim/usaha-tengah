@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import Admin from './Admin.vue'
 import GantiSandi from './GantiSandi.vue'
+import Landing from './Landing.vue'
 import Laporan from './Laporan.vue'
 import Login from './Login.vue'
 import Panduan from './Panduan.vue'
@@ -18,6 +19,7 @@ interface Saya {
 // null = belum tahu; tanpa sesi → tampilkan login.
 const saya = ref<Saya | null | false>(null)
 const gantiSandi = ref(false)
+const bukaLogin = ref(false) // landing → form login
 const panduan = ref(false)
 
 const muatSaya = () =>
@@ -59,5 +61,8 @@ onMounted(muatSaya)
     <Laporan v-else-if="saya.role === 'owner'" @keluar="saya = false" />
     <Admin v-else @keluar="saya = false" @lihat="muatSaya" />
   </template>
-  <Login v-else-if="saya === false" @masuk="muatSaya" />
+  <template v-else-if="saya === false">
+    <Login v-if="bukaLogin" @masuk="muatSaya" />
+    <Landing v-else @masuk="bukaLogin = true" />
+  </template>
 </template>
