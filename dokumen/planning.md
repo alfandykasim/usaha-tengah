@@ -40,7 +40,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | Token perangkat | Token acak (string buram), disimpan ter-hash, bisa dicabut | Sederhana dan bisa dicabut. |
 | Web | **Vue 3 + Vite + Tailwind CSS v4 + shadcn-vue** (Reka UI) | Tampilan modern dan ringan; grafik memakai komponen chart shadcn-vue (Unovis). Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
 | Repo | Satu repo (monolit): `server/` (Cargo) dan `web/` (pnpm) | Kontrak dan tipe di satu tempat. |
-| Tes & mutu | `cargo test`, `cargo clippy`, `cargo fmt`; web: Vitest + Biome | Web ditetapkan final saat `P1`. |
+| Tes & mutu | `cargo test`, `cargo clippy`, `cargo fmt`; web: Vitest + Biome | Web: pnpm, Vitest, Biome (hanya berkas `.ts`). |
 | Kemasan | **Docker** multi-stage: satu image (biner + berkas web) dan `docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
 | Remote | GitLab `alfandy/usaha-tengah` | Sama seperti UsahaKu. |
 
