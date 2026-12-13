@@ -113,7 +113,7 @@ dokumen/       rencana
 - **Harga tidak diisi sendiri:** harga adalah teks bebas yang diisi pemilik produk; tanpa paket, bagian harga disembunyikan. Pembayaran/langganan online tetap di luar tujuan (bagian 1); tombol paket mengarah ke kontak (WhatsApp/email).
 - **Sengaja tidak ada:** pendaftaran mandiri dan formulir kontak (akun pemilik dibuat superadmin, keputusan terbuka 4).
 - **Teknis:** `P16` hanya `web/`; `P17` menambah satu tabel, dua endpoint, dan form di halaman admin. Tanpa pustaka routing baru. Satu alamat (`/`): `App.vue` memilih tampilan: belum tahu sesi → kosong, ada sesi → aplikasi, tanpa sesi → landing, tombol Masuk → `Login`. Tautan langsung ke `/masuk` belum ada (tambahkan routing bila perlu).
-- **Teks UI** bahasa Indonesia; layout responsif dan bisa dipakai keyboard (tombol dan tautan asli, kontras cukup).
+- **Tampilan:** teks UI bahasa Indonesia. Gunakan layout adaptif desktop dan mobile sesuai [bagian 4.3](#43-rancangan-tampilan-adaptif-p28).
 
 ### 4.2 Menu dasbor (`P21`)
 
@@ -134,6 +134,33 @@ Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint bar
 | Semua | **Panduan**, **Ganti kata sandi** | Tetap | - |
 
 Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh endpoint baru): daftar perangkat per tenant untuk pemilik, ekspor CSV/PDF, grafik interaktif.
+
+### 4.3 Rancangan tampilan adaptif (P28)
+
+**Status:** keputusan desain untuk implementasi berikutnya. P26 memakai pola responsif. P28 menetapkan dua template halaman khusus dengan susunan konten, navigasi, dan interaksi masing-masing.
+
+#### Aturan pemilihan layout
+
+- Lebar viewport di bawah **1024 piksel CSS** memakai layout **Mobile**, termasuk tablet sempit. Mulai **1024 piksel CSS** memakai layout **Desktop**.
+- Pilih satu template aktif berdasarkan viewport. Perubahan ukuran jendela atau orientasi harus memperbarui pilihan layout. Gunakan media query sebagai pemilih template dan hentikan penggunaan satu template responsif yang hanya mengubah jumlah kolom atau menyembunyikan elemen.
+- Bagikan komponen IDDS, konten landing, data laporan, aturan peran, dan aksi antar-template. Saat layout berpindah, pertahankan halaman aktif, filter, serta isian yang belum disimpan. Tutup panel sementara yang tidak ada di layout tujuan dan pindahkan fokus ke kontrol yang relevan. Satu halaman hanya memuat satu salinan navigasi aktif dan satu siklus pengambilan data.
+- Satu URL tetap berlaku untuk kedua layout. Lebar layar tidak menentukan akses. Pemilik, manajer, superadmin, dan sesi **Lihat sebagai** mengikuti izin yang sama pada kedua layout.
+
+#### Susunan layar
+
+| Halaman | Desktop | Mobile |
+| :--- | :--- | :--- |
+| **Landing page** | Header dengan navigasi bagian dan tombol **Masuk**. Hero memuat judul, penjelasan singkat, aksi masuk, dan pratinjau laporan berdampingan. Fitur, cara kerja, harga, FAQ, dan kontak tampil sebagai bagian tersendiri. | Header ringkas dengan identitas aplikasi, **Masuk**, dan menu bagian. Judul, penjelasan dan aksi masuk tampil sebelum pratinjau. Pratinjau berfungsi sebagai ringkasan singkat setelah hero. Harga memakai kartu paket vertikal dan FAQ memakai accordion. Harga dan kontak tetap mengikuti konfigurasi. |
+| **Dasbor pemilik dan manajer** | Sidebar tetap dengan status halaman aktif. Bilah atas menampilkan lokasi halaman. Filter tampil di atas ringkasan. Kartu angka mendahului grafik dan tabel. | Bilah atas memberi judul halaman dan akses ke menu. Tampilkan periode serta kantor yang dipakai pada ringkasan. Buka pengaturan filter dari tombol **Filter** dalam panel tersendiri dengan pilihan **Terapkan** dan **Batal**. Setelah ringkasan dan tren, tampilkan barang, stok, dan status kantor sebagai daftar kartu dengan label nilai. |
+| **Dasbor superadmin** | Sidebar administratif, daftar tenant atau akun dengan beberapa kolom, filter, dan aksi di baris terkait. Form pengelolaan memiliki ruang tersendiri. | Bilah atas membuka menu superadmin. Daftar tenant, akun, dan serial memakai kartu ringkas berisi identitas, status, serta akses ke detail dan aksi. Form edit, reset kata sandi, dan konfirmasi aksi membuka panel tersendiri. Audit log menampilkan waktu dan aksi pada daftar, serta aktor dan target di rincian. |
+| **Lihat sebagai** | Spanduk di atas konten menjelaskan tenant dan akun yang sedang dilihat. Tombol **Berhenti** mudah ditemukan. | Identitas akun dan tenant yang diwakili tampil di bawah bilah atas. Aksi **Berhenti** tersedia langsung di sana. |
+
+#### Kriteria penerimaan implementasi
+
+- Uji lebar **320, 375, 768, 1023, 1024, dan 1440 piksel CSS**. Verifikasi pemilihan template di 1023/1024, perubahan orientasi, serta perpindahan layout saat filter atau form sedang diisi.
+- Semua tautan, isi konfigurasi landing, dan aksi yang diizinkan per peran dapat dicapai di kedua layout. Uji nama usaha panjang, data kosong, pemuatan, galat, serta nilai nol. Halaman mobile dapat dibaca tanpa menggulir halaman secara horizontal.
+- Di mobile, sediakan area sentuh minimal **44 × 44 piksel CSS** untuk aksi utama. Menu dan panel dapat ditutup dengan Escape, mengembalikan fokus ke pemicu, dan bisa dipakai dengan keyboard. Uji juga tombol **Berhenti** pada sesi impersonate.
+- Tinjau tangkapan layar landing, dasbor pemilik, dan panel superadmin pada kedua layout. Perbarui gambar Panduan setelah implementasi diverifikasi.
 
 ## 5. Skema database (Postgres) — rencana `P2`
 
