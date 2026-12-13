@@ -8,7 +8,8 @@
 
 ## Bukti
 ```bash
-npm test
+cargo test
+cargo clippy -- -D warnings
 ```
 <!-- hasil tes / contoh permintaan dan respons -->
 

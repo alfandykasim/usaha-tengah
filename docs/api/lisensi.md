@@ -1,20 +1,20 @@
-# Lisensi & aktivasi (P5)
+# Lisensi & aktivasi (P5, P12)
 
-Pasangan di UsahaKu: `M19`.
+Pasangan di UsahaKu: `M19`, `M23`. Aplikasi **sudah** punya lisensi serial offline (`UK1.`, ditandatangani Ed25519, diperiksa tanpa internet; lihat `crates/core/src/license.rs` di UsahaKu). Modul ini **menambah** aktivasi online untuk sinkron; tidak menggantikan pemeriksaan offline.
 
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
-| POST | `/aktivasi` | Publik (rate limit ketat) | Menukar serial key dengan token perangkat. `P5` |
-| GET | `/lisensi/status` | Perangkat | Status key, sisa slot, kantor terikat. `P5` |
-| POST | `/lisensi/lepas` | Perangkat | Melepas perangkat ini dari key (slot kosong lagi). `P5` |
+| POST | `/aktivasi` | Publik (rate limit ketat) | Menukar serial dengan token perangkat. `P5` |
+| GET | `/lisensi/status` | Perangkat | Status serial, sisa slot, kantor terikat. `P5` |
+| POST | `/lisensi/lepas` | Perangkat | Melepas perangkat ini dari serial (slot kosong lagi). `P5` |
 
 ## POST /aktivasi
 
 Permintaan:
 ```json
 {
-  "serial_key": "UK-XXXX-XXXX-XXXX",
-  "device_id": "uuid-dibuat-aplikasi-sekali",
+  "serial": "UK1.… (teks serial lengkap, persis seperti yang diisi di aplikasi)",
+  "device_id": "uuid dibuat aplikasi sekali",
   "nama_perangkat": "Kasir Depan",
   "platform": "windows|linux|android",
   "kantor_id": "uuid (opsional: gabung ke kantor yang sudah ada)",
@@ -24,17 +24,21 @@ Permintaan:
 Respons `201`:
 ```json
 { "data": {
-  "token_perangkat": "<jwt>",
+  "token_perangkat": "string buram",
   "tenant": { "id": "uuid", "nama": "Warung Maju" },
   "kantor": { "id": "uuid", "nama": "Cabang Pusat" },
+  "lisensi": { "berakhir": "2027-12-31" },
   "slot": { "dipakai": 1, "maks": 1 }
 } }
 ```
-Galat: `KEY_TIDAK_VALID` (404), `KEY_DICABUT` (403), `SLOT_PENUH` (409), `KANTOR_BUKAN_MILIK_TENANT` (403).
+Galat: `SERIAL_TIDAK_VALID` (400), `SERIAL_BELUM_TERDAFTAR` (404), `SERIAL_DICABUT` (403), `SERIAL_KEDALUWARSA` (403), `SLOT_PENUH` (409), `KANTOR_BUKAN_MILIK_TENANT` (403).
 
 ## Aturan
 
-- **Bawaan 1 key = 1 perangkat.** Penjual mengatur `maks_perangkat` per key (lebih dari 1 = key kelompok) di admin.
-- `device_id` yang sama mengaktivasi ulang dengan key yang sama → mengembalikan token baru, **tidak** memakai slot kedua.
-- Key mengikat perangkat ke **tenant**; data tersinkron mengikuti **kantor** (database), bukan key.
-- Token perangkat berlaku panjang (≥ 90 hari) dan diperbarui otomatis oleh `/lisensi/status`. Bila server tidak terjangkau, **aplikasi tetap berjalan penuh** (offline-first); keputusan batas waktu tanpa verifikasi belum ditetapkan (lihat planning, bagian Keputusan terbuka).
+- Server memeriksa **tanda tangan serial dengan kode yang sama** dengan aplikasi (crate `usahaku-protocol`). Tidak lolos → `SERIAL_TIDAK_VALID`.
+- Serial sah tetapi belum didaftarkan admin ke sebuah tenant → `SERIAL_BELUM_TERDAFTAR`.
+- **Batas perangkat ditegakkan hanya saat aktivasi.** Serial `UK1.` yang sudah ada boleh dipakai banyak perangkat dan tidak memuat batas, jadi batasnya diatur admin saat mendaftarkan serial (bawaan 1). Bentuk batas di dalam serial baru (`UK2.`) adalah keputusan terbuka (planning bagian 8).
+- `device_id` sama + serial sama → token baru, **tidak** memakai slot kedua.
+- Serial mengikat perangkat ke **tenant**; data tersinkron mengikuti **kantor** (database), bukan serial.
+- Token perangkat berupa string acak buram; server hanya menyimpan hash-nya dan dapat mencabutnya. Klien menyimpannya apa adanya.
+- **Offline-first:** bila server tidak terjangkau, aplikasi tetap berjalan penuh dengan pemeriksaan serial offline yang sudah ada. Server hanya diperlukan untuk sinkron.

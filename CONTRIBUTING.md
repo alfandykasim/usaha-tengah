@@ -29,7 +29,7 @@ flowchart LR
 
 Template: `.gitlab/issue_templates/Fitur.md`, `Bug.md`. Issue dibuat **sebelum** file diubah. 1 Issue = 1 butir ROADMAP. Judul: `<ID> — <nama>`. Kriteria selesai berupa daftar cek yang bisa dibuktikan.
 
-**Perubahan lintas repo:** bila menyentuh kontrak, buat Issue pasangan di UsahaKu dan saling tautkan di deskripsi. Kontrak disetujui di repo ini dulu, baru UsahaKu mengikuti.
+**Perubahan lintas repo:** bila menyentuh kontrak, buat Issue pasangan di [UsahaKu](https://gitlab.com/alfandy/usahaku) dan saling sebut dengan referensi lintas proyek GitLab (`alfandy/usahaku#<no>` di sini, `alfandy/usaha-tengah#<no>` di sana) di deskripsi Issue dan MR. Kontrak disetujui di repo ini dulu, baru UsahaKu mengikuti.
 
 ## 3. Commit (Conventional Commits, bahasa Indonesia)
 
@@ -38,7 +38,7 @@ Template: `.gitlab/issue_templates/Fitur.md`, `Bug.md`. Issue dibuat **sebelum**
 ```
 
 - Jenis: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
-- Modul: `lisensi`, `sinkron`, `laporan`, `admin`, `auth`, `db`, `web`, `server`, `deploy`, `kontrak`
+- Modul: `lisensi`, `sinkron`, `laporan`, `admin`, `auth`, `db`, `web`, `server`, `deploy`, `kontrak`, `protokol`
 - Contoh: `feat(lisensi): aktivasi perangkat dengan serial key (P5)`
 
 ## 4. Merge Request
@@ -66,7 +66,7 @@ glab mr create --target-branch main --title "feat(lisensi): ..." --description "
 ## 6. Checklist sebelum minta review
 
 - [ ] Branch dari `main`, MR ke `main`, ada `Closes #<no>`.
-- [ ] Tes lulus (`npm test` setelah `P1`).
+- [ ] `cargo test` dan `cargo clippy -- -D warnings` lulus (setelah `P1`); tes web bila menyentuh `web/`.
 - [ ] Kontrak API (`docs/api/`) cocok dengan kode.
 - [ ] Tidak ada rahasia di commit (`.env` tidak ikut).
 - [ ] Dokumen di bagian 5 sudah diperbarui.
