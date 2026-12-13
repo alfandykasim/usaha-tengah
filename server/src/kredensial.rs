@@ -78,13 +78,16 @@ impl SinkronKey {
     }
 
     fn generate(&self, tenant: Uuid) -> Result<Vec<u8>, ApiError> {
+        self.seal(tenant.as_bytes(), token_acak().into_bytes())
+    }
+
+    pub(crate) fn seal(&self, context: &[u8], mut encrypted: Vec<u8>) -> Result<Vec<u8>, ApiError> {
         let mut nonce = [0; NONCE_LEN];
         getrandom::fill(&mut nonce).map_err(|_| GALAT_SERVER)?;
-        let mut encrypted = token_acak().into_bytes();
         self.0
             .seal_in_place_append_tag(
                 Nonce::assume_unique_for_key(nonce),
-                Aad::from(tenant.as_bytes()),
+                Aad::from(context),
                 &mut encrypted,
             )
             .map_err(|_| GALAT_SERVER)?;
@@ -92,17 +95,21 @@ impl SinkronKey {
     }
 
     fn open(&self, tenant: Uuid, value: &[u8]) -> Result<String, ApiError> {
+        String::from_utf8(self.decrypt(tenant.as_bytes(), value)?).map_err(|_| GALAT_SERVER)
+    }
+
+    pub(crate) fn decrypt(&self, context: &[u8], value: &[u8]) -> Result<Vec<u8>, ApiError> {
         let (nonce, encrypted) = value.split_at_checked(NONCE_LEN).ok_or(GALAT_SERVER)?;
         let mut encrypted = encrypted.to_vec();
         let plain = self
             .0
             .open_in_place(
                 Nonce::try_assume_unique_for_key(nonce).map_err(|_| GALAT_SERVER)?,
-                Aad::from(tenant.as_bytes()),
+                Aad::from(context),
                 &mut encrypted,
             )
             .map_err(|_| GALAT_SERVER)?;
-        String::from_utf8(plain.to_vec()).map_err(|_| GALAT_SERVER)
+        Ok(plain.to_vec())
     }
 }
 

@@ -89,7 +89,7 @@ async fn push_for_office(
     body: Result<Json<PushRequest>, JsonRejection>,
     exclude_serial: bool,
 ) -> Result<Json<Value>, ApiError> {
-    let skema = versi_skema(&headers, s.rentang_skema)?;
+    let skema = versi_skema(&headers, crate::system_settings::schema_range(&s).await?)?;
     let Json(r) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let id_batch = r.batch_id.trim();
     if r.baris.len() > MAX_BARIS_PER_PUSH || id_batch.is_empty() || id_batch.len() > 100 {

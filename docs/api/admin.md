@@ -45,7 +45,7 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 - `GET /admin/ringkasan` — `200 { tenant_aktif, tenant_nonaktif, serial_aktif, serial_hampir_habis (≤30 hari), serial_kedaluwarsa, serial_dicabut, kantor, kantor_terikat, sinkron_terlambat (>24 jam), belum_sinkron, serial_segera[{id,tenant,nama,berakhir}] (maks. 10) }`.
 - `GET /admin/perangkat` — daftar ikatan database desktop: `[{ tenant_id, tenant, kantor_id, kantor, mesin, terhubung_pada, terakhir_pada }]`. Melepas ikatan memakai `DELETE /admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan` ([kredensial sinkron](kredensial-sinkron.md)).
 - `GET /admin/riwayat-sinkron?kantor_id=` — 200 batch terakhir (terbaru dulu): `[{ id, waktu, tenant, kantor, tabel, diterima, dilewati, ditolak, skema_versi }]`. Hanya jumlah, tanpa isi data. Dicatat tiap `push` (v1 dan v2) yang lolos validasi.
-- `POST /admin/serial/buat` — body `{ tenant_id, nama_di_serial (1–80 karakter), berakhir (YYYY-MM-DD), maks_perangkat?, catatan? }` → `201` seperti pendaftaran ditambah `serial` (teks UK1, hanya tampil sekali; `Cache-Control: no-store`). Server menerbitkan dengan `KUNCI_PENERBIT_SERIAL` lalu mendaftarkannya (audit `serial.daftar`, tanpa teks serial). Kunci kosong → `503 PENERBIT_SERIAL_BELUM_DIAKTIFKAN`; tanggal salah → `422`/`400`.
+- `POST /admin/serial/buat` — body `{ tenant_id, nama_di_serial (1–80 karakter), berakhir (YYYY-MM-DD), maks_perangkat?, catatan? }` → `201` seperti pendaftaran ditambah `serial` (teks UK1, hanya tampil sekali; `Cache-Control: no-store`). Server menerbitkan dengan kunci database atau bawaan `KUNCI_PENERBIT_SERIAL` lalu mendaftarkannya (audit `serial.daftar`, tanpa teks serial). Kunci kosong → `503 PENERBIT_SERIAL_BELUM_DIAKTIFKAN`; tanggal salah → `422`/`400`.
 - `POST /admin/serial` — body `{ "tenant_id", "serial", "maks_perangkat"?, "catatan"? }` → `201 { id, tenant_id, nama_di_serial, berakhir, maks_perangkat, status }`. Serial diperiksa dengan kode yang sama dengan aplikasi (spasi/baris baru dibuang). Tidak sah → `400` `SERIAL_TIDAK_VALID`; tenant tak ada → `404` `TENANT_TIDAK_DITEMUKAN`; sudah terdaftar → `409` `SERIAL_SUDAH_TERDAFTAR`; `maks_perangkat` di luar 1–1000 → `422`. Hanya serial **UK1** yang dibuat dengan `buat-serial` (kunci penerbit tetap offline; planning bagian 8, nomor 1 opsi A).
 - `GET /admin/serial?tenant_id=&status=` → daftar `{ id, tenant_id, nama_di_serial, berakhir ("YYYY-MM-DD"), maks_perangkat, status, catatan, perangkat_terpakai }`. Hash dan teks serial tidak pernah dikembalikan.
 - `POST /admin/serial/{id}/cabut` → `200 { id, status: "dicabut" }`; id tak ada → `404`. Mencabut berulang aman.
@@ -70,3 +70,12 @@ Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang
 - Mencabut serial tidak menghapus data yang sudah tersinkron.
 - Target impersonate hanya akun `owner`; superadmin tidak bisa meng-impersonate superadmin lain.
 - Setiap awal impersonate dicatat otomatis (aktor, tenant, waktu).
+
+## Pengaturan sistem (P38)
+
+Hanya sesi superadmin asli. Tanpa sesi mendapat 401 dan pengguna tenant mendapat 403.
+
+- `GET /admin/pengaturan` mengembalikan `data.skema` berisi `min`, `maks`, `database` (boolean), `bawaan` (pasangan angka) dan `data.penerbit` dengan boolean `database`, `aktif`, `bawaan` (kunci server tersedia), `enkripsi` (penyimpanan terenkripsi tersedia). Kunci tidak dikirim kembali.
+- `PUT /admin/pengaturan` menerima satu aksi per permintaan. Contoh `{"aksi":"skema","min":1,"maks":1000}` dengan 1 ≤ min ≤ maks ≤ 9007199254740991 atau `{"aksi":"penerbit","kunci":"<64 karakter heksadesimal>"}` dengan pasangan kunci publik UsahaKu. Gunakan HTTPS di produksi.
+- `{"aksi":"reset_skema"}` atau `{"aksi":"reset_penerbit"}` menghapus penggantian terkait. Hasil sukses `200 {"data":{"tersimpan":true}}`. Kesalahan format permintaan mendapat 400, rentang atau pasangan kunci salah 422, enkripsi belum aktif 503. Audit `sistem.ubah` hanya mencatat nama aksi sebagai target.
+- Nilai database berlaku pada permintaan berikutnya di semua instans. Tanpa penggantian, gunakan `SKEMA_VERSI_MIN`, `SKEMA_VERSI_MAKS` dan `KUNCI_PENERBIT_SERIAL` saat proses dimulai. Kunci database yang gagal dibuka memblokir penerbitan sampai diperbaiki atau direset.

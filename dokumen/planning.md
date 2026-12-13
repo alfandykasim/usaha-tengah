@@ -162,6 +162,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 
 - Uji lebar **320, 375, 768, 1023, 1024, dan 1440 piksel CSS**. Verifikasi pemilihan template di 1023/1024, perubahan orientasi, serta perpindahan layout saat filter atau form sedang diisi.
 - Semua tautan, isi konfigurasi landing, dan aksi yang diizinkan per peran dapat dicapai di kedua layout. Uji nama usaha panjang, data kosong, pemuatan, galat, serta nilai nol. Halaman mobile dapat dibaca tanpa menggulir halaman secara horizontal.
+- Gunakan **Button IDDS** dengan ukuran bersama di `web/src/style.css`. Tombol biasa minimal 44 px dengan padding horizontal 16 px, aksi ringkas (`sm`) 36 px di desktop dan 44 px di ponsel dengan padding 12 px, aksi besar (`lg`) 48 px dengan padding 20 px. Gunakan ikon 16 px, teks 14 px dan `action-group` untuk jarak 8 px antartombol. Biarkan label panjang membungkus. Hindari pengaturan tinggi per halaman.
 - Di mobile, sediakan area sentuh minimal **44 × 44 piksel CSS** untuk aksi utama. Menu dan panel dapat ditutup dengan Escape, mengembalikan fokus ke pemicu, dan bisa dipakai dengan keyboard. Uji juga tombol **Berhenti** pada sesi impersonate.
 - Tinjau tangkapan layar landing, dasbor pemilik, dan panel superadmin pada kedua layout. Perbarui gambar Panduan setelah implementasi diverifikasi.
 
@@ -176,6 +177,8 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 - **Detail Tenant** dibuka dari **Tenant**. Satu layar menampilkan profil, pengguna, kantor, dan pemakaian kuota serial. Aksi **Lihat sebagai** memakai alur izin dan audit yang sudah ada. Rekaman konfigurasi landing yang sedang diedit dan matriks hak akses memakai struktur formulir atau matriks masing-masing.
 
 ## 5. Skema database (Postgres) — rencana `P2`
+
+Pengaturan sistem (P38, migrasi 0011) memakai satu baris `pengaturan_sistem`. Pasangan `skema_min` dan `skema_maks` dapat dikosongkan bersama. Kolom `penerbit` menyimpan kunci privat terenkripsi AES-256-GCM dengan konteks khusus penerbit. Nilai NULL mengikuti lingkungan. Koneksi, port, URL publik, kepercayaan proksi, mode login dev dan kunci enkripsi tetap dikelola di server. Menu desktop tersedia di sidebar, ponsel melalui Lainnya. Setiap bagian memiliki aksi simpan dan konfirmasi kembali ke bawaan.
 
 | Tabel | Isi |
 | :--- | :--- |

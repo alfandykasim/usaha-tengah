@@ -69,7 +69,7 @@ onMounted(refresh)
         <h1 class="text-2xl font-bold">Monitor sinkron</h1>
         <p class="text-sm text-muted-foreground">Pantau pengiriman data dari kantor pada tiap usaha aktif. Kantor ditandai terlambat jika sinkron terakhir lebih dari 24 jam yang lalu.</p>
       </div>
-      <Button hierarchy="secondary" :prefix-icon="RefreshCw" :disabled="loading" class="min-h-11" @click="refresh">
+      <Button hierarchy="secondary" :prefix-icon="RefreshCw" :disabled="loading" @click="refresh">
         {{ loading ? 'Memuat…' : 'Muat ulang' }}
       </Button>
     </header>

@@ -84,7 +84,7 @@ onMounted(async () => {
       <div v-if="!tanpaTanggal" class="flex gap-1"><dt class="text-muted-foreground">Periode:</dt><dd class="truncate font-medium">{{ labelPeriode }}</dd></div>
       <div class="flex gap-1"><dt class="text-muted-foreground">Kantor:</dt><dd class="truncate font-medium">{{ labelKantor }}</dd></div>
     </dl>
-    <Button hierarchy="secondary" class="min-h-11 shrink-0" :prefix-icon="SlidersHorizontal" :aria-expanded="bukaFilter" data-testid="buka-filter" @click="buka">Filter</Button>
+    <Button hierarchy="secondary" class="shrink-0" :prefix-icon="SlidersHorizontal" :aria-expanded="bukaFilter" data-testid="buka-filter" @click="buka">Filter</Button>
   </div>
 
   <Lembar v-if="!desktop && bukaFilter" judul="Filter laporan" :cadangan="`#${idDesktop} button, #${idDesktop} select, [data-testid=buka-filter]`" @tutup="bukaFilter = false">
@@ -114,8 +114,8 @@ onMounted(async () => {
       </Bidang>
     </form>
     <template #aksi>
-      <Button type="button" hierarchy="secondary" class="min-h-11" @click="bukaFilter = false">Batal</Button>
-      <Button type="button" class="min-h-11" data-testid="terapkan-filter" @click="terapkan">Terapkan</Button>
+      <Button type="button" hierarchy="secondary" @click="bukaFilter = false">Batal</Button>
+      <Button type="button" data-testid="terapkan-filter" @click="terapkan">Terapkan</Button>
     </template>
   </Lembar>
 </template>

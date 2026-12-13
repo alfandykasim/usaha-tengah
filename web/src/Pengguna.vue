@@ -117,8 +117,8 @@ onMounted(muat)
                 <option value="owner">Pemilik</option>
                 <option value="manajer">Manajer</option>
               </select>
-              <Button :disabled="menyimpan" class="min-h-11 lg:min-h-0" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
-              <Button :disabled="menyimpan" class="min-h-11 lg:min-h-0" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+              <Button :disabled="menyimpan" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
+              <Button :disabled="menyimpan" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
             </span>
           </div>
           <form v-if="desktop && reset?.id === p.id" class="flex flex-wrap items-end gap-3" @submit.prevent="simpanSandi(p)">

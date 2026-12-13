@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import Admin from './Admin.vue'
+import SystemSettings from './SystemSettings.vue'
 import AdminPengguna from './AdminPengguna.vue'
 import GantiSandi from './GantiSandi.vue'
 import Landing from './Landing.vue'
@@ -78,7 +79,7 @@ onMounted(muatSaya)
             <span class="block text-xs">Melihat sebagai</span>
             <span class="block truncate font-medium">{{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
           </span>
-          <Button size="sm" hierarchy="secondary" :class="!desktop && 'min-h-11 shrink-0'" @click="berhenti">Berhenti</Button>
+          <Button size="sm" hierarchy="secondary" :class="!desktop && 'shrink-0'" @click="berhenti">Berhenti</Button>
         </div>
       </template>
       <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />
@@ -96,6 +97,7 @@ onMounted(muatSaya)
         />
         <Dasbor v-else @keluar="saya = false" />
       </template>
+      <SystemSettings v-else-if="halaman === 'sistem'" @keluar="saya = false" />
       <AdminPengguna v-else-if="halaman === 'admin-pengguna'" @keluar="saya = false" />
       <DasborAdmin v-else-if="halaman === 'dasbor-admin'" @keluar="saya = false" />
       <PerangkatSinkron v-else-if="halaman === 'perangkat'" @keluar="saya = false" />

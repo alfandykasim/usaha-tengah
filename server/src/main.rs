@@ -15,6 +15,7 @@ mod pengaturan;
 mod pengguna;
 mod seed;
 mod sinkron;
+mod system_settings;
 #[cfg(test)]
 mod tes_util;
 
@@ -86,6 +87,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let api = auth::routes()
         .merge(devlogin::routes())
         .merge(admin::routes())
+        .merge(system_settings::routes())
         .merge(admin_pengguna::routes())
         .merge(pantau::routes())
         .merge(audit::routes())

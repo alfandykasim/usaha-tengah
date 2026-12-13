@@ -53,7 +53,7 @@ watch(() => props.tenantId, load, { immediate: true })
 <template>
   <section class="flex min-w-0 flex-col gap-5" aria-labelledby="detail-tenant-judul">
     <header class="flex flex-col gap-3">
-      <Button hierarchy="tertiary" size="sm" class="min-h-11 self-start" :prefix-icon="ArrowLeft" @click="emit('kembali')">Semua tenant</Button>
+      <Button hierarchy="tertiary" size="sm" class="self-start" :prefix-icon="ArrowLeft" @click="emit('kembali')">Semua tenant</Button>
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
           <h1 id="detail-tenant-judul" class="flex items-center gap-2 text-2xl font-bold wrap-anywhere">
