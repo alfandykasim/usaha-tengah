@@ -21,12 +21,14 @@ docker run -d --name usaha-db -p 5432:5432 \
   -e POSTGRES_USER=usaha -e POSTGRES_PASSWORD=usaha -e POSTGRES_DB=usaha postgres:17
 cp .env.example .env
 ```
-Lalu isi `.env`: `DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha`.
+Lalu isi `.env`: `DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha`. Bila port 5432 sudah dipakai Postgres lain, ganti `-p 5432:5432` dan port di `DATABASE_URL` (mis. 5434); jangan sampai migrasi berjalan di database proyek lain.
 
-**2. Server** (port 3000, migrasi jalan otomatis):
+**2. Server** (port 3000, migrasi jalan otomatis). Server hanya membaca **variabel lingkungan**, bukan berkas `.env` (berkas itu dibaca docker compose). Muat dulu ke shell yang sama:
 ```bash
-cargo run --locked
+set -a; source .env; set +a
+WEB_DIR=web/dist cargo run --locked   # WEB_DIR hanya perlu bila web sudah di-build; tanpa itu API tetap jalan
 ```
+Tanpa langkah `source`, server berhenti dengan `DATABASE_URL belum diisi`. Perintah lain di bawah (`buat-superadmin`, tes) juga perlu variabel ini di shell.
 
 **3. Web** (hot reload; `/api` dan `/health` diteruskan ke server):
 ```bash
@@ -47,7 +49,7 @@ curl -s -c cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/auth
 curl -s -b cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/admin/tenant \
   -d '{"nama":"Warung Contoh","email":"pemilik@contoh.id","kata_sandi":"sementara-1"}'
 ```
-Lalu buka web dan masuk dengan `pemilik@contoh.id` / `sementara-1`. Superadmin yang login di web hanya melihat halaman info; laporan tenant dibuka lewat `POST /api/v1/admin/impersonate` (butuh `user_id` pemilik dari respons langkah c). Detail endpoint: [docs/api/](docs/api/).
+Lalu buka web dan masuk dengan `pemilik@contoh.id` / `sementara-1`. Superadmin yang login di web melihat halaman superadmin (tenant, serial, dan tombol "Lihat sebagai" untuk membuka laporan tenant lewat impersonate); langkah b dan c di atas juga bisa dilakukan di sana. Detail endpoint: [docs/api/](docs/api/).
 
 Laporan butuh data sinkron. Kirim lewat `POST /api/v1/sinkron/push` dengan token perangkat (hasil `POST /api/v1/aktivasi`), atau isi tabel `data_sinkron` langsung dengan SQL.
 
