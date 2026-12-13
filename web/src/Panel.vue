@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { BookOpen, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
+import { BookOpen, Receipt, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -58,6 +58,7 @@ const menuPemilik = [
   { id: 'penjualan' as const, label: 'Penjualan', ikon: ShoppingCart },
   { id: 'kas' as const, label: 'Kas', ikon: Wallet },
   { id: 'stok' as const, label: 'Stok', ikon: Package },
+  { id: 'keuangan' as const, label: 'Laporan keuangan', ikon: Receipt },
   { id: 'kantor' as const, label: 'Kantor', ikon: Building2 },
 ]
 const menuKelola = [

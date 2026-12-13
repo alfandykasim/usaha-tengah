@@ -9,6 +9,11 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
+| GET | `/laporan/laba-rugi` | sama | Laba rugi periode. `P40` |
+| GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P40` |
+| GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P40` |
+| GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P40` |
+| GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P40` |
 
 ## Parameter umum
 
@@ -69,3 +74,25 @@ plus `kantor_id`, `dari`, `sampai`, `kelompok`, `data_per`. Dihitung dari `payme
 ### GET /laporan/stok
 Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 `{ kantor_id, data_per, produk: [{ "kantor_id", "produk_id", "nama", "kategori", "stok", "min_stok", "menipis" }] }`: barang yang melacak stok dan belum dihapus; `stok` = jumlah semua `stock_moves`; `menipis` = `stok <= min_stok`; yang menipis dulu, lalu menurut nama; maks 500 baris.
+
+## Laporan keuangan (P40)
+
+`laba-rugi`, `transaksi`, dan `pembelian` memakai `dari`, `sampai`, `kantor_id`. `piutang` dan `utang-supplier` hanya `kantor_id` (posisi saat ini).
+
+### GET /laporan/laba-rugi
+
+`data`: `{ kantor_id, dari, sampai, data_per, penjualan, retur, penjualan_bersih, hpp, laba_kotor, pendapatan_lain, biaya: [{nama,jumlah}], biaya_total, pembelian, laba_bersih }`.
+
+- `penjualan` / `retur`: transaksi modul `kasir` jenis `masuk` / `keluar`. `hpp`: jumlah `qty × cost` baris `sale_items` penjualan itu.
+- `pendapatan_lain`: transaksi `masuk` selain modul `kasir`, `saldo`, `umum`, `pembelian`.
+- `biaya`: transaksi modul `umum` jenis `keluar` per kategori, tanpa kategori pemilik/pembiayaan (Modal, Pinjaman, Saldo awal kas, Saldo utang awal, Prive pemilik, Bayar pinjaman, Pindah kas).
+- `pembelian`: modul `pembelian`; hanya informasi, **bukan biaya** (sudah masuk HPP saat terjual).
+- `laba_bersih = penjualan − retur − hpp + pendapatan_lain − biaya_total`. Perkiraan: HPP retur dan selisih stok (opname, rusak) belum dihitung, sehingga bisa berbeda dari laporan aplikasi bila ada keduanya.
+
+### GET /laporan/transaksi, /laporan/pembelian
+
+`data.baris`: transaksi `{ id, kantor, waktu, jenis, modul, kategori, keterangan, jumlah, metode, lunas }` atau pembelian `{ id, kantor, waktu, supplier, total, jumlah_barang, catatan }`, terbaru dulu, maksimum 200.
+
+### GET /laporan/piutang, /laporan/utang-supplier
+
+`data.baris`: `[{ kantor_id, pihak_id, nama, telepon, total, jumlah, tertua, umur_0_30, umur_31_60, umur_60_lebih }]`, terbesar dulu. Sisa = nilai transaksi belum lunas dikurangi pembayaran. Piutang: penjualan `masuk` berpelanggan; utang: transaksi yang ditautkan ke `purchases`. Umur dihitung dari tanggal transaksi sampai hari ini (server).

@@ -209,6 +209,106 @@ const SQL_STOK: &str = "WITH produk AS (
      SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'produk_id', produk_id, 'nama', nama,
               'kategori', kategori, 'stok', stok, 'min_stok', min_stok, 'menipis', menipis)), '[]'::json) FROM hasil";
 
+
+// Kategori kas pemilik/pembiayaan: bukan pendapatan dan bukan biaya usaha (sama dengan OWNER_SQL di aplikasi).
+macro_rules! non_usaha {
+    () => {
+        "('Modal','Pinjaman','Saldo awal kas','Saldo utang awal','Prive pemilik','Bayar pinjaman','Pindah kas')"
+    };
+}
+
+// shortcut: HPP retur dan selisih stok (opname/rusak) belum dihitung; laba bersih di web = perkiraan,
+// sama dengan laporan aplikasi bila tidak ada retur barang dan selisih stok pada periode itu.
+const SQL_LABA_RUGI: &str = concat!(
+    "WITH ", tx_cte!(), ",
+     f AS (SELECT * FROM tx WHERE tgl ", rentang!(), "),
+     item AS (SELECT COALESCE(angka(i.data->>'qty'), 0)::numeric * COALESCE(angka(i.data->>'cost'), 0)::numeric AS modal
+              FROM data_sinkron i JOIN tx ON tx.kantor_id = i.kantor_id AND tx.row_id = i.data->>'transaction_id'
+              WHERE i.tabel = 'sale_items' AND NOT i.dihapus AND tx.modul = 'kasir' AND tx.jenis = 'masuk'
+                AND tx.tgl ", rentang!(), ")
+     SELECT json_build_object(
+       'penjualan', (SELECT COALESCE(sum(jumlah), 0) FROM f WHERE modul = 'kasir' AND jenis = 'masuk'),
+       'retur', (SELECT COALESCE(sum(jumlah), 0) FROM f WHERE modul = 'kasir' AND jenis = 'keluar'),
+       'hpp', (SELECT COALESCE(sum(modal), 0) FROM item),
+       'pendapatan_lain', (SELECT COALESCE(sum(jumlah), 0) FROM f WHERE jenis = 'masuk'
+                           AND modul NOT IN ('kasir', 'saldo', 'umum', 'pembelian')),
+       'pembelian', (SELECT COALESCE(sum(jumlah), 0) FROM f WHERE modul = 'pembelian'),
+       'biaya', COALESCE((SELECT json_agg(json_build_object('nama', n, 'jumlah', j) ORDER BY j DESC, n) FROM (
+                  SELECT CASE WHEN kategori = '' THEN 'Tanpa kategori' ELSE kategori END AS n, sum(jumlah) AS j
+                  FROM f WHERE modul = 'umum' AND jenis = 'keluar' AND kategori NOT IN ", non_usaha!(), " GROUP BY 1) b), '[]'::json))"
+);
+
+const SQL_TRANSAKSI: &str = concat!(
+    "SELECT COALESCE(json_agg(q), '[]'::json) FROM (
+       SELECT d.row_id AS id, k.nama AS kantor, d.data->>'created_at' AS waktu, d.data->>'kind' AS jenis,
+              d.data->>'module' AS modul, COALESCE(d.data->>'category', '') AS kategori,
+              COALESCE(d.data->>'description', '') AS keterangan, angka(d.data->>'amount') AS jumlah,
+              COALESCE(d.data->>'method', '') AS metode, COALESCE(d.data->>'paid', '1') IN ('1', 'true') AS lunas
+       FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+         AND COALESCE(d.data->>'voided_at', '') = '' AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "
+       ORDER BY d.data->>'created_at' DESC, d.row_id LIMIT 200) q"
+);
+
+const SQL_PEMBELIAN: &str = concat!(
+    "WITH baris AS (SELECT i.kantor_id, i.data->>'purchase_id' AS pid, count(*) AS n
+                    FROM data_sinkron i JOIN kantor k ON k.id = i.kantor_id
+                    WHERE k.tenant_id = $1 AND i.tabel = 'purchase_items' AND NOT i.dihapus GROUP BY 1, 2)
+     SELECT COALESCE(json_agg(q), '[]'::json) FROM (
+       SELECT d.row_id AS id, k.nama AS kantor, d.data->>'created_at' AS waktu,
+              COALESCE(s.data->>'name', 'Tanpa supplier') AS supplier, angka(d.data->>'total') AS total,
+              COALESCE(b.n, 0) AS jumlah_barang, COALESCE(d.data->>'note', '') AS catatan
+       FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+       LEFT JOIN data_sinkron s ON s.kantor_id = d.kantor_id AND s.tabel = 'suppliers' AND s.row_id = d.data->>'supplier_id'
+       LEFT JOIN baris b ON b.kantor_id = d.kantor_id AND b.pid = d.row_id
+       WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'purchases' AND NOT d.dihapus
+         AND tanggal(left(d.data->>'created_at', 10)) ", rentang!(), "
+       ORDER BY d.data->>'created_at' DESC, d.row_id LIMIT 200) q"
+);
+
+/// Sisa tagihan belum lunas per pihak (pelanggan atau supplier), dikelompokkan umur 0-30, 31-60, >60 hari.
+/// `{pihak}` = tabel dan kolom nama; `{sumber}` = filter transaksi (penjualan berutang atau pembelian berutang).
+macro_rules! sisa_tagihan {
+    ($tabel:literal, $sumber:literal) => {
+        concat!(
+            "WITH bayar AS (SELECT p.kantor_id, p.data->>'transaction_id' AS tid, sum(COALESCE(angka(p.data->>'amount'), 0)) AS dibayar
+                            FROM data_sinkron p JOIN kantor k ON k.id = p.kantor_id
+                            WHERE k.tenant_id = $1 AND p.tabel = 'payments' AND NOT p.dihapus GROUP BY 1, 2),
+             t AS (SELECT d.kantor_id, d.row_id, tanggal(left(d.data->>'created_at', 10)) AS tgl, ",
+            $sumber,
+            " AS pihak, angka(d.data->>'amount') AS jumlah
+                   FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+                   WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'transactions' AND NOT d.dihapus
+                     AND COALESCE(d.data->>'voided_at', '') = '' AND COALESCE(d.data->>'paid', '1') IN ('0', 'false')
+                     AND angka(d.data->>'amount') IS NOT NULL),
+             sisa AS (SELECT t.kantor_id, t.pihak, t.tgl, t.jumlah - COALESCE(b.dibayar, 0) AS sisa
+                      FROM t LEFT JOIN bayar b ON b.kantor_id = t.kantor_id AND b.tid = t.row_id WHERE t.pihak IS NOT NULL),
+             agg AS (SELECT kantor_id, pihak, sum(sisa) AS total, count(*) AS jumlah, min(tgl) AS tertua,
+                            sum(sisa) FILTER (WHERE current_date - tgl <= 30) AS umur_0_30,
+                            sum(sisa) FILTER (WHERE current_date - tgl > 30 AND current_date - tgl <= 60) AS umur_31_60,
+                            sum(sisa) FILTER (WHERE current_date - tgl > 60) AS umur_60_lebih
+                     FROM sisa WHERE sisa > 0 GROUP BY 1, 2)
+             SELECT COALESCE(json_agg(json_build_object('kantor_id', a.kantor_id, 'pihak_id', a.pihak,
+                      'nama', COALESCE(n.data->>'name', 'Tanpa nama'), 'telepon', COALESCE(n.data->>'phone', ''),
+                      'total', a.total, 'jumlah', a.jumlah, 'tertua', a.tertua::text,
+                      'umur_0_30', COALESCE(a.umur_0_30, 0), 'umur_31_60', COALESCE(a.umur_31_60, 0),
+                      'umur_60_lebih', COALESCE(a.umur_60_lebih, 0)) ORDER BY a.total DESC, a.pihak), '[]'::json)
+             FROM agg a LEFT JOIN data_sinkron n ON n.kantor_id = a.kantor_id AND n.tabel = '",
+            $tabel,
+            "' AND n.row_id = a.pihak"
+        )
+    };
+}
+
+const SQL_PIUTANG: &str = sisa_tagihan!(
+    "customers",
+    "NULLIF(d.data->>'customer_id', '')"
+);
+const SQL_UTANG_SUPPLIER: &str = sisa_tagihan!(
+    "suppliers",
+    "(SELECT COALESCE(NULLIF(pb.data->>'supplier_id', ''), 'tanpa') FROM data_sinkron pb WHERE pb.kantor_id = d.kantor_id AND pb.tabel = 'purchases' AND pb.data->>'transaction_id' = d.row_id LIMIT 1)"
+);
+
 #[derive(Deserialize)]
 struct Param {
     dari: String,
@@ -376,6 +476,75 @@ async fn stok(
     ))
 }
 
+/// Query bertanggal tanpa $5 (kelompok): $1 tenant, $2 kantor, $3 dari, $4 sampai.
+async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
+    Ok(sqlx::query_scalar(sql)
+        .bind(k.tenant)
+        .bind(k.kantor)
+        .bind(&k.dari)
+        .bind(&k.sampai)
+        .fetch_one(db)
+        .await?)
+}
+
+async fn laba_rugi(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    q: Result<Query<Param>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let k = konteks(&s.db, tenant, q).await?;
+    let h = jalankan4(&s.db, SQL_LABA_RUGI, &k).await?;
+    let angka = |nama: &str| h[nama].as_i64().unwrap_or(0);
+    let biaya_total: i64 = h["biaya"].as_array().map_or(0, |b| b.iter().filter_map(|x| x["jumlah"].as_i64()).sum());
+    let laba_kotor = angka("penjualan") - angka("retur") - angka("hpp");
+    Ok(ok(json!({
+        "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai,
+        "data_per": data_per(&s.db, tenant, k.kantor).await?,
+        "penjualan": angka("penjualan"), "retur": angka("retur"), "penjualan_bersih": angka("penjualan") - angka("retur"),
+        "hpp": angka("hpp"), "laba_kotor": laba_kotor, "pendapatan_lain": angka("pendapatan_lain"),
+        "biaya": h["biaya"], "biaya_total": biaya_total, "pembelian": angka("pembelian"),
+        "laba_bersih": laba_kotor + angka("pendapatan_lain") - biaya_total,
+    })))
+}
+
+async fn daftar_tanggal(
+    s: AppState,
+    tenant: Uuid,
+    q: Result<Query<Param>, QueryRejection>,
+    sql: &'static str,
+    kunci: &str,
+) -> Result<Json<Value>, ApiError> {
+    let k = konteks(&s.db, tenant, q).await?;
+    let baris = jalankan4(&s.db, sql, &k).await?;
+    Ok(ok(json!({
+        "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai,
+        "data_per": data_per(&s.db, tenant, k.kantor).await?, kunci: baris,
+    })))
+}
+
+async fn transaksi(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    daftar_tanggal(s, t, q, SQL_TRANSAKSI, "baris").await
+}
+
+async fn pembelian(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    daftar_tanggal(s, t, q, SQL_PEMBELIAN, "baris").await
+}
+
+async fn tagihan(s: AppState, tenant: Uuid, q: Result<Query<ParamKantor>, QueryRejection>, sql: &'static str) -> Result<Json<Value>, ApiError> {
+    let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
+    pastikan_kantor(&s.db, tenant, p.kantor_id).await?;
+    let baris: Value = sqlx::query_scalar(sql).bind(tenant).bind(p.kantor_id).fetch_one(&s.db).await?;
+    Ok(ok(json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, tenant, p.kantor_id).await?, "baris": baris })))
+}
+
+async fn piutang(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<ParamKantor>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    tagihan(s, t, q, SQL_PIUTANG).await
+}
+
+async fn utang_supplier(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<ParamKantor>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    tagihan(s, t, q, SQL_UTANG_SUPPLIER).await
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/kantor", get(daftar_kantor))
@@ -383,6 +552,11 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/penjualan", get(penjualan))
         .route("/laporan/kas", get(kas))
         .route("/laporan/stok", get(stok))
+        .route("/laporan/laba-rugi", get(laba_rugi))
+        .route("/laporan/transaksi", get(transaksi))
+        .route("/laporan/pembelian", get(pembelian))
+        .route("/laporan/piutang", get(piutang))
+        .route("/laporan/utang-supplier", get(utang_supplier))
 }
 
 #[cfg(test)]
@@ -1018,6 +1192,61 @@ mod tests {
                 StatusCode::BAD_REQUEST,
                 "{q}"
             );
+        }
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn laba_rugi_transaksi_pembelian_piutang_dan_utang(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (_, cookie_b) = tenant(&db, "b@x.id", "B").await;
+        let w = "2026-12-14 09:00:00";
+        tx(&db, k, "t1", ("masuk", "kasir", ""), 10_000, w).await;
+        baris(&db, k, "sale_items", "i1", json!({ "transaction_id": "t1", "product_id": "p", "name": "Beras", "qty": 2, "price": 5000, "cost": 3000 })).await;
+        tx(&db, k, "t2", ("keluar", "kasir", ""), 1_500, w).await;
+        tx(&db, k, "t3", ("keluar", "umum", "Listrik"), 2_000, w).await;
+        tx(&db, k, "t4", ("keluar", "umum", "Prive pemilik"), 500, w).await;
+        tx(&db, k, "t5", ("masuk", "laundry", ""), 4_000, w).await;
+        tx(&db, k, "t6", ("keluar", "pembelian", ""), 3_000, w).await;
+        // Piutang pelanggan: 8.000 belum lunas, dibayar 3.000.
+        baris(&db, k, "transactions", "t7", json!({ "kind": "masuk", "module": "kasir", "category": "", "amount": 8000, "paid": 0, "customer_id": "c1", "created_at": "2026-12-01 08:00:00", "voided_at": null })).await;
+        baris(&db, k, "customers", "c1", json!({ "name": "Bu Ani", "phone": "0811" })).await;
+        bayar(&db, k, "y1", "t7", "tunai", 3_000, w).await;
+        // Utang supplier: pembelian 7.000 belum lunas, dibayar 2.000.
+        baris(&db, k, "transactions", "t8", json!({ "kind": "keluar", "module": "pembelian", "category": "", "amount": 7000, "paid": 0, "created_at": "2026-12-02 08:00:00", "voided_at": null })).await;
+        baris(&db, k, "purchases", "pb1", json!({ "supplier_id": "s1", "total": 7000, "transaction_id": "t8", "created_at": "2026-12-02 08:00:00" })).await;
+        baris(&db, k, "suppliers", "s1", json!({ "name": "CV Sumber", "phone": "0822" })).await;
+        baris(&db, k, "purchase_items", "pi1", json!({ "purchase_id": "pb1", "product_id": "p", "qty": 1, "cost": 7000 })).await;
+        bayar(&db, k, "y2", "t8", "tunai", 2_000, w).await;
+
+        let ambil_data = |cookie: String, jalur: String| {
+            let db = db.clone();
+            async move { ambil(&db, Some(&cookie), &format!("/api/v1/laporan/{jalur}")).await }
+        };
+        let (status, lr) = ambil_data(cookie.clone(), format!("laba-rugi?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{lr}");
+        let d = &lr["data"];
+        assert_eq!(
+            (d["penjualan"].as_i64(), d["retur"].as_i64(), d["hpp"].as_i64(), d["laba_kotor"].as_i64()),
+            (Some(18_000), Some(1_500), Some(6_000), Some(10_500))
+        );
+        assert_eq!((d["pendapatan_lain"].as_i64(), d["biaya_total"].as_i64(), d["pembelian"].as_i64()), (Some(4_000), Some(2_000), Some(10_000)));
+        assert_eq!(d["laba_bersih"], 12_500);
+        assert_eq!(d["biaya"], json!([{ "nama": "Listrik", "jumlah": 2000 }]));
+
+        let (_, trx) = ambil_data(cookie.clone(), format!("transaksi?{RENTANG}")).await;
+        assert_eq!(trx["data"]["baris"].as_array().unwrap().len(), 8);
+        let (_, pem) = ambil_data(cookie.clone(), format!("pembelian?{RENTANG}")).await;
+        assert_eq!(pem["data"]["baris"][0]["supplier"], "CV Sumber");
+        assert_eq!(pem["data"]["baris"][0]["jumlah_barang"], 1);
+        let (_, pi) = ambil_data(cookie.clone(), "piutang".into()).await;
+        assert_eq!((pi["data"]["baris"][0]["nama"].as_str(), pi["data"]["baris"][0]["total"].as_i64()), (Some("Bu Ani"), Some(5_000)));
+        let (_, ut) = ambil_data(cookie.clone(), "utang-supplier".into()).await;
+        assert_eq!((ut["data"]["baris"][0]["nama"].as_str(), ut["data"]["baris"][0]["total"].as_i64()), (Some("CV Sumber"), Some(5_000)));
+        // Tenant lain tidak melihat data ini; tanpa sesi ditolak.
+        for jalur in [format!("laba-rugi?{RENTANG}"), format!("transaksi?{RENTANG}"), "piutang".into(), "utang-supplier".into()] {
+            let (_, b) = ambil_data(cookie_b.clone(), jalur.clone()).await;
+            assert!(b["data"]["baris"].as_array().is_none_or(|x| x.is_empty()) && b["data"]["penjualan"].as_i64().unwrap_or(0) == 0, "{jalur}: {b}");
+            assert_eq!(ambil(&db, None, &format!("/api/v1/laporan/{jalur}")).await.0, StatusCode::UNAUTHORIZED);
         }
     }
 }

@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Laporan pemilik (P40, #54):** menu Laporan keuangan dengan Laba rugi, Transaksi, Pembelian, Piutang pelanggan, dan Utang supplier dari data sinkron. Laba bersih berupa perkiraan (HPP retur dan selisih stok belum dihitung).
 - **Web (P37, #51):** tombol memakai ukuran dan jarak yang sama di seluruh aplikasi. Daftar tenant, pemilih tampilan, panel formulir dan aksi sinkron lebih mudah digunakan di ponsel.
 
 - **Web (P36, #50):** menu Tenant superadmin dirombak: daftar ringkas dengan pencarian, lalu halaman Detail bertab (Ringkasan, Pengguna, Kantor, Serial, Sinkron). Serial dan Personal Token menampilkan masa berlaku dan peringatan hampir berakhir. Semua form memakai validasi bahasa Indonesia dengan isian salah berwarna merah dan fokus otomatis ke isian pertama yang salah.
