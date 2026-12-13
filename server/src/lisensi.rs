@@ -15,6 +15,7 @@ use uuid::Uuid;
 use crate::{
     api::{ok, ApiError, DATA_TIDAK_VALID, PERMINTAAN_SALAH, SERIAL_TIDAK_VALID},
     auth::{sha256_hex, token_acak},
+    batas::{KlienIp, JENDELA, MAKS_AKTIVASI_PER_MENIT},
     AppState,
 };
 
@@ -42,6 +43,11 @@ const KANTOR_BUKAN_MILIK_TENANT: ApiError = ApiError::new(
     StatusCode::FORBIDDEN,
     kode::KANTOR_BUKAN_MILIK_TENANT,
     "Kantor itu bukan milik pemilik serial ini.",
+);
+const TERLALU_SERING: ApiError = ApiError::new(
+    StatusCode::TOO_MANY_REQUESTS,
+    "TERLALU_SERING",
+    "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
 );
 const TOKEN_TIDAK_VALID: ApiError = ApiError::new(
     StatusCode::UNAUTHORIZED,
@@ -121,8 +127,15 @@ type BarisSerial = (Uuid, Uuid, String, bool, String, bool, String, i32);
 
 async fn aktivasi(
     State(s): State<AppState>,
+    KlienIp(ip): KlienIp,
     body: Result<Json<ActivationRequest>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
+    if !s
+        .laju
+        .izinkan(&format!("aktivasi:{ip}"), MAKS_AKTIVASI_PER_MENIT, JENDELA)
+    {
+        return Err(TERLALU_SERING);
+    }
     let Json(r) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let device_id = batas(&r.device_id, 100).ok_or(DATA_TIDAK_VALID)?;
     let nama_perangkat = batas(&r.nama_perangkat, 100).ok_or(DATA_TIDAK_VALID)?;
