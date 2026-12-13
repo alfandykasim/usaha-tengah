@@ -9,19 +9,19 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
-| GET | `/laporan/laba-rugi` | sama | Laba rugi periode, sama dengan laporan aplikasi desktop. `P41`, `P46` |
+| GET | `/laporan/laba-rugi` | sama | Laba rugi periode, sama dengan laporan aplikasi desktop. `P41`, `P47` |
 | GET | `/laporan/jenis-usaha` | sama | Ringkasan laundry, kos, booking. `P43` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
 | GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
 | GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P41` |
-| GET | `/laporan/arus-kas` | sama | Uang masuk/keluar per metode dan rekening, modal, prive, refund. `P46` |
-| GET | `/laporan/jam-ramai` | sama | Penjualan per jam (0–23) dan per hari. `P46` |
-| GET | `/laporan/kategori` | sama | Penjualan kasir per kategori barang, retur dikurangkan. `P46` |
-| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci. `P46` |
-| GET | `/laporan/pajak` | sama | PPN, pembulatan, dan DPP penjualan kasir. `P46` |
-| GET | `/laporan/saldo-kas` | sama | Saldo tiap kas dan rekening (tanpa filter tanggal). `P46` |
-| GET | `/laporan/kerugian` | sama | Barang rusak/hilang, selisih opname, dan riwayat opname. `P46` |
+| GET | `/laporan/arus-kas` | sama | Uang masuk/keluar per metode dan rekening, modal, prive, refund. `P47` |
+| GET | `/laporan/jam-ramai` | sama | Penjualan per jam (0–23) dan per hari. `P47` |
+| GET | `/laporan/kategori` | sama | Penjualan kasir per kategori barang, retur dikurangkan. `P47` |
+| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci. `P47` |
+| GET | `/laporan/pajak` | sama | PPN, pembulatan, dan DPP penjualan kasir. `P47` |
+| GET | `/laporan/saldo-kas` | sama | Saldo tiap kas dan rekening (tanpa filter tanggal). `P47` |
+| GET | `/laporan/kerugian` | sama | Barang rusak/hilang, selisih opname, dan riwayat opname. `P47` |
 
 ## Parameter umum
 
@@ -100,7 +100,7 @@ Angka **sama dengan laporan Laba rugi di aplikasi desktop** (`report()` di Usaha
 - `laba_bersih = laba_kotor + pendapatan_lain − biaya_total − kerugian_barang + kelebihan_barang − penyusutan`.
 - `pembelian`: modul `pembelian`; hanya informasi, **bukan biaya** (masuk persediaan, jadi biaya lewat HPP).
 
-### Laporan lainnya (P46)
+### Laporan lainnya (P47)
 
 Semua memakai `dari`, `sampai`, `kantor_id` (kecuali dicatat) dan membungkus hasil di `data.<kunci>` bersama `data_per`. Angkanya diuji terhadap kode aplikasi desktop lewat data golden (`server/tests/golden`).
 

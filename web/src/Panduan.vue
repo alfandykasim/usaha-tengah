@@ -43,7 +43,7 @@ defineEmits<{ tutup: [] }>()
     <template v-if="role === 'superadmin' && !impersonasi">
       <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-tenant">
         <h2 id="p-tenant" class="text-lg font-semibold">4. Superadmin: tenant dan serial</h2>
-        <p>Buka <strong>Tenant &amp; serial</strong> di sidebar untuk mengelola usaha dan lisensinya. Cari pemilik atau manajer dan reset kata sandinya di menu <strong>Pengguna</strong>.</p>
+        <p>Buka <strong>Tenant &amp; serial</strong> di sidebar untuk mengelola usaha dan lisensinya. Cari pemilik atau manajer dan reset kata sandinya di menu <strong>Pengguna</strong>. Tab <strong>Ringkasan</strong> pada Detail tenant menampilkan omzet, transaksi, dan kas bulan ini sebagai pratinjau cepat.</p>
         <ol class="list-decimal pl-6">
           <li><strong>Membuat tenant</strong>: isi nama usaha, email pemilik, dan kata sandi sementara (minimal 8 karakter), lalu <strong>Buat tenant</strong>. Berikan email dan kata sandi itu ke pelanggan.</li>
           <li><strong>Membuat serial</strong>: di kartu <strong>Buat serial baru</strong> pilih tenant, isi nama di serial, tanggal berakhir, dan maksimum perangkat, lalu <strong>Buat serial</strong>. Serial langsung terdaftar dan hanya tampil sekali: salin untuk pelanggan. Kartu ini butuh <code>KUNCI_PENERBIT_SERIAL</code> di server.</li>
