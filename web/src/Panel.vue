@@ -76,6 +76,8 @@ const menu = computed(() => [
   { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, tid: 'buka-panduan' },
   ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Ganti kata sandi', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
 ])
+// Empat menu pertama jadi tab bawah; sisanya (Pengaturan, Panduan, Ganti sandi, Keluar) di laci Lainnya.
+const tabBawah = computed(() => menu.value.slice(0, 4))
 const judul = computed(() => menu.value.find((m) => m.id === props.halaman)?.label)
 
 function pilih(h: Halaman) {
@@ -153,14 +155,31 @@ async function keluar() {
         </nav>
         <Badge variant="brand" size="sm">{{ namaPeran[role] }}</Badge>
       </header>
-      <header v-else class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-2" data-testid="bilah-mobile">
-        <button ref="tombolMenu" type="button" class="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent" :aria-expanded="terbuka" aria-controls="sidebar-panel" aria-label="Buka menu" @click="terbuka = true"><Menu :size="20" aria-hidden="true" /></button>
+      <header v-else class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4" data-testid="bilah-mobile">
         <p class="min-w-0 flex-1 truncate font-semibold" data-testid="judul-halaman">{{ judul }}</p>
         <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ namaPeran[role] }}</Badge>
       </header>
       <slot name="spanduk" />
-      <div id="konten-panel" class="panel-halaman" tabindex="-1"><slot /></div>
+      <div id="konten-panel" class="panel-halaman" :class="!desktop && 'pb-24'" tabindex="-1"><slot /></div>
     </div>
+    <!-- Mobile (gaya PWA): menu utama di bawah layar; sisanya lewat tab Lainnya yang membuka laci. -->
+    <nav v-if="!desktop" class="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]" aria-label="Menu bawah" data-testid="menu-bawah" :inert="terbuka || undefined">
+      <button
+        v-for="m in tabBawah"
+        :key="m.id"
+        type="button"
+        :data-testid="`tab-${m.id}`"
+        :aria-current="halaman === m.id ? 'page' : undefined"
+        class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium"
+        :class="halaman === m.id ? 'text-primary' : 'text-muted-foreground'"
+        @click="pilih(m.id)"
+      >
+        <component :is="m.ikon" :size="22" aria-hidden="true" /><span class="max-w-full truncate">{{ m.label }}</span>
+      </button>
+      <button ref="tombolMenu" type="button" class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-muted-foreground" :aria-expanded="terbuka" aria-controls="sidebar-panel" aria-label="Buka menu" @click="terbuka = true">
+        <Menu :size="22" aria-hidden="true" /><span>Lainnya</span>
+      </button>
+    </nav>
   </div>
 </template>
 

@@ -143,6 +143,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 #### Aturan pemilihan layout
 
 - Lebar viewport di bawah **1024 piksel CSS** memakai layout **Mobile**, termasuk tablet sempit. Mulai **1024 piksel CSS** memakai layout **Desktop**.
+- **Navigasi mobile bergaya PWA:** menu utama berupa bilah tab di bawah layar (empat menu pertama sesuai peran, ikon di atas label, area sentuh minimal 44 px, hormati safe-area) dan tab **Lainnya** membuka laci berisi sisa menu, Panduan, Ganti kata sandi, dan Keluar. Bilah atas mobile hanya memuat judul dan peran. Bilah simpan dan panel menyesuaikan tinggi bilah bawah.
 - Pilih satu template aktif berdasarkan viewport. Perubahan ukuran jendela atau orientasi harus memperbarui pilihan layout. Gunakan media query sebagai pemilih template dan hentikan penggunaan satu template responsif yang hanya mengubah jumlah kolom atau menyembunyikan elemen.
 - Bagikan komponen IDDS, konten landing, data laporan, aturan peran, dan aksi antar-template. Saat layout berpindah, pertahankan halaman aktif, filter, serta isian yang belum disimpan. Tutup panel sementara yang tidak ada di layout tujuan dan pindahkan fokus ke kontrol yang relevan. Satu halaman hanya memuat satu salinan navigasi aktif dan satu siklus pengambilan data.
 - Satu URL tetap berlaku untuk kedua layout. Lebar layar tidak menentukan akses. Pemilik, manajer, superadmin, dan sesi **Lihat sebagai** mengikuti izin yang sama pada kedua layout.
