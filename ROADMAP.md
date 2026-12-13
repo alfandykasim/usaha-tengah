@@ -52,4 +52,5 @@ v1.0  Rilis ke pelanggan pertama
 - [ ] **`P31`** — Kredensial sinkron dikelola Superadmin dan satu database per kantor (#45).
 - [x] **`P28`** — Terapkan layout adaptif desktop dan mobile untuk landing page serta dasbor. Rancangan ditetapkan di [bagian 4.3](dokumen/planning.md#43-rancangan-tampilan-adaptif-p28).
 - [x] **`P29`** — Monitor sinkron superadmin untuk melihat status kantor lintas tenant aktif.
+- [ ] **`P32`** — Template mobile untuk halaman form: Pengguna, Pengaturan usaha, Ganti kata sandi, Konfigurasi landing (#46).
 - [x] **`P30`** — Mode Daftar/Kartu yang dapat dipakai ulang pada panel dan menu Detail Tenant superadmin.
