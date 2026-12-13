@@ -15,11 +15,12 @@ Sumber kebenaran antarmuka antara **server pusat** (repo ini) dan **aplikasi Usa
 - **Versi API** ada di path. Perubahan yang merusak (hapus/ubah nama/ubah arti) → `/api/v2`; `v1` tetap hidup sampai semua klien pindah. Menambah kolom/endpoint tidak menaikkan versi.
 - **Versi aplikasi** dikirim klien di header `X-Skema-Versi: <angka>` (versi skema database lokal UsahaKu) dan `X-App-Versi: <semver>`. Bila terlalu lama atau terlalu baru → `426` `APLIKASI_PERLU_DIPERBARUI`.
 
-### Autentikasi (dua jenis)
+### Autentikasi
 
 | Pemanggil | Cara | Dipakai untuk |
 | :--- | :--- | :--- |
 | Perangkat UsahaKu | `Authorization: Bearer <token_perangkat>` (string buram yang didapat dari aktivasi; klien menyimpannya apa adanya) | `/aktivasi` (tanpa token), `/lisensi/*`, `/sinkron/*` |
+| Desktop UsahaKu (laporan) | `Authorization: Bearer <personal_token>` dan `X-Secret-Key` | `/api/v2/sinkron/*` |
 | Pengguna web | **Cookie sesi** (HttpOnly) dari `POST /auth/login`, pada domain yang sama dengan API | `/auth/*`, `/laporan/*`, `/kantor`, `/pengguna/*`, `/tenant/profil`, `/admin/*` |
 
 - Peran pengguna web: `owner` (laporan dan pengelolaan pengguna tenant sendiri), `manajer` (laporan tenant sendiri), dan `superadmin` (pengelolaan pusat).
@@ -61,6 +62,7 @@ Galat:
 | Modul | Berkas | Pemanggil | Sifat |
 | :--- | :--- | :--- | :--- |
 | Lisensi & aktivasi | [docs/api/lisensi.md](docs/api/lisensi.md) | Perangkat | Lintas repo |
+| Kredensial & sinkron laporan | [docs/api/kredensial-sinkron.md](docs/api/kredensial-sinkron.md) | Desktop dan web pemilik | Lintas repo / internal |
 | Sinkron data | [docs/api/sinkron.md](docs/api/sinkron.md) | Perangkat | Lintas repo |
 | Login web | [docs/api/auth.md](docs/api/auth.md) | Web | Internal |
 | Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (pemilik, manajer, superadmin via impersonate) | Internal |
@@ -69,6 +71,6 @@ Galat:
 | Pengguna | [docs/api/pengguna.md](docs/api/pengguna.md) | Web (pemilik) | Internal |
 | Profil tenant | [docs/api/pengaturan.md](docs/api/pengaturan.md) | Web (pemilik) | Internal |
 
-## Rancangan API v2 untuk sinkron desktop
+## API v2 untuk sinkron desktop
 
-Lihat [Kontrak Secret Key dan Personal Token](docs/api/kredensial-sinkron.md) untuk pengganti autentikasi sinkron v1.
+Lihat [Kontrak Secret Key dan Personal Token](docs/api/kredensial-sinkron.md) untuk sinkron laporan opsional serta pengelolaan kredensial oleh pemilik.

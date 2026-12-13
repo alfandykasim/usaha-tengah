@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
+import KredensialSinkron from './KredensialSinkron.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
@@ -105,5 +106,6 @@ onMounted(muat)
         </div>
       </fieldset>
     </form>
+    <KredensialSinkron v-if="profil" />
   </main>
 </template>
