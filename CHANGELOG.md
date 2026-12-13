@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Sinkron (P35, #49):** Personal Token punya batas kedaluwarsa (`berlaku_hari`, bawaan 365 hari, maksimal 3650). Token yang lewat batas ditolak seperti token dicabut. Migrasi `0010`.
 - **Serial (P34, #48):** superadmin bisa membuat serial UK1 langsung di web (nama, tanggal berakhir, maksimum perangkat). Serial tampil sekali dan otomatis terdaftar. Aktifkan dengan `KUNCI_PENERBIT_SERIAL`.
 - **Sinkron (P33, #47):** pengelolaan kredensial pindah ke Detail Tenant (tanpa dropdown usaha), Secret Key bisa dibuat ulang, dan tombol **Unduh panduan PDF** mencetak lembar serah terima beserta langkah di desktop.
 - **Web (P32):** landing page didesain ulang: hero dengan pratinjau laporan, fitur berpola kisi, langkah berpenghubung, harga dengan paket sorotan, dan pita kontak. Di mobile navigasi pindah ke bilah tab bawah dengan laci Menu dan penanda bagian aktif.
