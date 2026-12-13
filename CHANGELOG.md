@@ -32,3 +32,4 @@
 - **Dokumen:** README menjelaskan bahwa server membaca variabel lingkungan (bukan `.env`) dan memperbarui langkah akun superadmin.
 - **Web superadmin (P14):** tampilan audit log (waktu, aktor, aksi, target, IP) dengan filter aksi di halaman superadmin.
 - **Server:** `.env` dimuat otomatis saat start (variabel lingkungan yang sudah ada tidak ditimpa); `WEB_DIR` bawaan menjadi `web/dist` dan `.env.example` tidak lagi menimpa `WEB_DIR` image Docker.
+- **Login (P15):** `POST /auth/ganti-kata-sandi` (kata sandi lama diverifikasi dan dibatasi 5 kali salah per 15 menit, sesi lain dicabut, tercatat di audit log, ditolak untuk sesi impersonate) dan form "Ganti kata sandi" di web.

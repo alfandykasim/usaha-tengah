@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::{
-    api::{ok, ApiError, PERMINTAAN_SALAH},
+    api::{ok, ApiError, DILARANG, GALAT_SERVER, PERMINTAAN_SALAH},
     audit::catat,
     batas::{KlienIp, JENDELA, MAKS_LOGIN_PER_MENIT},
     AppState,
@@ -44,6 +44,11 @@ const TERLALU_SERING: ApiError = ApiError::new(
     StatusCode::TOO_MANY_REQUESTS,
     "TERLALU_SERING",
     "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
+);
+const SANDI_LAMA_SALAH: ApiError = ApiError::new(
+    StatusCode::FORBIDDEN,
+    "SANDI_LAMA_SALAH",
+    "Kata sandi lama salah.",
 );
 const DATA_TIDAK_VALID: ApiError = ApiError::new(
     StatusCode::UNPROCESSABLE_ENTITY,
@@ -298,8 +303,80 @@ async fn saya(
     profil(&state, &sesi).await
 }
 
+#[derive(Deserialize)]
+struct GantiSandi {
+    kata_sandi_lama: String,
+    kata_sandi_baru: String,
+}
+
+/// Mengganti kata sandi sendiri. Sesi impersonate ditolak: superadmin tidak boleh mengubah kredensial pemilik.
+async fn ganti_kata_sandi(
+    State(state): State<AppState>,
+    KlienIp(ip): KlienIp,
+    sesi: Sesi,
+    body: Result<Json<GantiSandi>, JsonRejection>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if sesi.impersonated_by.is_some() {
+        return Err(DILARANG);
+    }
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let (lama, baru) = (b.kata_sandi_lama, b.kata_sandi_baru);
+    if lama.is_empty()
+        || lama.len() > MAKS_PANJANG_KATA_SANDI
+        || !(8..=MAKS_PANJANG_KATA_SANDI).contains(&baru.len())
+        || lama == baru
+    {
+        return Err(DATA_TIDAK_VALID);
+    }
+    // Batas percobaan per akun: sesi yang dicuri tidak bisa dipakai menebak kata sandi lama.
+    let kunci = format!("sandi:{}", sesi.user_id);
+    if state.pembatas.terkunci(&kunci) {
+        return Err(TERLALU_SERING);
+    }
+    let hash_lama: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+        .bind(sesi.user_id)
+        .fetch_one(&state.db)
+        .await?;
+    let benar = tokio::task::spawn_blocking(move || cocok(&lama, &hash_lama))
+        .await
+        .unwrap_or(false);
+    if !benar {
+        state.pembatas.gagal(&kunci);
+        return Err(SANDI_LAMA_SALAH);
+    }
+    state.pembatas.berhasil(&kunci);
+    let hash_baru = tokio::task::spawn_blocking(move || hash_kata_sandi(&baru))
+        .await
+        .map_err(|_| GALAT_SERVER)?;
+
+    // Sesi lain (perangkat lain, atau penyerang yang memegang sesi lama) dicabut; sesi ini tetap.
+    let mut tx = state.db.begin().await?;
+    sqlx::query("UPDATE users SET password_hash = $2 WHERE id = $1")
+        .bind(sesi.user_id)
+        .bind(hash_baru)
+        .execute(&mut *tx)
+        .await?;
+    let dicabut = sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND id_hash <> $2")
+        .bind(sesi.user_id)
+        .bind(&sesi.id_hash)
+        .execute(&mut *tx)
+        .await?;
+    catat(
+        &mut *tx,
+        Some(sesi.user_id),
+        "kata_sandi.ganti",
+        None,
+        json!({ "sesi_dicabut": dicabut.rows_affected() }),
+        &ip,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(ok(json!({})))
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .route("/auth/ganti-kata-sandi", post(ganti_kata_sandi))
         .route("/auth/login", post(login))
         .route("/auth/logout", post(logout))
         .route("/auth/saya", get(saya))
@@ -311,6 +388,223 @@ mod tests {
 
     use super::*;
     use crate::tes_util::*;
+
+    async fn ganti(
+        db: &PgPool,
+        cookie: Option<&str>,
+        lama: &str,
+        baru: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let body = json!({ "kata_sandi_lama": lama, "kata_sandi_baru": baru });
+        let (status, _, body) =
+            kirim(db, "POST", "/api/v1/auth/ganti-kata-sandi", body, cookie).await;
+        (status, body)
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn ganti_kata_sandi_mencabut_sesi_lain_dan_mengganti_hash(db: PgPool) {
+        buat_user(&db, "a@x.id", "owner").await;
+        let ini = masuk(&db, "a@x.id").await;
+        let lain = masuk(&db, "a@x.id").await;
+        let hash_awal: String = sqlx::query_scalar("SELECT password_hash FROM users")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+
+        let (status, body) = ganti(&db, Some(&ini), SANDI, "kata-sandi-baru-9").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let hash_baru: String = sqlx::query_scalar("SELECT password_hash FROM users")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert!(hash_baru.starts_with("$argon2id$") && hash_baru != hash_awal);
+        assert_eq!(
+            kirim(&db, "GET", "/api/v1/auth/saya", json!(null), Some(&ini))
+                .await
+                .0,
+            StatusCode::OK,
+            "sesi ini tetap"
+        );
+        assert_eq!(
+            kirim(&db, "GET", "/api/v1/auth/saya", json!(null), Some(&lain))
+                .await
+                .0,
+            StatusCode::UNAUTHORIZED,
+            "sesi lain dicabut"
+        );
+
+        let login = |kata: &'static str| {
+            let db = db.clone();
+            async move {
+                kirim(
+                    &db,
+                    "POST",
+                    "/api/v1/auth/login",
+                    json!({ "email": "a@x.id", "kata_sandi": kata }),
+                    None,
+                )
+                .await
+                .0
+            }
+        };
+        assert_eq!(
+            login(SANDI).await,
+            StatusCode::UNAUTHORIZED,
+            "kata sandi lama tidak berlaku"
+        );
+        assert_eq!(login("kata-sandi-baru-9").await, StatusCode::OK);
+
+        // Tercatat tanpa kata sandi.
+        let audit: String = sqlx::query_scalar(
+            "SELECT row_to_json(a)::text FROM audit_log a WHERE aksi = 'kata_sandi.ganti'",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert!(
+            !audit.contains("kata-sandi-baru-9")
+                && !audit.contains(SANDI)
+                && audit.contains("\"sesi_dicabut\": 1"), // jsonb::text memberi spasi setelah titik dua
+            "{audit}"
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn kata_sandi_lama_salah_ditolak_dan_dibatasi(db: PgPool) {
+        buat_user(&db, "a@x.id", "owner").await;
+        let cookie = masuk(&db, "a@x.id").await;
+        let app = crate::app(AppState::baru(db.clone(), false), "/tidak-ada");
+        let coba = |lama: &'static str| {
+            let app = app.clone();
+            let cookie = cookie.clone();
+            async move {
+                let body =
+                    json!({ "kata_sandi_lama": lama, "kata_sandi_baru": "kata-sandi-baru-9" });
+                let (status, _, body) = kirim_ke(
+                    app,
+                    "POST",
+                    "/api/v1/auth/ganti-kata-sandi",
+                    body,
+                    Some(&cookie),
+                )
+                .await;
+                (status, body["error"]["kode"].as_str().map(str::to_string))
+            }
+        };
+        for _ in 0..MAKS_GAGAL {
+            assert_eq!(
+                coba("salah-total").await,
+                (StatusCode::FORBIDDEN, Some("SANDI_LAMA_SALAH".into()))
+            );
+        }
+        // Setelah terkunci, kata sandi lama yang benar pun ditolak; hash tidak berubah.
+        assert_eq!(
+            coba(SANDI).await,
+            (StatusCode::TOO_MANY_REQUESTS, Some("TERLALU_SERING".into()))
+        );
+        let ok: bool = sqlx::query_scalar(
+            "SELECT password_hash = (SELECT password_hash FROM users LIMIT 1) FROM users",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert!(ok);
+        assert_eq!(
+            kirim(
+                &db,
+                "POST",
+                "/api/v1/auth/login",
+                json!({ "email": "a@x.id", "kata_sandi": SANDI }),
+                None
+            )
+            .await
+            .0,
+            StatusCode::OK,
+            "kata sandi lama masih berlaku"
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn sesi_impersonate_tidak_boleh_mengganti_kata_sandi(db: PgPool) {
+        let admin = buat_user(&db, "admin@x.id", "superadmin").await;
+        let pemilik = buat_user(&db, "a@x.id", "owner").await;
+        buat_tenant(&db, "Warung", pemilik).await;
+        let (_, h, _) = kirim(
+            &db,
+            "POST",
+            "/api/v1/admin/impersonate",
+            json!({ "user_id": pemilik }),
+            Some(&masuk(&db, "admin@x.id").await),
+        )
+        .await;
+        let imp = h[header::SET_COOKIE]
+            .to_str()
+            .unwrap()
+            .strip_prefix("sesi=")
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string();
+        let sebelum: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+            .bind(pemilik)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+
+        // Walau kata sandi lama benar (superadmin tidak tahu, tapi pun bila tahu), impersonate ditolak.
+        let (status, body) = ganti(&db, Some(&imp), SANDI, "diganti-admin-9").await;
+        assert_eq!(
+            (status, body["error"]["kode"].as_str()),
+            (StatusCode::FORBIDDEN, Some("DILARANG"))
+        );
+        let sesudah: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+            .bind(pemilik)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(sebelum, sesudah);
+        let _ = admin;
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn ganti_kata_sandi_validasi_dan_wajib_sesi(db: PgPool) {
+        buat_user(&db, "a@x.id", "superadmin").await;
+        let cookie = masuk(&db, "a@x.id").await;
+        for (lama, baru) in [
+            (SANDI, SANDI),
+            (SANDI, "pendek"),
+            ("", "kata-sandi-baru-9"),
+            (SANDI, &"x".repeat(1025)[..]),
+        ] {
+            assert_eq!(
+                ganti(&db, Some(&cookie), lama, baru).await.0,
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "{lama:?} {}",
+                baru.len()
+            );
+        }
+        assert_eq!(
+            ganti(&db, None, SANDI, "kata-sandi-baru-9").await.0,
+            StatusCode::UNAUTHORIZED
+        );
+        let (status, _, _) = kirim(
+            &db,
+            "POST",
+            "/api/v1/auth/ganti-kata-sandi",
+            json!({ "kata_sandi_lama": SANDI }),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        // Superadmin juga boleh mengganti kata sandinya sendiri.
+        assert_eq!(
+            ganti(&db, Some(&cookie), SANDI, "kata-sandi-baru-9")
+                .await
+                .0,
+            StatusCode::OK
+        );
+    }
 
     #[sqlx::test(migrations = "../migrations")]
     async fn login_benar_membuat_sesi_dengan_cookie_aman(db: PgPool) {
