@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import Admin from './Admin.vue'
+import SystemSettings from './SystemSettings.vue'
 import AdminPengguna from './AdminPengguna.vue'
 import GantiSandi from './GantiSandi.vue'
 import Landing from './Landing.vue'
@@ -93,6 +94,7 @@ onMounted(muatSaya)
         />
         <Dasbor v-else @keluar="saya = false" />
       </template>
+      <SystemSettings v-else-if="halaman === 'sistem'" @keluar="saya = false" />
       <AdminPengguna v-else-if="halaman === 'admin-pengguna'" @keluar="saya = false" />
       <MonitorSinkron v-else-if="halaman === 'monitor-sinkron'" @keluar="saya = false" />
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />

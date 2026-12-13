@@ -5,7 +5,7 @@ import { Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'monitor-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -70,6 +70,7 @@ const menuAdmin = [
   { id: 'monitor-sinkron' as const, label: 'Monitor sinkron', ikon: RefreshCw },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
   { id: 'landing' as const, label: 'Landing page', ikon: Globe },
+  { id: 'sistem' as const, label: 'Pengaturan sistem', ikon: Settings },
 ]
 const menu = computed(() => [
   ...(props.role === 'superadmin' ? menuAdmin : [...menuPemilik, ...(props.role === 'owner' && !props.impersonasi ? menuKelola : [])]).map((m) => ({ ...m, tid: `buka-${m.id}` })),

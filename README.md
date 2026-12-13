@@ -121,3 +121,11 @@ Alur Issue → branch → commit → MR ada di [CONTRIBUTING.md](CONTRIBUTING.md
 ## Dokumen
 - Rencana, arsitektur, skema database: [dokumen/planning.md](dokumen/planning.md)
 - Kontrak API: [API-CONTRACT.md](API-CONTRACT.md)
+
+### Pengaturan sistem
+
+Buka **Superadmin → Pengaturan sistem** atau **Lainnya → Pengaturan sistem** di ponsel. Nilai database menggantikan bawaan server sampai Anda memilih **Gunakan bawaan**. Perubahan dari menu langsung berlaku. Perubahan berkas `.env` memerlukan restart backend.
+
+- **Penerbitan serial** memakai kunci privat Ed25519 dari alat `buat-serial` UsahaKu. Gunakan isi berkas `~/.usahaku/serial-signing.key` atau berkas yang ditunjuk `USAHAKU_SERIAL_KEY` di komputer penerbit. Harus cocok dengan kunci publik aplikasi. Jangan membuat pasangan baru untuk aplikasi yang sudah beredar.
+- Untuk menyimpan kunci lewat menu, pasang `KUNCI_ENKRIPSI_SINKRON` tetap di server dan gunakan HTTPS di produksi. Cadangkan kunci enkripsi terpisah dari database. Jangan mengganti kunci yang sudah dipakai karena kredensial lama tidak akan terbaca. Pilihan lain adalah memasang `KUNCI_PENERBIT_SERIAL` langsung di lingkungan server atau tetap menerbitkan secara luring dan memilih **Daftarkan serial**.
+- **Versi skema sinkron** mengikuti `SKEMA_VERSI_MIN` dan `SKEMA_VERSI_MAKS` (bawaan 1 sampai 1000). Pastikan rentang mencakup semua versi kantor yang masih digunakan.

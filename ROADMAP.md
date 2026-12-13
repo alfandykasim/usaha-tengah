@@ -56,3 +56,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P35`** — Personal Token sinkron punya batas kedaluwarsa (#49).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P30`** — Mode Daftar/Kartu yang dapat dipakai ulang pada panel dan menu Detail Tenant superadmin.
+- [x] **`P38`** — Pengaturan sistem superadmin dengan bawaan lingkungan, enkripsi, reset dan audit (#52).
