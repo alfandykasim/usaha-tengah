@@ -39,7 +39,7 @@ const TENANT_TIDAK_DITEMUKAN: ApiError = ApiError::new(
 );
 
 /// Sesi superadmin. Sesi impersonate berperan `owner`, jadi otomatis ditolak.
-pub struct Superadmin;
+pub struct Superadmin(pub Sesi);
 
 impl FromRequestParts<AppState> for Superadmin {
     type Rejection = ApiError;
@@ -49,7 +49,7 @@ impl FromRequestParts<AppState> for Superadmin {
         if sesi.role != "superadmin" {
             return Err(DILARANG);
         }
-        Ok(Self)
+        Ok(Self(sesi))
     }
 }
 
