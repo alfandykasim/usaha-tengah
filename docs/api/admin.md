@@ -6,6 +6,8 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | :--- | :--- | :--- | :--- |
 | GET | `/admin/tenant` | superadmin | Daftar tenant. `P4` |
 | POST | `/admin/tenant` | superadmin | Buat tenant dan akun pemilik (email + kata sandi sementara). `P4` |
+| GET | `/admin/pengguna` | superadmin | Daftar pemilik dan manajer lintas tenant. `P25` |
+| POST | `/admin/pengguna/{id}/reset-kata-sandi` | superadmin | Reset kata sandi satu akun tenant dan akhiri sesinya. `P25` |
 | GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
 | POST | `/admin/serial` | superadmin | Daftarkan serial ke tenant: `tenant_id`, `serial`, `maks_perangkat` (bawaan 1), `catatan`. Bila penerbitan di web diputuskan (planning bagian 8, nomor 1), body boleh berisi `nama` + `berakhir` sebagai ganti `serial`. `P4` |
 | POST | `/admin/serial/:id/cabut` | superadmin | Cabut serial (perangkat terikat tidak bisa aktivasi ulang). `P4` |
@@ -19,7 +21,9 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmin → `403` `DILARANG`; tanpa sesi → `401` `SESI_TIDAK_VALID`. Sesi impersonate tidak boleh memakai endpoint ini.
 
 - `POST /admin/tenant` — body `{ "nama", "email", "kata_sandi" }` (kata sandi sementara, 8–1024 karakter) → `201 { "tenant": {id, nama}, "pemilik": {id, email} }`. Email sudah ada → `409` `EMAIL_SUDAH_ADA`; isian tidak valid → `422` `DATA_TIDAK_VALID`. Tenant dan akun dibuat dalam satu transaksi.
-- `GET /admin/tenant` → daftar `{ id, nama, aktif, dibuat_pada, pemilik: [{ id, email }] }`, terbaru dulu (`id` pemilik dipakai untuk `POST /admin/impersonate`).
+- `GET /admin/tenant` → daftar `{ id, nama, aktif, dibuat_pada, pemilik: [{ id, email }] }`, terbaru dulu. Daftar `pemilik` memuat akun berperan `owner` (`id` pemilik dipakai untuk `POST /admin/impersonate`).
+- `GET /admin/pengguna` → daftar `{ id, email, role, aktif, tenants: [{ id, nama }] }` untuk akun `owner` dan `manajer` yang memiliki tenant. Urut menurut email. Akun nonaktif disertakan.
+- `POST /admin/pengguna/{id}/reset-kata-sandi` — body `{ "kata_sandi": "..." }` (8–1024 byte) → `200 {"data":{"id":"..."}}`. ID akun superadmin, akun tanpa tenant, atau akun yang tidak ditemukan mendapat `404`. JSON salah bentuk mendapat `400` dan panjang kata sandi yang tidak sah mendapat `422`. Status akun tetap sama. Semua sesi akun, termasuk sesi **Lihat sebagai** untuk akun tersebut, dicabut bersama perubahan kata sandi dan audit. Sesi pemilik, manajer, dan **Lihat sebagai** tidak dapat memanggil endpoint ini.
 - `POST /admin/serial` — body `{ "tenant_id", "serial", "maks_perangkat"?, "catatan"? }` → `201 { id, tenant_id, nama_di_serial, berakhir, maks_perangkat, status }`. Serial diperiksa dengan kode yang sama dengan aplikasi (spasi/baris baru dibuang). Tidak sah → `400` `SERIAL_TIDAK_VALID`; tenant tak ada → `404` `TENANT_TIDAK_DITEMUKAN`; sudah terdaftar → `409` `SERIAL_SUDAH_TERDAFTAR`; `maks_perangkat` di luar 1–1000 → `422`. Hanya serial **UK1** yang dibuat dengan `buat-serial` (kunci penerbit tetap offline; planning bagian 8, nomor 1 opsi A).
 - `GET /admin/serial?tenant_id=&status=` → daftar `{ id, tenant_id, nama_di_serial, berakhir ("YYYY-MM-DD"), maks_perangkat, status, catatan, perangkat_terpakai }`. Hash dan teks serial tidak pernah dikembalikan.
 - `POST /admin/serial/{id}/cabut` → `200 { id, status: "dicabut" }`; id tak ada → `404`. Mencabut berulang aman.
@@ -36,7 +40,7 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 
 `GET /admin/audit-log?aksi=` → `[{ "id", "waktu": "…Z", "aktor": {id, email} | null, "aksi", "target", "detail": {…}, "ip" }]`, terbaru dulu, maks 500.
 
-Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `tenant.profil_ubah` (target: ID tenant, tanpa data kontak), `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`, `login.dev` (login tanpa kata sandi, hanya dev), `landing.ubah` (detail: jumlah paket/faq, bukan isinya). Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
+Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `pengguna.reset_admin` (target: ID akun, detail: jumlah sesi dicabut), `tenant.profil_ubah` (target: ID tenant, tanpa data kontak), `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`, `login.dev` (login tanpa kata sandi, hanya dev), `landing.ubah` (detail: jumlah paket/faq, bukan isinya). Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
 
 ## Aturan
 

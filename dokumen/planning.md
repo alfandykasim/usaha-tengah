@@ -129,6 +129,7 @@ Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint bar
 | Pemilik | **Kantor** | Daftar kantor dan waktu sinkron terakhir; tanda "usang" bila lebih dari 24 jam atau belum pernah | `/kantor` |
 | Superadmin | **Tenant & serial** | Seperti halaman superadmin sekarang | `/admin/tenant`, `/admin/serial` |
 | Superadmin | **Audit log** | Catatan aksi + filter | `/admin/audit-log` |
+| Superadmin | **Pengguna** | Cari pemilik dan manajer lintas tenant, lihat status, serta reset kata sandi | `/admin/pengguna` |
 | Superadmin | **Landing page** | Pengaturan isi landing (`P17`) | `/landing`, `/admin/landing` |
 | Semua | **Panduan**, **Ganti kata sandi** | Tetap | - |
 

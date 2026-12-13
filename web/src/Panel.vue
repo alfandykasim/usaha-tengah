@@ -3,7 +3,7 @@ import { BookOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Pa
 import { computed, ref } from 'vue'
 import { api } from '@/lib/api'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'landing' | 'pengguna' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'landing' | 'pengguna' | 'admin-pengguna' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -22,6 +22,7 @@ const menuKelola = [
 ]
 const menuAdmin = [
   { id: 'utama' as const, label: 'Tenant & serial', ikon: ShieldCheck },
+  { id: 'admin-pengguna' as const, label: 'Pengguna', ikon: Users },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
   { id: 'landing' as const, label: 'Landing page', ikon: Globe },
 ]
