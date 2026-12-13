@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Web (P8):** halaman login dan laporan pemilik (ringkasan, barang terlaris, stok menipis; filter tanggal dan kantor atau gabungan; waktu sinkron terakhir). Mengikuti kontrak `docs/api/laporan.md` dari P7; belum dicoba terhadap server sungguhan.
+
 - **Deploy (P10):** `docker-compose.prod.yml` (image jadi dari CI, tanpa build di server) dan `docs/deploy.md` (hosting gratis Neon + Cloud Run/Render, server sendiri, pindah hosting, pembaruan).
 
 - **Dokumen:** rencana, kontrak API, dan alur kerja awal ditulis.
