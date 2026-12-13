@@ -35,7 +35,14 @@ Tanpa langkah `source`, server berhenti dengan `DATABASE_URL belum diisi`. Perin
 cd web && pnpm install && pnpm dev
 ```
 
-**4. Akun dan login.** Belum ada seeder; akun dibuat dengan perintah dan API di bawah.
+**4. Akun dan login.** Cara cepat: isi data contoh (hanya untuk pengembangan; ditolak bila `PUBLIC_URL` berawalan `https://`, aman diulang):
+
+```bash
+cargo run --locked -- seed-dev
+```
+Hasilnya: superadmin `admin@contoh.id` / `katasandi123`, pemilik `pemilik@contoh.id` / `sementara-1`, tenant "Warung Contoh" dengan 2 kantor, dan data penjualan 3 hari supaya laporan terisi. Lewati langkah a–c di bawah bila memakai seed.
+
+Cara manual:
 
 ```bash
 # a. Superadmin (kata sandi minimal 8 karakter, dibaca dari stdin)
@@ -51,7 +58,7 @@ curl -s -b cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/admi
 ```
 Lalu buka web dan masuk dengan `pemilik@contoh.id` / `sementara-1`. Superadmin yang login di web melihat halaman superadmin (tenant, serial, dan tombol "Lihat sebagai" untuk membuka laporan tenant lewat impersonate); langkah b dan c di atas juga bisa dilakukan di sana. Detail endpoint: [docs/api/](docs/api/).
 
-Laporan butuh data sinkron. Kirim lewat `POST /api/v1/sinkron/push` dengan token perangkat (hasil `POST /api/v1/aktivasi`), atau isi tabel `data_sinkron` langsung dengan SQL.
+Laporan butuh data sinkron (sudah ada bila memakai `seed-dev`). Kirim lewat `POST /api/v1/sinkron/push` dengan token perangkat (hasil `POST /api/v1/aktivasi`), atau isi tabel `data_sinkron` langsung dengan SQL.
 
 ## Tes dan pemeriksaan
 ```bash
