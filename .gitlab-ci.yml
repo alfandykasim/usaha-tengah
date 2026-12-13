@@ -3,6 +3,12 @@ stages: [test, build]
 server:
   stage: test
   image: rust:1
+  services:
+    - name: postgres:17
+      alias: db
+  variables:
+    POSTGRES_PASSWORD: pw
+    DATABASE_URL: postgresql://postgres:pw@db:5432/postgres
   script:
     - rustup component add clippy rustfmt
     - cargo fmt --check

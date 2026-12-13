@@ -3,7 +3,11 @@ services:
     build: .
     ports: ["3000:3000"]
     env_file: .env
-    depends_on: [db]
+    environment:
+      DATABASE_URL: postgresql://usaha:usaha@db:5432/usaha
+    depends_on:
+      db:
+        condition: service_healthy
   db:
     image: postgres:17
     environment:
@@ -11,5 +15,9 @@ services:
       POSTGRES_PASSWORD: usaha
       POSTGRES_DB: usaha
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usaha"]
+      interval: 3s
+      retries: 10
 volumes:
   pgdata:
