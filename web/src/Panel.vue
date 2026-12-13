@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { BookOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Package, ScrollText, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
+import { BookOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, Wallet, X } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { api } from '@/lib/api'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'landing' | 'pengguna' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'kantor' | 'audit' | 'landing' | 'pengguna' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -16,14 +16,17 @@ const menuPemilik = [
   { id: 'stok' as const, label: 'Stok', ikon: Package },
   { id: 'kantor' as const, label: 'Kantor', ikon: Building2 },
 ]
-const menuKelola = { id: 'pengguna' as const, label: 'Pengguna', ikon: Users }
+const menuKelola = [
+  { id: 'pengguna' as const, label: 'Pengguna', ikon: Users },
+  { id: 'pengaturan' as const, label: 'Pengaturan usaha', ikon: Settings },
+]
 const menuAdmin = [
   { id: 'utama' as const, label: 'Tenant & serial', ikon: ShieldCheck },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },
   { id: 'landing' as const, label: 'Landing page', ikon: Globe },
 ]
 const menu = computed(() => [
-  ...(props.role === 'superadmin' ? menuAdmin : [...menuPemilik, ...(props.role === 'owner' && !props.impersonasi ? [menuKelola] : [])]).map((m) => ({ ...m, tid: `buka-${m.id}` })),
+  ...(props.role === 'superadmin' ? menuAdmin : [...menuPemilik, ...(props.role === 'owner' && !props.impersonasi ? menuKelola : [])]).map((m) => ({ ...m, tid: `buka-${m.id}` })),
   { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, tid: 'buka-panduan' },
   ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Ganti kata sandi', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
 ])
@@ -57,7 +60,7 @@ async function keluar() {
         <span class="text-lg font-bold text-primary">UsahaKu</span>
         <button type="button" class="rounded-lg p-1 hover:bg-accent lg:hidden" aria-label="Tutup menu" @click="terbuka = false"><X :size="18" aria-hidden="true" /></button>
       </div>
-      <nav class="flex flex-1 flex-col gap-1 px-3">
+      <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
         <button
           v-for="m in menu"
           :key="m.id"

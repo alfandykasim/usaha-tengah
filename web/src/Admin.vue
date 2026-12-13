@@ -30,6 +30,7 @@ const AKSI = [
   'login.gagal',
   'logout',
   'tenant.buat',
+  'tenant.profil_ubah',
   'serial.daftar',
   'serial.cabut',
   'impersonate.mulai',

@@ -203,6 +203,7 @@ test.each([
     await flushPromises()
     const menu = w.find('[data-testid=buka-pengguna]')
     expect(menu.exists()).toBe(visible)
+    expect(w.find('[data-testid=buka-pengaturan]').exists()).toBe(visible)
     if (visible) {
       await menu.trigger('click')
       await flushPromises()
@@ -216,3 +217,59 @@ test.each([
     w.unmount()
   },
 )
+
+test('pemilik dapat menyimpan profil usaha dan nama di sidebar ikut berubah', async () => {
+  const fetchMock = vi.fn((url: string, options?: RequestInit) => {
+    if (url.endsWith('/auth/saya')) {
+      return Promise.resolve(
+        ok({
+          email: 'pemilik@contoh.id',
+          role: 'owner',
+          tenant: { nama: 'Toko Lama' },
+          impersonated_by: null,
+        }),
+      )
+    }
+    if (url.endsWith('/tenant/profil')) {
+      return Promise.resolve(
+        ok(
+          options?.method === 'PUT'
+            ? {
+                nama: 'Toko Baru',
+                email_kontak: 'toko@contoh.id',
+                telepon: null,
+              }
+            : { nama: 'Toko Lama', email_kontak: null, telepon: null },
+        ),
+      )
+    }
+    return Promise.resolve(ok({ ...laporan, baris: [], produk: [] }))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-pengaturan]').trigger('click')
+  await flushPromises()
+  expect(
+    (w.get('input[autocomplete=organization]').element as HTMLInputElement)
+      .value,
+  ).toBe('Toko Lama')
+  expect(w.get('button[type=submit]').attributes('disabled')).toBeDefined()
+  await w.get('input[autocomplete=organization]').setValue('Toko Baru')
+  await w.get('input[type=email]').setValue('toko@contoh.id')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(
+    fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')?.[1]
+      ?.body,
+  ).toBe(
+    JSON.stringify({
+      nama: 'Toko Baru',
+      email_kontak: 'toko@contoh.id',
+      telepon: '',
+    }),
+  )
+  expect(w.get('aside').text()).toContain('Toko Baru')
+  expect(w.get('[role=status]').text()).toContain('Profil usaha tersimpan.')
+  w.unmount()
+})

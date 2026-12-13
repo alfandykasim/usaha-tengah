@@ -23,6 +23,7 @@ const NAMA = { owner: 'Pemilik', manajer: 'Manajer' } as const
 const HAK = [
   { superadmin: false, nama: 'Lihat dasbor, penjualan, kas, stok, kantor', owner: true, manajer: true, kasir: false },
   { superadmin: false, nama: 'Kelola pengguna dan hak akses', owner: true, manajer: false, kasir: false },
+  { superadmin: false, nama: 'Ubah profil usaha', owner: true, manajer: false, kasir: false },
   { superadmin: true, nama: 'Ganti kata sandi sendiri', owner: true, manajer: true, kasir: false },
   { superadmin: false, nama: 'Transaksi di aplikasi kasir', owner: false, manajer: false, kasir: true },
   { nama: 'Kelola tenant, serial, audit, dan halaman depan', owner: false, manajer: false, kasir: false, superadmin: true },

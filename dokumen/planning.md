@@ -125,6 +125,7 @@ Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint bar
 | Pemilik | **Penjualan** | Per hari / per barang / per kantor (pilihan tampilan), penjualan, retur, laba barang | `/laporan/penjualan` |
 | Pemilik | **Kas** | Total masuk, keluar, saldo; per metode bayar; per periode | `/laporan/kas` |
 | Pemilik | **Stok** | Semua barang, cari nama, filter hanya yang menipis | `/laporan/stok` |
+| Pemilik | **Pengaturan usaha** | Nama usaha, email kontak, dan nomor telepon | `/tenant/profil` |
 | Pemilik | **Kantor** | Daftar kantor dan waktu sinkron terakhir; tanda "usang" bila lebih dari 24 jam atau belum pernah | `/kantor` |
 | Superadmin | **Tenant & serial** | Seperti halaman superadmin sekarang | `/admin/tenant`, `/admin/serial` |
 | Superadmin | **Audit log** | Catatan aksi + filter | `/admin/audit-log` |
@@ -139,7 +140,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 | :--- | :--- |
 | `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`manajer`/`superadmin`), `aktif`, `dibuat_pada` |
 | `sesi` | `id_hash`, `user_id`, `kedaluwarsa`, `impersonated_by` (null bila sesi biasa), `dibuat_pada` |
-| `tenants` | `id`, `nama`, `dibuat_pada`, `aktif` |
+| `tenants` | `id`, `nama`, `email_kontak`, `telepon`, `dibuat_pada`, `aktif` |
 | `tenant_anggota` | `user_id`, `tenant_id` (pemilik tenant); superadmin tidak terikat tenant |
 | `kantor` | `id`, `tenant_id`, `nama`, `dibuat_pada` |
 | `serial_terdaftar` | `id`, `tenant_id`, `hash_serial`, `nama_di_serial`, `berakhir`, `maks_perangkat` (bawaan 1), `status` (`aktif`/`dicabut`), `catatan` |

@@ -9,6 +9,7 @@ import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
 import Stok from './Stok.vue'
 import Login from './Login.vue'
+import PengaturanUsaha from './PengaturanUsaha.vue'
 import Pengguna from './Pengguna.vue'
 import Panduan from './Panduan.vue'
 import Panel, { type Halaman } from './Panel.vue'
@@ -74,6 +75,11 @@ onMounted(muatSaya)
         <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
         <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" @keluar="saya = false" />
+        <PengaturanUsaha
+          v-else-if="halaman === 'pengaturan' && saya.role === 'owner' && !saya.impersonated_by"
+          @keluar="saya = false"
+          @tersimpan="saya.tenant && (saya.tenant.nama = $event)"
+        />
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />
