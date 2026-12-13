@@ -1,6 +1,6 @@
 # Kredensial sinkron desktop (rancangan API v2)
 
-Status: kontrak untuk implementasi. Server saat ini masih menyediakan API v1.
+Status: kontrak untuk implementasi. Server saat ini masih menyediakan API v1. Sinkron ini opsional untuk laporan online yang dibuka dari mana saja. Pengguna bisa memakai UsahaKu tanpa akun UsahaCentrall atau kredensial sinkron.
 
 ## Penerbitan
 
@@ -24,7 +24,7 @@ Server mencocokkan kedua kredensial untuk usaha yang sama dan menetapkan kantor 
 | Metode | Path | Keterangan |
 | --- | --- | --- |
 | POST | `/api/v2/sinkron/hubungkan` | Validasi kredensial dan baca identitas usaha dan kantor. Badan `{}`. |
-| POST | `/api/v2/sinkron/push` | Format data, batas batch, versi skema, dan respons sama dengan [sinkron v1](sinkron.md). Autentikasi memakai kedua header di atas. |
+| POST | `/api/v2/sinkron/push` | Format data, batas batch, versi skema, dan respons sama dengan [sinkron v1](sinkron.md). Autentikasi memakai kedua header di atas. Entri `license_serial` tidak ikut dikirim. |
 | GET | `/api/v2/sinkron/status` | Format respons sama dengan v1, untuk kantor yang terikat pada token. |
 
 Respons hubungkan (`200`):
