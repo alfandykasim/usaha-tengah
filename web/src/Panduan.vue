@@ -57,15 +57,26 @@ defineEmits<{ tutup: [] }>()
         <figure><img src="/panduan/lihat-sebagai.png" alt="Spanduk 'Anda melihat sebagai' di atas laporan tenant" class="rounded border" /></figure>
       </section>
 
+      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-sinkron">
+        <h2 id="p-sinkron" class="text-lg font-semibold">6. Superadmin: sinkron laporan UsahaKu</h2>
+        <p>Buka <strong>Tenant &amp; serial</strong>, lalu kartu <strong>Sinkron laporan UsahaKu</strong>. Bila kartu menampilkan "belum diaktifkan", isi <code>KUNCI_ENKRIPSI_SINKRON</code> di server (<code>openssl rand -hex 32</code>) dan jalankan ulang server.</p>
+        <ol class="list-decimal pl-6">
+          <li>Pilih usaha, tekan <strong>Kelola sambungan</strong>, lalu <strong>Tambah kantor</strong> bila kantornya belum ada.</li>
+          <li>Pilih kantor, isi label, tekan <strong>Buat Personal Token</strong>. Token hanya tampil sekali: salin atau tekan <strong>Cetak lembar serah terima</strong> untuk diberikan ke pemilik. Token lupa? Cabut lalu buat baru.</li>
+          <li>Pemilik membuka UsahaKu desktop → <strong>Pengaturan → Backup &amp; sinkron → Server pusat</strong>, mengisi alamat HTTPS, Secret Key, dan Personal Token, lalu <strong>Hubungkan</strong>. Data terkirim otomatis saat ada internet.</li>
+          <li>Satu kantor hanya menerima satu database. Bila komputer diganti atau rusak, tekan <strong>Lepas ikatan</strong> pada kantor itu, lalu sambungkan ulang.</li>
+        </ol>
+      </section>
+
       <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-audit">
-        <h2 id="p-audit" class="text-lg font-semibold">6. Superadmin: audit log</h2>
+        <h2 id="p-audit" class="text-lg font-semibold">7. Superadmin: audit log</h2>
         <p>Menu <strong>Audit log</strong> di sidebar superadmin mencatat siapa melakukan apa dan kapan (login, ganti kata sandi, tenant, serial, impersonate, aktivasi perangkat). Pilih aksi di filter untuk menyaring. Kata sandi dan teks serial tidak pernah dicatat.</p>
       </section>
     </template>
 
     <section class="flex flex-col gap-2" aria-labelledby="p-aplikasi">
       <h2 id="p-aplikasi" class="text-lg font-semibold">Menghubungkan aplikasi UsahaKu</h2>
-      <p>Aplikasi kasir mengaktifkan serial ke server ini dengan alamat server pusat dan serial pelanggan, lalu mengirim data penjualan di latar belakang bila ada internet. Kasir tetap berjalan penuh tanpa internet. Fitur aktivasi di sisi aplikasi sedang disiapkan.</p>
+      <p>Aplikasi kasir mengaktifkan serial ke server ini dengan alamat server pusat dan serial pelanggan, lalu mengirim data penjualan di latar belakang bila ada internet. Kasir tetap berjalan penuh tanpa internet. Cara menyambungkan sinkron laporan ada di bagian Superadmin.</p>
     </section>
   </main>
 </template>
