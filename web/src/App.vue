@@ -1,26 +1,18 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Button } from '@/components/ui/button'
+import Laporan from './Laporan.vue'
+import Login from './Login.vue'
+import { api } from '@/lib/api'
 
-const status = ref('memeriksa…')
+// null = belum tahu; tanpa sesi → tampilkan login.
+const masuk = ref<boolean | null>(null)
 
-async function cekServer() {
-  try {
-    status.value = (await fetch('/health')).ok
-      ? 'server aktif'
-      : 'server bermasalah'
-  } catch {
-    status.value = 'server tidak terjangkau'
-  }
-}
-
-onMounted(cekServer)
+onMounted(async () => {
+  masuk.value = await api('/auth/saya').then(() => true, () => false)
+})
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4">
-    <h1 class="text-2xl font-semibold">UsahaCentrall</h1>
-    <p data-testid="status">{{ status }}</p>
-    <Button @click="cekServer">Periksa lagi</Button>
-  </main>
+  <Laporan v-if="masuk" @keluar="masuk = false" />
+  <Login v-else-if="masuk === false" @masuk="masuk = true" />
 </template>
