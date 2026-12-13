@@ -14,11 +14,18 @@ interface LabaRugi {
 interface Transaksi { id: string; kantor: string; waktu: string; jenis: string; modul: string; kategori: string; keterangan: string; jumlah: number; metode: string; lunas: boolean }
 interface Pembelian { id: string; kantor: string; waktu: string; supplier: string; total: number; jumlah_barang: number; catatan: string }
 interface Tagihan { pihak_id: string; nama: string; telepon: string; total: number; jumlah: number; tertua: string; umur_0_30: number; umur_31_60: number; umur_60_lebih: number }
-interface Hasil { baris?: (Transaksi | Pembelian | Tagihan)[] }
+interface PerStatus { status: string; jumlah: number }
+interface JenisUsaha {
+  laundry: { pesanan: number; total: number; per_status: PerStatus[] }
+  kos: { kamar: number; terisi: number; tagihan: number; total_tagihan: number }
+  booking: { jumlah: number; pendapatan: number; per_status: PerStatus[] }
+}
+interface Hasil { baris?: (Transaksi | Pembelian | Tagihan)[]; ringkasan?: JenisUsaha }
 
 const TAB = [
   { id: 'laba-rugi', label: 'Laba rugi' }, { id: 'transaksi', label: 'Transaksi' }, { id: 'pembelian', label: 'Pembelian' },
   { id: 'piutang', label: 'Piutang pelanggan' }, { id: 'utang-supplier', label: 'Utang supplier' },
+  { id: 'jenis-usaha', label: 'Laundry, kos, booking' },
 ] as const
 const emit = defineEmits<{ keluar: [] }>()
 const tab = ref<(typeof TAB)[number]['id']>('laba-rugi')
@@ -64,7 +71,7 @@ const ringkasan = computed(() => {
       <Button v-for="t in TAB" :key="t.id" :hierarchy="tab === t.id ? 'primary' : 'secondary'" :aria-pressed="tab === t.id" class="min-h-11" @click="tab = t.id">{{ t.label }}</Button>
     </div>
     <FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" />
-    <TombolEkspor v-if="data" :nama="tab" :kolom="ringkasan ? undefined : kolomAktif" :baris="ringkasan ? undefined : baris<unknown>()" />
+    <TombolEkspor v-if="data" :nama="tab" :kolom="ringkasan || tab === 'jenis-usaha' ? undefined : kolomAktif" :baris="ringkasan || tab === 'jenis-usaha' ? undefined : baris<unknown>()" />
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <template v-if="data">
       <section v-if="ringkasan" class="kartu p-4" data-testid="laba-rugi">
@@ -75,6 +82,14 @@ const ringkasan = computed(() => {
         <p v-if="!data.biaya?.length" class="text-sm text-muted-foreground">Tidak ada biaya pada periode ini.</p>
         <ul v-else class="grid gap-1 text-sm"><li v-for="b in data.biaya" :key="b.nama" class="flex justify-between gap-3"><span>{{ b.nama }}</span><span class="tabular-nums">{{ rupiah(b.jumlah) }}</span></li></ul>
         <p class="mt-3 text-sm text-muted-foreground">Pembelian stok {{ rupiah(data.pembelian ?? 0) }} tidak dihitung sebagai biaya (sudah masuk HPP saat barang terjual). HPP retur dan selisih stok belum dihitung.</p>
+      </section>
+      <section v-else-if="tab === 'jenis-usaha' && data.ringkasan" class="grid gap-4 sm:grid-cols-3" data-testid="jenis-usaha">
+        <div class="kartu p-4"><h2 class="font-semibold">Laundry</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.laundry.total) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.laundry.pesanan }} pesanan</p>
+          <ul class="mt-2 text-sm"><li v-for="x in data.ringkasan.laundry.per_status" :key="x.status">{{ x.status || '—' }}: {{ x.jumlah }}</li></ul></div>
+        <div class="kartu p-4"><h2 class="font-semibold">Kos</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.kos.total_tagihan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.kos.tagihan }} tagihan sewa</p>
+          <p class="mt-2 text-sm">Kamar terisi {{ data.ringkasan.kos.terisi }} dari {{ data.ringkasan.kos.kamar }}</p></div>
+        <div class="kartu p-4"><h2 class="font-semibold">Booking</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.booking.pendapatan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.booking.jumlah }} booking (pendapatan dari yang selesai)</p>
+          <ul class="mt-2 text-sm"><li v-for="x in data.ringkasan.booking.per_status" :key="x.status">{{ x.status || '—' }}: {{ x.jumlah }}</li></ul></div>
       </section>
       <section v-else class="kartu overflow-x-auto p-4" :data-testid="`laporan-${tab}`">
         <p v-if="!baris().length" class="text-sm text-muted-foreground">Belum ada data pada periode atau kantor ini.</p>

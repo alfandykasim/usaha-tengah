@@ -309,6 +309,33 @@ const SQL_UTANG_SUPPLIER: &str = sisa_tagihan!(
     "(SELECT COALESCE(NULLIF(pb.data->>'supplier_id', ''), 'tanpa') FROM data_sinkron pb WHERE pb.kantor_id = d.kantor_id AND pb.tabel = 'purchases' AND pb.data->>'transaction_id' = d.row_id LIMIT 1)"
 );
 
+// Ringkasan modul selain kasir. Kamar dan status kos adalah posisi saat ini; laundry, tagihan sewa, dan booking menurut rentang tanggal.
+const SQL_JENIS_USAHA: &str = concat!(
+    "WITH d AS (SELECT d.tabel, d.data FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+                WHERE k.tenant_id = $1 AND ($2::uuid IS NULL OR d.kantor_id = $2) AND NOT d.dihapus
+                  AND d.tabel IN ('laundry_orders', 'rooms', 'rent_bills', 'bookings')),
+     laundry AS (SELECT COALESCE(data->>'status', '') AS status, COALESCE(angka(data->>'total'), 0) AS jumlah FROM d
+                 WHERE tabel = 'laundry_orders' AND tanggal(left(data->>'created_at', 10)) ", rentang!(), "),
+     booking AS (SELECT COALESCE(data->>'status', '') AS status, COALESCE(angka(data->>'price'), 0) AS jumlah FROM d
+                 WHERE tabel = 'bookings' AND tanggal(left(data->>'start_at', 10)) ", rentang!(), "),
+     kamar AS (SELECT data FROM d WHERE tabel = 'rooms' AND COALESCE(data->>'deleted', '0') NOT IN ('1', 'true')),
+     sewa AS (SELECT COALESCE(angka(data->>'amount'), 0) AS jumlah FROM d
+              WHERE tabel = 'rent_bills' AND tanggal(left(data->>'created_at', 10)) ", rentang!(), ")
+     SELECT json_build_object(
+       'laundry', json_build_object(
+          'pesanan', (SELECT count(*) FROM laundry), 'total', (SELECT COALESCE(sum(jumlah), 0) FROM laundry),
+          'per_status', COALESCE((SELECT json_agg(json_build_object('status', status, 'jumlah', n) ORDER BY status)
+                                  FROM (SELECT status, count(*) AS n FROM laundry GROUP BY 1) x), '[]'::json)),
+       'kos', json_build_object(
+          'kamar', (SELECT count(*) FROM kamar),
+          'terisi', (SELECT count(*) FROM kamar WHERE COALESCE(data->>'tenant_id', '') <> ''),
+          'tagihan', (SELECT count(*) FROM sewa), 'total_tagihan', (SELECT COALESCE(sum(jumlah), 0) FROM sewa)),
+       'booking', json_build_object(
+          'jumlah', (SELECT count(*) FROM booking), 'pendapatan', (SELECT COALESCE(sum(jumlah), 0) FROM booking WHERE status = 'selesai'),
+          'per_status', COALESCE((SELECT json_agg(json_build_object('status', status, 'jumlah', n) ORDER BY status)
+                                  FROM (SELECT status, count(*) AS n FROM booking GROUP BY 1) x), '[]'::json)))"
+);
+
 #[derive(Deserialize)]
 struct Param {
     dari: String,
@@ -487,6 +514,10 @@ async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value,
         .await?)
 }
 
+async fn jenis_usaha(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    daftar_tanggal(s, t, q, SQL_JENIS_USAHA, "ringkasan").await
+}
+
 async fn laba_rugi(
     State(s): State<AppState>,
     TenantSesi(tenant): TenantSesi,
@@ -552,6 +583,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/penjualan", get(penjualan))
         .route("/laporan/kas", get(kas))
         .route("/laporan/stok", get(stok))
+        .route("/laporan/jenis-usaha", get(jenis_usaha))
         .route("/laporan/laba-rugi", get(laba_rugi))
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/pembelian", get(pembelian))
@@ -1248,5 +1280,29 @@ mod tests {
             assert!(b["data"]["baris"].as_array().is_none_or(|x| x.is_empty()) && b["data"]["penjualan"].as_i64().unwrap_or(0) == 0, "{jalur}: {b}");
             assert_eq!(ambil(&db, None, &format!("/api/v1/laporan/{jalur}")).await.0, StatusCode::UNAUTHORIZED);
         }
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn jenis_usaha_ringkas_laundry_kos_dan_booking(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (_, cookie_b) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "laundry_orders", "l1", json!({ "status": "selesai", "total": 14000, "created_at": "2026-12-05 08:00:00" })).await;
+        baris(&db, k, "laundry_orders", "l2", json!({ "status": "diterima", "total": 7000, "created_at": "2026-12-06 08:00:00" })).await;
+        baris(&db, k, "laundry_orders", "l3", json!({ "status": "selesai", "total": 9999, "created_at": "2026-11-06 08:00:00" })).await;
+        baris(&db, k, "rooms", "r1", json!({ "number": "1", "tenant_id": "c1", "deleted": 0 })).await;
+        baris(&db, k, "rooms", "r2", json!({ "number": "2", "tenant_id": null, "deleted": 0 })).await;
+        baris(&db, k, "rooms", "r3", json!({ "number": "3", "tenant_id": "c2", "deleted": 1 })).await;
+        baris(&db, k, "rent_bills", "b1", json!({ "amount": 500000, "created_at": "2026-12-01 08:00:00" })).await;
+        baris(&db, k, "bookings", "k1", json!({ "status": "selesai", "price": 35000, "start_at": "2026-12-10 09:00" })).await;
+        baris(&db, k, "bookings", "k2", json!({ "status": "batal", "price": 20000, "start_at": "2026-12-11 09:00" })).await;
+        let (status, b) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{b}");
+        let r = &b["data"]["ringkasan"];
+        assert_eq!((r["laundry"]["pesanan"].as_i64(), r["laundry"]["total"].as_i64()), (Some(2), Some(21_000)));
+        assert_eq!((r["kos"]["kamar"].as_i64(), r["kos"]["terisi"].as_i64(), r["kos"]["total_tagihan"].as_i64()), (Some(2), Some(1), Some(500_000)));
+        assert_eq!((r["booking"]["jumlah"].as_i64(), r["booking"]["pendapatan"].as_i64()), (Some(2), Some(35_000)));
+        let (_, kosong) = ambil(&db, Some(&cookie_b), &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await;
+        assert_eq!(kosong["data"]["ringkasan"]["laundry"]["pesanan"], 0);
+        assert_eq!(ambil(&db, None, &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await.0, StatusCode::UNAUTHORIZED);
     }
 }
