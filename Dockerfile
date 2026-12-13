@@ -10,6 +10,7 @@ FROM rust:1-slim AS server
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY server/ server/
+COPY migrations/ migrations/
 RUN cargo build --release --locked
 
 FROM debian:stable-slim
