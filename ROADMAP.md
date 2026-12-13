@@ -54,7 +54,10 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P29`** — Monitor sinkron superadmin untuk melihat status kantor lintas tenant aktif.
 - [ ] **`P32`** — Template mobile untuk halaman form: Pengguna, Pengaturan usaha, Ganti kata sandi, Konfigurasi landing (#46).
 - [x] **`P35`** — Personal Token sinkron punya batas kedaluwarsa (#49).
+- [x] **`P40`** — Menu Pengaturan aplikasi untuk pemilik dan manajer (#55).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P37`** — Seragamkan tombol IDDS dan jarak aksi pada daftar serta formulir (#51).
-- [x] **`P40`** — Laporan keuangan pemilik: laba rugi, transaksi, pembelian, piutang, utang supplier (#54).
+- [x] **`P41`** — Laporan keuangan pemilik: laba rugi, transaksi, pembelian, piutang, utang supplier (#54).
+- [x] **`P39`** — Dasbor Superadmin, riwayat sinkron, dan perangkat sinkron (#53).
 - [x] **`P30`** — Mode Daftar/Kartu yang dapat dipakai ulang pada panel dan menu Detail Tenant superadmin.
+- [x] **`P38`** — Pengaturan sistem superadmin dengan bawaan lingkungan, enkripsi, reset dan audit (#52).

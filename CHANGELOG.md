@@ -2,9 +2,12 @@
 
 ## Belum dirilis
 
-- **Laporan pemilik (P40, #54):** menu Laporan keuangan dengan Laba rugi, Transaksi, Pembelian, Piutang pelanggan, dan Utang supplier dari data sinkron. Laba bersih berupa perkiraan (HPP retur dan selisih stok belum dihitung).
+- **Laporan pemilik (P41, #54):** menu Laporan keuangan dengan Laba rugi, Transaksi, Pembelian, Piutang pelanggan, dan Utang supplier dari data sinkron. Laba bersih berupa perkiraan (HPP retur dan selisih stok belum dihitung).
+- **Web (P40, #55):** pemilik dan manajer punya menu **Pengaturan aplikasi**: akun (email, peran, usaha, ganti kata sandi), atur ulang pilihan tampilan Daftar/Kartu, dan tentang aplikasi.
+- **Pengaturan sistem (P38, #52)** — Superadmin dapat menyimpan rentang skema sinkron dan kunci penerbit terenkripsi di database, lalu kembali ke bawaan server. Migrasi `0011` berjalan saat server dimulai.
 - **Web (P37, #51):** tombol memakai ukuran dan jarak yang sama di seluruh aplikasi. Daftar tenant, pemilih tampilan, panel formulir dan aksi sinkron lebih mudah digunakan di ponsel.
 
+- **Superadmin (P39, #53):** menu Dasbor (ringkasan tenant, lisensi, sinkron), Riwayat sinkron (jumlah diterima/dilewati/ditolak per batch), dan Perangkat sinkron (database desktop terikat, lepas ikatan). Migrasi `0012` membuat tabel `riwayat_sinkron`.
 - **Web (P36, #50):** menu Tenant superadmin dirombak: daftar ringkas dengan pencarian, lalu halaman Detail bertab (Ringkasan, Pengguna, Kantor, Serial, Sinkron). Serial dan Personal Token menampilkan masa berlaku dan peringatan hampir berakhir. Semua form memakai validasi bahasa Indonesia dengan isian salah berwarna merah dan fokus otomatis ke isian pertama yang salah.
 - **Sinkron (P35, #49):** Personal Token punya batas kedaluwarsa (`berlaku_hari`, bawaan 365 hari, maksimal 3650). Token yang lewat batas ditolak seperti token dicabut. Migrasi `0010`.
 - **Serial (P34, #48):** superadmin bisa membuat serial UK1 langsung di web (nama, tanggal berakhir, maksimum perangkat). Serial tampil sekali dan otomatis terdaftar. Aktifkan dengan `KUNCI_PENERBIT_SERIAL`.

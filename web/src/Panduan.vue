@@ -70,6 +70,15 @@ defineEmits<{ tutup: [] }>()
         </ol>
       </section>
 
+      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-pantau">
+        <h2 id="p-pantau" class="text-lg font-semibold">Superadmin: dasbor, riwayat, dan perangkat sinkron</h2>
+        <ul class="list-disc pl-6">
+          <li><strong>Dasbor</strong>: jumlah tenant, serial aktif atau hampir habis, kantor terhubung, serta sinkron yang terlambat lebih dari 24 jam. Daftar serial yang segera berakhir ada di bawahnya.</li>
+          <li><strong>Riwayat sinkron</strong>: 200 pengiriman terakhir dengan jumlah data diterima, dilewati (sudah ada), dan ditolak. Angka ditolak berwarna merah; periksa versi UsahaKu di kantor itu.</li>
+          <li><strong>Perangkat sinkron</strong>: database desktop yang terikat ke tiap kantor. Tekan <strong>Lepas ikatan</strong> bila komputer diganti atau rusak.</li>
+        </ul>
+      </section>
+
       <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-audit">
         <h2 id="p-audit" class="text-lg font-semibold">7. Superadmin: audit log</h2>
         <p>Menu <strong>Audit log</strong> di sidebar superadmin mencatat siapa melakukan apa dan kapan (login, ganti kata sandi, tenant, serial, impersonate, aktivasi perangkat). Pilih aksi di filter untuk menyaring. Kata sandi dan teks serial tidak pernah dicatat.</p>

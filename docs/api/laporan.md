@@ -9,11 +9,11 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
-| GET | `/laporan/laba-rugi` | sama | Laba rugi periode. `P40` |
-| GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P40` |
-| GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P40` |
-| GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P40` |
-| GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P40` |
+| GET | `/laporan/laba-rugi` | sama | Laba rugi periode. `P41` |
+| GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
+| GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
+| GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
+| GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P41` |
 
 ## Parameter umum
 
@@ -75,7 +75,7 @@ plus `kantor_id`, `dari`, `sampai`, `kelompok`, `data_per`. Dihitung dari `payme
 Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 `{ kantor_id, data_per, produk: [{ "kantor_id", "produk_id", "nama", "kategori", "stok", "min_stok", "menipis" }] }`: barang yang melacak stok dan belum dihapus; `stok` = jumlah semua `stock_moves`; `menipis` = `stok <= min_stok`; yang menipis dulu, lalu menurut nama; maks 500 baris.
 
-## Laporan keuangan (P40)
+## Laporan keuangan (P41)
 
 `laba-rugi`, `transaksi`, dan `pembelian` memakai `dari`, `sampai`, `kantor_id`. `piutang` dan `utang-supplier` hanya `kantor_id` (posisi saat ini).
 

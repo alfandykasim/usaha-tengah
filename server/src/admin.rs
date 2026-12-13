@@ -230,7 +230,7 @@ async fn buat_serial(
 ) -> Result<axum::response::Response, ApiError> {
     use axum::response::IntoResponse;
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
-    let seed = s.kunci_penerbit.ok_or(PENERBIT_MATI)?;
+    let seed = crate::system_settings::issuer(&s).await?.ok_or(PENERBIT_MATI)?;
     let nama = b.nama_di_serial.trim();
     let tgl = b.berakhir.as_bytes();
     let tanggal_ok = tgl.len() == 10

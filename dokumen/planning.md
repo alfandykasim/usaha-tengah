@@ -173,10 +173,13 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 - Simpan data, filter, pagination jika tersedia, serta operasi CRUD di halaman pemakai. Perpindahan tampilan tidak memicu permintaan ulang, mereset filter, atau mengubah hak akses. Tempatkan pemilih mode di area toolbar. Gunakan label dan ikon, status tombol aktif yang bisa dikenali pembaca layar, serta satu tampilan aktif di DOM.
 - Untuk daftar baru, gunakan kontrak API Axum yang sesuai izin resource. Tentukan filter dan urutan yang diizinkan di server. Untuk daftar besar, desain pagination, filter server, dan agregat sebelum menambah grafik. Status pengambilan data, daftar kosong, dan galat disajikan di halaman pemakai. Nama endpoint dan tindakan berizin dicatat di kontrak modul.
 - **Menu Tenant (P36):** daftar tenant hanya memuat nama, pemilik, **Kelola**, dan **Lihat sebagai**; **Tambah tenant** dibuka di panel. **Kelola** membuka halaman Detail Tenant dengan tab terpisah: **Ringkasan**, **Pengguna**, **Kantor**, **Serial** (buat, daftarkan, cabut; lencana Aktif, Berakhir N hari lagi, Kedaluwarsa, Dicabut), dan **Sinkron** (Secret Key, kantor dan ikatan database, Personal Token dengan masa berlaku). Formulir selalu dibuka di panel, di tengah layar pada desktop.
+- **Pengaturan aplikasi (P40):** pemilik dan manajer punya menu **Pengaturan aplikasi** (akun, atur ulang pilihan Daftar/Kartu, tentang aplikasi). Superadmin memakai **Pengaturan sistem** (P38).
 - **Validasi form (P36):** semua form memakai pola Layanan. Saat kirim, isian tidak sah diberi tanda merah (`aria-invalid`) dan pesan bahasa Indonesia di bawahnya (mis. "Email wajib diisi.", "Kata sandi minimal 8 karakter (sekarang 3)."), lalu fokus pindah ke isian salah pertama. Tanda hilang begitu isian diubah. Balon validasi bawaan peramban dimatikan. Implementasi di `web/src/lib/validasi.ts`.
 - **Detail Tenant** dibuka dari **Tenant**. Satu layar menampilkan profil, pengguna, kantor, dan pemakaian kuota serial. Aksi **Lihat sebagai** memakai alur izin dan audit yang sudah ada. Rekaman konfigurasi landing yang sedang diedit dan matriks hak akses memakai struktur formulir atau matriks masing-masing.
 
 ## 5. Skema database (Postgres) — rencana `P2`
+
+Pengaturan sistem (P38, migrasi 0011) memakai satu baris `pengaturan_sistem`. Pasangan `skema_min` dan `skema_maks` dapat dikosongkan bersama. Kolom `penerbit` menyimpan kunci privat terenkripsi AES-256-GCM dengan konteks khusus penerbit. Nilai NULL mengikuti lingkungan. Koneksi, port, URL publik, kepercayaan proksi, mode login dev dan kunci enkripsi tetap dikelola di server. Menu desktop tersedia di sidebar, ponsel melalui Lainnya. Setiap bagian memiliki aksi simpan dan konfirmasi kembali ke bawaan.
 
 | Tabel | Isi |
 | :--- | :--- |

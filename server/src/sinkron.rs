@@ -89,7 +89,7 @@ async fn push_for_office(
     body: Result<Json<PushRequest>, JsonRejection>,
     exclude_serial: bool,
 ) -> Result<Json<Value>, ApiError> {
-    let skema = versi_skema(&headers, s.rentang_skema)?;
+    let skema = versi_skema(&headers, crate::system_settings::schema_range(&s).await?)?;
     let Json(r) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let id_batch = r.batch_id.trim();
     if r.baris.len() > MAX_BARIS_PER_PUSH || id_batch.is_empty() || id_batch.len() > 100 {
@@ -189,12 +189,23 @@ async fn push_for_office(
     .bind(i32::try_from(skema).unwrap_or(i32::MAX))
     .execute(&mut *tx)
     .await?;
-    tx.commit().await?;
-
     let diterima = u32::try_from(diterima).unwrap_or(u32::MAX);
     let dilewati = u32::try_from(jumlah - tolak.len())
         .unwrap_or(u32::MAX)
         .saturating_sub(diterima);
+    // shortcut: riwayat tidak dipangkas; hapus baris lama (mis. > 90 hari) bila tabel membesar.
+    sqlx::query(
+        "INSERT INTO riwayat_sinkron (kantor_id, tabel, diterima, dilewati, ditolak, skema_versi) VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(office)
+    .bind(&r.tabel)
+    .bind(i32::try_from(diterima).unwrap_or(i32::MAX))
+    .bind(i32::try_from(dilewati).unwrap_or(i32::MAX))
+    .bind(i32::try_from(tolak.len()).unwrap_or(i32::MAX))
+    .bind(i32::try_from(skema).unwrap_or(i32::MAX))
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(ok(PushResponse {
         diterima,
         dilewati,
