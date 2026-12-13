@@ -70,3 +70,8 @@ pub const SERIAL_TIDAK_VALID: ApiError = ApiError::new(
     usahaku_protocol::api::kode::SERIAL_TIDAK_VALID,
     "Serial tidak valid. Periksa lagi huruf dan angkanya.",
 );
+pub const DILARANG: ApiError = ApiError::new(
+    StatusCode::FORBIDDEN,
+    "DILARANG",
+    "Anda tidak berhak mengakses ini.",
+);

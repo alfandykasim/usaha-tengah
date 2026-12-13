@@ -1,6 +1,7 @@
 mod admin;
 mod api;
 mod auth;
+mod laporan;
 mod lisensi;
 mod sinkron;
 #[cfg(test)]
@@ -62,6 +63,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(admin::routes())
         .merge(lisensi::routes())
         .merge(sinkron::routes())
+        .merge(laporan::routes())
         .fallback(|| async { TIDAK_DITEMUKAN });
     Router::new()
         .route("/health", get(health))
