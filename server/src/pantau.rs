@@ -39,6 +39,34 @@ async fn ringkasan(State(s): State<AppState>, _: Superadmin) -> Result<Json<Valu
     Ok(ok(data))
 }
 
+/// Hal yang perlu ditindak Superadmin, dihitung saat diminta (tanpa tabel notifikasi).
+/// jenis: serial_kedaluwarsa | serial_segera | sinkron_terlambat | token_segera.
+async fn notifikasi(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
+    let data: Value = sqlx::query_scalar(
+        r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.tenant, q.pesan), '[]'::json) FROM (
+             SELECT 1 AS urut, 'serial_kedaluwarsa' AS jenis, t.nama AS tenant,
+                    'Serial ' || l.nama_di_serial || ' sudah kedaluwarsa (' || l.berakhir::date || ').' AS pesan
+             FROM serial_terdaftar l JOIN tenants t ON t.id = l.tenant_id
+             WHERE t.aktif AND l.status = 'aktif' AND l.berakhir < now()
+           UNION ALL
+             SELECT 2, 'serial_segera', t.nama, 'Serial ' || l.nama_di_serial || ' berakhir ' || l.berakhir::date || '.'
+             FROM serial_terdaftar l JOIN tenants t ON t.id = l.tenant_id
+             WHERE t.aktif AND l.status = 'aktif' AND l.berakhir >= now() AND l.berakhir < now() + interval '30 days'
+           UNION ALL
+             SELECT 3, 'sinkron_terlambat', t.nama, 'Kantor ' || k.nama || ' belum mengirim data lebih dari 24 jam.'
+             FROM status_sinkron x JOIN kantor k ON k.id = x.kantor_id JOIN tenants t ON t.id = k.tenant_id
+             WHERE t.aktif AND x.terakhir_sinkron < now() - interval '24 hours'
+           UNION ALL
+             SELECT 4, 'token_segera', t.nama, 'Token ' || p.nama || ' (' || k.nama || ') berakhir ' || p.berakhir::date || '.'
+             FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
+             WHERE t.aktif AND p.dicabut_pada IS NULL AND p.berakhir >= now() AND p.berakhir < now() + interval '14 days'
+           ) q"#,
+    )
+    .fetch_one(&s.db)
+    .await?;
+    Ok(ok(data))
+}
+
 async fn perangkat(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
     let data: Value = sqlx::query_scalar(
         r#"SELECT COALESCE(json_agg(q ORDER BY q.tenant, q.kantor), '[]'::json) FROM (
@@ -79,6 +107,7 @@ async fn riwayat(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/ringkasan", get(ringkasan))
+        .route("/admin/notifikasi", get(notifikasi))
         .route("/admin/perangkat", get(perangkat))
         .route("/admin/riwayat-sinkron", get(riwayat))
 }
@@ -112,7 +141,7 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
-        for path in ["ringkasan", "perangkat", "riwayat-sinkron"] {
+        for path in ["ringkasan", "perangkat", "riwayat-sinkron", "notifikasi"] {
             let url = format!("/api/v1/admin/{path}");
             for (cookie, diharapkan) in [
                 (None, axum::http::StatusCode::UNAUTHORIZED),
@@ -126,6 +155,19 @@ mod tests {
         assert_eq!((r["data"]["tenant_aktif"].as_i64(), r["data"]["kantor_terikat"].as_i64()), (Some(1), Some(1)));
         let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/riwayat-sinkron", json!({}), Some(&admin)).await;
         assert_eq!(r["data"][0]["diterima"], 3);
+        sqlx::query("INSERT INTO serial_terdaftar (tenant_id, hash_serial, nama_di_serial, berakhir) VALUES ($1, 'h1', 'Lama', now() - interval '1 day'), ($1, 'h2', 'Segera', now() + interval '5 days'), ($1, 'h3', 'Aman', now() + interval '90 days')")
+            .bind(tenant)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO status_sinkron (kantor_id, terakhir_sinkron, skema_versi) VALUES ($1, now() - interval '2 days', 1)")
+            .bind(kantor)
+            .execute(&db)
+            .await
+            .unwrap();
+        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/notifikasi", json!({}), Some(&admin)).await;
+        let jenis: Vec<&str> = r["data"].as_array().unwrap().iter().map(|x| x["jenis"].as_str().unwrap()).collect();
+        assert_eq!(jenis, ["serial_kedaluwarsa", "serial_segera", "sinkron_terlambat"]);
         let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/perangkat", json!({}), Some(&admin)).await;
         assert_eq!(r["data"][0]["mesin"], "Kasir 1");
     }

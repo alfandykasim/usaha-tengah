@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Superadmin (P44, #58):** kartu **Perlu perhatian** di Dasbor: serial kedaluwarsa atau berakhir ≤30 hari, kantor tidak sinkron >24 jam, dan token berakhir ≤14 hari.
 - **Laporan (P43, #57):** tab Laundry, kos, booking di Laporan keuangan: total dan status pesanan laundry, kamar terisi dan tagihan sewa kos, serta booking dan pendapatan yang selesai.
 - **Web (P42, #56):** laporan Penjualan dan Laporan keuangan punya tombol **Unduh CSV (Excel)** dan **Cetak / simpan PDF**. Sisi klien; tanpa perubahan API.
 - **Laporan pemilik (P41, #54):** menu Laporan keuangan dengan Laba rugi, Transaksi, Pembelian, Piutang pelanggan, dan Utang supplier dari data sinkron. Laba bersih berupa perkiraan (HPP retur dan selisih stok belum dihitung).
