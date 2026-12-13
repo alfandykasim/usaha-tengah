@@ -20,5 +20,6 @@ uuid = { version = "1.29.3", features = ["serde"] }
 
 [dev-dependencies]
 ed25519-dalek = "2"
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 http-body-util = "0.1.5"
 tower = { version = "0.5.3", features = ["util"] }

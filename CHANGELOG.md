@@ -10,3 +10,4 @@
 - **CI/CD:** ditunda; `.gitlab-ci.yml` diganti nama menjadi `.gitlab-ci.yml.nonaktif` (isinya tetap, ganti nama lagi untuk mengaktifkan).
 - **Protokol (P12):** server memakai crate bersama `usahaku-protocol` (git dependency, terkunci tag `protocol-v0.2.0`); awalan `/api/v1` kini berasal dari crate itu. Build Docker perlu `--ssh default` karena repo UsahaKu privat.
 - **Admin (P4):** `GET/POST /admin/tenant` (buat tenant + akun pemilik), `GET/POST /admin/serial` (daftarkan serial UK1, hanya hash disimpan), `POST /admin/serial/{id}/cabut`; hanya superadmin. Migrasi 0002: `serial_terdaftar.berakhir` jadi `date`. Keputusan terbuka 1–2 diputuskan: kunci penerbit tetap offline (opsi A), batas perangkat diatur admin.
+- **Aktivasi (P5):** `POST /aktivasi` (tipe dari `usahaku-protocol`; batas perangkat tanpa balapan; perangkat sama dapat token baru), `GET /lisensi/status`, `POST /lisensi/lepas`; token perangkat acak dengan hash tersimpan.

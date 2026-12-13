@@ -10,11 +10,14 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use usahaku_protocol::{api::kode, serial::parse_serial};
+use usahaku_protocol::serial::parse_serial;
 use uuid::Uuid;
 
 use crate::{
-    api::{ok, ApiError, GALAT_SERVER, PERMINTAAN_SALAH, TIDAK_DITEMUKAN},
+    api::{
+        ok, ApiError, DATA_TIDAK_VALID, GALAT_SERVER, PERMINTAAN_SALAH, SERIAL_TIDAK_VALID,
+        TIDAK_DITEMUKAN,
+    },
     auth::{hash_kata_sandi, sha256_hex, Sesi},
     AppState,
 };
@@ -24,20 +27,10 @@ const DILARANG: ApiError = ApiError::new(
     "DILARANG",
     "Anda tidak berhak mengakses ini.",
 );
-const DATA_TIDAK_VALID: ApiError = ApiError::new(
-    StatusCode::UNPROCESSABLE_ENTITY,
-    "DATA_TIDAK_VALID",
-    "Isi tidak valid. Periksa lagi isian Anda.",
-);
 const EMAIL_SUDAH_ADA: ApiError = ApiError::new(
     StatusCode::CONFLICT,
     "EMAIL_SUDAH_ADA",
     "Email sudah dipakai akun lain.",
-);
-const SERIAL_TIDAK_VALID: ApiError = ApiError::new(
-    StatusCode::BAD_REQUEST,
-    kode::SERIAL_TIDAK_VALID,
-    "Serial tidak valid. Periksa lagi huruf dan angkanya.",
 );
 const SERIAL_SUDAH_TERDAFTAR: ApiError = ApiError::new(
     StatusCode::CONFLICT,
@@ -243,16 +236,6 @@ mod tests {
     use super::*;
     use crate::tes_util::*;
 
-    const KUNCI_RAHASIA: [u8; 32] = [7; 32];
-
-    fn app(db: &PgPool) -> Router {
-        let mut state = AppState::baru(db.clone(), false);
-        state.kunci_serial = ed25519_dalek::SigningKey::from_bytes(&KUNCI_RAHASIA)
-            .verifying_key()
-            .to_bytes();
-        crate::app(state, "/tidak-ada")
-    }
-
     async fn panggil(
         db: &PgPool,
         metode: &str,
@@ -260,7 +243,7 @@ mod tests {
         body: Value,
         cookie: Option<&str>,
     ) -> (StatusCode, Value) {
-        let (status, _, body) = kirim_ke(app(db), metode, path, body, cookie).await;
+        let (status, _, body) = kirim_ke(app_tes(db), metode, path, body, cookie).await;
         (status, body)
     }
 
@@ -336,7 +319,7 @@ mod tests {
         tenant_baru(&db, &cookie, " Pemilik@Warung.id ").await;
 
         let (status, _, _) = kirim_ke(
-            app(&db),
+            app_tes(&db),
             "POST",
             "/api/v1/auth/login",
             json!({ "email": "pemilik@warung.id", "kata_sandi": "sementara-1" }),

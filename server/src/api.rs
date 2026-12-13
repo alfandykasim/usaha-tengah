@@ -60,3 +60,13 @@ pub const PERMINTAAN_SALAH: ApiError = ApiError::new(
     "PERMINTAAN_SALAH",
     "Permintaan tidak dapat dibaca.",
 );
+pub const DATA_TIDAK_VALID: ApiError = ApiError::new(
+    StatusCode::UNPROCESSABLE_ENTITY,
+    "DATA_TIDAK_VALID",
+    "Isi tidak valid. Periksa lagi isian Anda.",
+);
+pub const SERIAL_TIDAK_VALID: ApiError = ApiError::new(
+    StatusCode::BAD_REQUEST,
+    usahaku_protocol::api::kode::SERIAL_TIDAK_VALID,
+    "Serial tidak valid. Periksa lagi huruf dan angkanya.",
+);

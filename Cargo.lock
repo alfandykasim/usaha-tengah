@@ -1922,6 +1922,7 @@ dependencies = [
  "argon2",
  "axum",
  "ed25519-dalek",
+ "futures-util",
  "getrandom 0.4.4",
  "http-body-util",
  "serde",
