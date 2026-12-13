@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Sinkron (P33, #47):** pengelolaan kredensial pindah ke Detail Tenant (tanpa dropdown usaha), Secret Key bisa dibuat ulang, dan tombol **Unduh panduan PDF** mencetak lembar serah terima beserta langkah di desktop.
 - **Web (P32):** landing page didesain ulang: hero dengan pratinjau laporan, fitur berpola kisi, langkah berpenghubung, harga dengan paket sorotan, dan pita kontak. Di mobile navigasi pindah ke bilah tab bawah dengan laci Menu dan penanda bagian aktif.
 - **Web (P32):** di mobile menu utama pindah ke bilah tab di bawah layar (gaya PWA) dengan tab Lainnya untuk menu sisanya.
 - **Web (P32):** halaman form (Pengguna, Pengaturan usaha, Ganti kata sandi, Konfigurasi landing) punya template mobile sendiri: formulir di panel, matriks hak sebagai kartu, bilah simpan menempel di bawah.

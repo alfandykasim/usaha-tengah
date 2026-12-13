@@ -59,10 +59,10 @@ defineEmits<{ tutup: [] }>()
 
       <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-sinkron">
         <h2 id="p-sinkron" class="text-lg font-semibold">6. Superadmin: sinkron laporan UsahaKu</h2>
-        <p>Buka <strong>Tenant &amp; serial</strong>, lalu kartu <strong>Sinkron laporan UsahaKu</strong>. Bila kartu menampilkan "belum diaktifkan", isi <code>KUNCI_ENKRIPSI_SINKRON</code> di server (<code>openssl rand -hex 32</code>) dan jalankan ulang server.</p>
+        <p>Buka <strong>Tenant &amp; serial</strong>, tekan <strong>Detail</strong> pada tenant, lalu lihat bagian <strong>Sinkron laporan UsahaKu</strong>. Bila kartu menampilkan "belum diaktifkan", isi <code>KUNCI_ENKRIPSI_SINKRON</code> di server (<code>openssl rand -hex 32</code>) dan jalankan ulang server.</p>
         <ol class="list-decimal pl-6">
-          <li>Pilih usaha, tekan <strong>Kelola sambungan</strong>, lalu <strong>Tambah kantor</strong> bila kantornya belum ada.</li>
-          <li>Pilih kantor, isi label, tekan <strong>Buat Personal Token</strong>. Token hanya tampil sekali: salin atau tekan <strong>Cetak lembar serah terima</strong> untuk diberikan ke pemilik. Token lupa? Cabut lalu buat baru.</li>
+          <li>Tekan <strong>Tampilkan Secret Key</strong> untuk melihat kunci usaha (<strong>Buat ulang</strong> bila bocor; semua desktop harus diisi kunci baru). Tekan <strong>Tambah kantor</strong> bila kantornya belum ada.</li>
+          <li>Pilih kantor, isi label, tekan <strong>Buat Personal Token</strong>. Token hanya tampil sekali: salin atau tekan <strong>Unduh panduan PDF</strong> (<strong>Unduh panduan PDF</strong>, pilih Simpan sebagai PDF) untuk diberikan ke pemilik. Token lupa? Cabut lalu buat baru.</li>
           <li>Pemilik membuka UsahaKu desktop → <strong>Pengaturan → Backup &amp; sinkron → Server pusat</strong>, mengisi alamat HTTPS, Secret Key, dan Personal Token, lalu <strong>Hubungkan</strong>. Data terkirim otomatis saat ada internet.</li>
           <li>Satu kantor hanya menerima satu database. Bila komputer diganti atau rusak, tekan <strong>Lepas ikatan</strong> pada kantor itu, lalu sambungkan ulang.</li>
         </ol>

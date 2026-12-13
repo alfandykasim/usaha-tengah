@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DaftarRekaman from './components/DaftarRekaman.vue'
-import { nextTick, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
@@ -9,12 +9,10 @@ interface Ikatan { mesin: string; terhubung_pada: string; terakhir_pada: string 
 interface Kantor { id: string; nama: string; ikatan: Ikatan | null }
 interface Token { id: string; nama: string; kantor: string }
 
-const props = defineProps<{ tenant: { id: string; nama: string }[] }>()
-const tenantId = ref(props.tenant[0]?.id ?? '')
-const base = () => `/admin/tenant/${tenantId.value}/sinkron`
+const props = defineProps<{ tenant: { id: string; nama: string } }>()
+const base = () => `/admin/tenant/${props.tenant.id}/sinkron`
 const waktu = (iso: string) => new Date(iso).toLocaleString('id-ID')
 const daftar = ref<{ kantor: Kantor[]; token: Token[] } | null>(null)
-const terbuka = ref(false)
 const sibuk = ref(false)
 const galat = ref('')
 const secret = ref('')
@@ -24,6 +22,7 @@ const kantorBaru = ref('')
 const label = ref('')
 const cabutId = ref('')
 const lepasId = ref('')
+const ulangKonfirmasi = ref(false)
 const origin = window.location.origin
 const cetak = ref<{ tenant: string; kantor: string; secret: string; token: string } | null>(null)
 
@@ -45,14 +44,6 @@ async function muat() {
   if (!daftar.value.kantor.some(k => k.id === kantorId.value)) {
     kantorId.value = daftar.value.kantor[0]?.id ?? ''
   }
-}
-
-function buka() {
-  terbuka.value = !terbuka.value
-  secret.value = ''
-  token.value = ''
-  cabutId.value = ''
-  if (terbuka.value) void jalankan(muat)
 }
 
 function tampilkanKunci() {
@@ -103,16 +94,9 @@ function lepas(id: string) {
   })
 }
 
-function pilihTenant() {
-  secret.value = ''
-  token.value = ''
-  cetak.value = null
-  void jalankan(muat)
-}
-
 function siapkanCetak() {
   const kantor = daftar.value?.kantor.find(k => k.id === kantorId.value)?.nama ?? ''
-  const usaha = props.tenant.find(t => t.id === tenantId.value)?.nama ?? ''
+  const usaha = props.tenant.nama
   void jalankan(async () => {
     if (!secret.value) secret.value = (await api<{ secret_key: string }>(`${base()}/secret-key`, { cache: 'no-store' })).secret_key
     cetak.value = { tenant: usaha, kantor, secret: secret.value, token: token.value }
@@ -124,21 +108,20 @@ function siapkanCetak() {
 function salin(value: string) {
   void jalankan(() => navigator.clipboard.writeText(value))
 }
+onMounted(() => void jalankan(muat))
+
+async function buatUlangKunci() {
+  await jalankan(async () => {
+    secret.value = (await api<{ secret_key: string }>(`${base()}/secret-key`, { method: 'POST' })).secret_key
+    ulangKonfirmasi.value = false
+  })
+}
 </script>
 
 <template>
   <section class="kartu grid gap-4 p-4 sm:p-6">
     <h2 class="text-lg font-semibold">Sinkron laporan UsahaKu</h2>
     <p class="text-sm text-muted-foreground">Sambungkan desktop UsahaKu agar laporan dari kantor bisa dibuka secara online.</p>
-    <Bidang label="Usaha">
-      <select v-model="tenantId" class="isian" @change="pilihTenant">
-        <option v-for="t in tenant" :key="t.id" :value="t.id">{{ t.nama }}</option>
-      </select>
-    </Bidang>
-    <Button type="button" hierarchy="secondary" class="justify-self-start" :disabled="sibuk || !tenantId" :aria-expanded="terbuka" @click="buka">
-      {{ terbuka ? 'Tutup pengaturan sinkron' : 'Kelola sambungan' }}
-    </Button>
-    <template v-if="terbuka">
       <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
       <p v-if="sibuk" role="status" class="text-sm text-muted-foreground">Memproses…</p>
       <template v-if="daftar">
@@ -151,6 +134,14 @@ function salin(value: string) {
               <input class="isian" readonly :value="secret" autocomplete="off" spellcheck="false" />
             </Bidang>
             <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(secret)">Salin Secret Key</Button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button v-if="!ulangKonfirmasi" type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang Secret Key</Button>
+            <template v-else>
+              <p class="text-sm">Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru. Lanjutkan?</p>
+              <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = false">Batal</Button>
+              <Button type="button" :disabled="sibuk" @click="buatUlangKunci">Buat ulang</Button>
+            </template>
           </div>
         </div>
 
@@ -179,7 +170,7 @@ function salin(value: string) {
           </Bidang>
           <div class="flex flex-wrap gap-2">
             <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="salin(token)">Salin Personal Token</Button>
-            <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="siapkanCetak">Cetak lembar serah terima</Button>
+            <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="siapkanCetak">Unduh panduan PDF</Button>
           </div>
         </div>
 
@@ -212,7 +203,6 @@ function salin(value: string) {
           </li>
         </DaftarRekaman>
       </template>
-    </template>
   </section>
 
   <section v-if="cetak" class="lembar-cetak" aria-label="Lembar serah terima">
@@ -220,8 +210,16 @@ function salin(value: string) {
     <p>Usaha: {{ cetak.tenant }}<br />Kantor: {{ cetak.kantor }}</p>
     <p>Alamat server: {{ origin }}</p>
     <p>Secret Key: <code>{{ cetak.secret }}</code></p>
-    <p>Personal Token: <code>{{ cetak.token }}</code></p>
-    <p>Simpan lembar ini di tempat aman. Satu kantor hanya bisa terhubung ke satu database.</p>
+    <p>Personal Token: <code>{{ cetak.token || '(tempel token yang baru dibuat)' }}</code></p>
+    <h3>Cara menyambungkan UsahaKu desktop</h3>
+    <ol>
+      <li>Masuk ke UsahaKu sebagai pemilik, buka Pengaturan → Backup &amp; sinkron → Server pusat.</li>
+      <li>Isi Alamat server, Secret Key, dan Personal Token di atas, lalu tekan Hubungkan.</li>
+      <li>Setelah nama usaha dan kantor tampil, data terkirim otomatis saat ada internet. Kasir tetap berjalan tanpa internet.</li>
+      <li>Satu kantor hanya bisa terhubung ke satu database. Komputer diganti atau rusak: minta admin menekan Lepas ikatan, lalu sambungkan ulang.</li>
+      <li>Token hilang: minta admin mencabut dan menerbitkan token baru.</li>
+    </ol>
+    <p>Simpan lembar ini di tempat aman dan jangan dibagikan. Di jendela cetak pilih “Simpan sebagai PDF”.</p>
   </section>
 </template>
 
