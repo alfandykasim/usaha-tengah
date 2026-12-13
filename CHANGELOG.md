@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Superadmin (P39, #53):** menu Dasbor (ringkasan tenant, lisensi, sinkron), Riwayat sinkron (jumlah diterima/dilewati/ditolak per batch), dan Perangkat sinkron (database desktop terikat, lepas ikatan). Migrasi `0011` membuat tabel `riwayat_sinkron`.
 - **Web (P36, #50):** menu Tenant superadmin dirombak: daftar ringkas dengan pencarian, lalu halaman Detail bertab (Ringkasan, Pengguna, Kantor, Serial, Sinkron). Serial dan Personal Token menampilkan masa berlaku dan peringatan hampir berakhir. Semua form memakai validasi bahasa Indonesia dengan isian salah berwarna merah dan fokus otomatis ke isian pertama yang salah.
 - **Sinkron (P35, #49):** Personal Token punya batas kedaluwarsa (`berlaku_hari`, bawaan 365 hari, maksimal 3650). Token yang lewat batas ditolak seperti token dicabut. Migrasi `0010`.
 - **Serial (P34, #48):** superadmin bisa membuat serial UK1 langsung di web (nama, tanggal berakhir, maksimum perangkat). Serial tampil sekali dan otomatis terdaftar. Aktifkan dengan `KUNCI_PENERBIT_SERIAL`.

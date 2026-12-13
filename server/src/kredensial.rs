@@ -538,6 +538,11 @@ mod tests {
         assert_eq!(body["data"]["diterima"], 1);
         let (_, body) = api(&app, "POST", "push", tok1, &secret, batch.clone()).await;
         assert_eq!(body["data"]["dilewati"], 1);
+        let riwayat: Vec<(i32, i32)> = sqlx::query_as("SELECT diterima, dilewati FROM riwayat_sinkron ORDER BY id")
+            .fetch_all(&db)
+            .await
+            .unwrap();
+        assert_eq!(riwayat, [(1, 0), (0, 1)]);
         batch["tabel"] = json!("shared_settings");
         batch["baris"][0]["id"] = json!("license_serial");
         assert_eq!(
