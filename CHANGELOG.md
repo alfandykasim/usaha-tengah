@@ -30,3 +30,4 @@
 - **Pengerasan (P11, bagian 3):** audit log aksi penting (login, logout, tenant, serial, impersonate, perangkat) di tabel `audit_log` dan `GET /admin/audit-log`; tanpa rahasia. Migrasi 0004.
 - **Web superadmin (P13):** halaman superadmin: daftar dan buat tenant (+ akun pemilik), daftarkan dan cabut serial, tombol "Lihat sebagai" untuk impersonate. `GET /admin/tenant` kini memuat `pemilik: [{id, email}]`.
 - **Dokumen:** README menjelaskan bahwa server membaca variabel lingkungan (bukan `.env`) dan memperbarui langkah akun superadmin.
+- **Web superadmin (P14):** tampilan audit log (waktu, aktor, aksi, target, IP) dengan filter aksi di halaman superadmin.
