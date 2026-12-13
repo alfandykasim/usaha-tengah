@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Superadmin (P29):** menu Monitor sinkron menampilkan status dan versi skema kantor pada tenant aktif, dengan filter tenant, status, dan pencarian. Desktop memakai tabel dan mobile memakai kartu.
+
 - **Dokumen (P28):** menetapkan layout adaptif desktop dan mobile untuk landing page serta dasbor, termasuk ambang pemilihan template dan kriteria penerimaan.
 
 - **Web (P26):** landing, Masuk, laporan, dan panel pengelolaan memakai komponen INA Digital dari tema Layanan (IDDS Vue 1.6.70) dan font Inter lokal. Panel memiliki sidebar yang dapat diciutkan, bilah atas, dan navigasi seluler. Baris barang pada tampilan gabungan menampilkan nama kantor. Tangkapan layar Panduan diperbarui. Isi konfigurasi landing dan kontrak API tetap kompatibel.
