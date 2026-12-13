@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Laporan (P44, #59):** enam laporan setara desktop di menu Laporan keuangan: arus kas, jam ramai, penjualan per kategori, kasir dan shift, pajak (PPN, pembulatan, DPP), serta kerugian barang dan riwayat opname. Endpoint baru `/laporan/arus-kas|jam-ramai|kategori|kasir|pajak|kerugian`.
 - **Laporan (P43, #57):** tab Laundry, kos, booking di Laporan keuangan: total dan status pesanan laundry, kamar terisi dan tagihan sewa kos, serta booking dan pendapatan yang selesai.
 - **Web (P42, #56):** laporan Penjualan dan Laporan keuangan punya tombol **Unduh CSV (Excel)** dan **Cetak / simpan PDF**. Sisi klien; tanpa perubahan API.
 - **Laporan pemilik (P41, #54):** menu Laporan keuangan dengan Laba rugi, Transaksi, Pembelian, Piutang pelanggan, dan Utang supplier dari data sinkron. Laba bersih berupa perkiraan (HPP retur dan selisih stok belum dihitung).
