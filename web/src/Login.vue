@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 
@@ -7,6 +7,21 @@ const emit = defineEmits<{ masuk: [] }>()
 const email = ref('')
 const kataSandi = ref('')
 const galat = ref('')
+// Hanya ada bila server menyalakan DEV_LOGIN=1 (404 → tidak tampil).
+const akunDev = ref<{ email: string; role: string }[]>([])
+onMounted(async () => {
+  akunDev.value = await api<{ email: string; role: string }[]>('/auth/dev/akun').catch(() => [])
+})
+
+async function masukDev(email: string) {
+  galat.value = ''
+  try {
+    await api('/auth/dev/masuk', { method: 'POST', body: JSON.stringify({ email }) })
+    emit('masuk')
+  } catch (e) {
+    galat.value = (e as Error).message
+  }
+}
 
 async function masuk() {
   galat.value = ''
@@ -42,6 +57,12 @@ async function masuk() {
         <input v-model="kataSandi" type="password" required placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password" class="isian" />
         <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
         <Button type="submit">Masuk</Button>
+        <div v-if="akunDev.length" data-testid="akun-dev" class="flex flex-col gap-2 border-t pt-4">
+          <p class="text-xs font-medium text-muted-foreground">Masuk sebagai (khusus dev, tanpa kata sandi)</p>
+          <Button v-for="a in akunDev" :key="a.email" type="button" variant="outline" size="sm" @click="masukDev(a.email)">
+            {{ a.email }} <span class="text-xs text-muted-foreground">{{ a.role }}</span>
+          </Button>
+        </div>
       </form>
     </main>
   </div>

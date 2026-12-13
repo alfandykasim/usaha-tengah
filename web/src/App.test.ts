@@ -35,10 +35,13 @@ test('tanpa sesi menampilkan landing, tombol Masuk membuka form login', async ()
 })
 
 test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValueOnce(tolak(401, 'Sesi tidak valid'))
-    .mockResolvedValueOnce(tolak(401, 'Email atau kata sandi salah'))
+  const fetchMock = vi.fn((url: string) =>
+    Promise.resolve(
+      url.includes('/auth/login')
+        ? tolak(401, 'Email atau kata sandi salah')
+        : tolak(401, 'Sesi tidak valid'),
+    ),
+  )
   vi.stubGlobal('fetch', fetchMock)
   const w = mount(App)
   await flushPromises()
@@ -136,4 +139,40 @@ test('server mati: login menampilkan pesan yang jelas, bukan "Terjadi kesalahan"
   await w.get('form').trigger('submit')
   await flushPromises()
   expect(w.get('[role=alert]').text()).toContain('Server tidak terjangkau')
+})
+
+test('login dev: akun seed tampil bila server mengaktifkannya, klik masuk tanpa kata sandi', async () => {
+  const fetchMock = vi.fn((url: string, _init?: RequestInit) => {
+    if (url.includes('/auth/dev/akun'))
+      return Promise.resolve(
+        ok([{ email: 'pemilik@contoh.id', role: 'owner' }]),
+      )
+    if (url.includes('/auth/dev/masuk')) return Promise.resolve(ok({}))
+    return Promise.resolve(tolak(401, 'Sesi tidak valid'))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=masuk]').trigger('click')
+  await flushPromises()
+  await w.get('[data-testid=akun-dev] button').trigger('click')
+  await flushPromises()
+  const post = fetchMock.mock.calls.find(([u]) =>
+    String(u).includes('/auth/dev/masuk'),
+  )
+  expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+    email: 'pemilik@contoh.id',
+  })
+})
+
+test('login dev: tanpa DEV_LOGIN (404) bagian dev tidak tampil', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(tolak(404, 'Tidak ditemukan')),
+  )
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=masuk]').trigger('click')
+  await flushPromises()
+  expect(w.find('[data-testid=akun-dev]').exists()).toBe(false)
 })

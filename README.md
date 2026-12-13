@@ -41,6 +41,8 @@ cargo run --locked -- seed-dev
 ```
 Hasilnya: superadmin `admin@contoh.id` / `katasandi123`, pemilik `pemilik@contoh.id` / `sementara-1`, tenant "Warung Contoh" dengan 2 kantor, dan data penjualan 3 hari supaya laporan terisi. Lewati langkah a–c di bawah bila memakai seed.
 
+**Login tanpa kata sandi (khusus dev):** isi `DEV_LOGIN=1` di `.env`, jalankan ulang server, lalu di halaman login muncul tombol **Masuk sebagai …** untuk akun seed (`*@contoh.id`). Mati otomatis bila `PUBLIC_URL` berawalan `https://`, dan hanya berlaku untuk akun seed (akun asli tidak bisa dimasuki).
+
 Cara manual:
 
 ```bash
