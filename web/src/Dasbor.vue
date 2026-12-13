@@ -2,6 +2,8 @@
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from '@lucide/vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { computed, ref } from 'vue'
+import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
@@ -44,6 +46,16 @@ const ulangi = () => Promise.all([ringkasan.muat(), barang.muat(), stok.muat()])
 const kantor = computed(() => new Map(ringkasan.data.value?.data_per.map((item) => [item.kantor_id, item.nama])))
 const terlaris = computed(() => (barang.data.value?.baris ?? []).slice(0, 5))
 const menipis = computed(() => (stok.data.value?.produk ?? []).filter((p) => p.menipis).slice(0, 5))
+const bestSellerColumns = [
+  { label: 'Barang', value: (row: Penjualan['baris'][number]) => row.nama },
+  { label: 'Jumlah', value: (row: Penjualan['baris'][number]) => row.qty },
+  { label: 'Omzet', value: (row: Penjualan['baris'][number]) => rupiah(row.omzet) },
+]
+const lowStockColumns = [
+  { label: 'Barang', value: (row: Stok['produk'][number]) => row.nama },
+  { label: 'Stok', value: (row: Stok['produk'][number]) => row.stok },
+  { label: 'Minimum', value: (row: Stok['produk'][number]) => row.min_stok },
+]
 </script>
 
 <template>
@@ -90,18 +102,23 @@ const menipis = computed(() => (stok.data.value?.produk ?? []).filter((p) => p.m
     <div v-if="desktop && (terlaris.length || menipis.length)" class="grid grid-cols-2 gap-5">
       <section v-if="terlaris.length" class="kartu overflow-x-auto p-4">
         <h2 class="mb-3 font-semibold">5 barang terlaris</h2>
-        <table class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
-          <thead><tr class="text-left"><th>Barang</th><th>Qty</th><th>Omzet</th></tr></thead>
-          <tbody><tr v-for="b in terlaris" :key="`${b.kantor_id}-${b.produk_id}`"><td>{{ b.nama }}<span v-if="!f.kantorId && kantor.has(b.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(b.kantor_id) }}</span></td><td>{{ b.qty }}</td><td>{{ rupiah(b.omzet) }}</td></tr></tbody>
-        </table>
+        <TabelRekaman resource="dasbor-terlaris" label="barang terlaris" :rows="terlaris" :columns="bestSellerColumns" :row-key="row => `${row.kantor_id}-${row.produk_id}`">
+          <template #field="{ row, column, value }">
+            {{ value }}
+            <span v-if="column === 'Barang' && !f.kantorId && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>
+          </template>
+        </TabelRekaman>
       </section>
       <section v-if="menipis.length" class="kartu overflow-x-auto p-4" data-testid="menipis">
         <h2 class="mb-1 font-semibold">Stok menipis</h2>
         <p class="mb-3 text-xs text-muted-foreground">Stok sudah di bawah batas minimum, saatnya isi ulang.</p>
-        <table class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
-          <thead><tr class="text-left"><th>Barang</th><th>Stok</th><th>Minimum</th></tr></thead>
-          <tbody><tr v-for="p in menipis" :key="`${p.kantor_id}-${p.produk_id}`"><td class="text-red-700"><span class="flex items-center gap-1.5"><AlertTriangle :size="14" aria-hidden="true" />{{ p.nama }}</span><span v-if="!f.kantorId && kantor.has(p.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(p.kantor_id) }}</span></td><td class="font-medium text-red-700">{{ p.stok }}</td><td>{{ p.min_stok }}</td></tr></tbody>
-        </table>
+        <TabelRekaman resource="dasbor-stok" label="stok menipis" :rows="menipis" :columns="lowStockColumns" :row-key="row => `${row.kantor_id}-${row.produk_id}`">
+          <template #field="{ row, column, value }">
+            <span v-if="column === 'Barang'" class="inline-flex items-center gap-1.5 text-red-700"><AlertTriangle :size="14" aria-hidden="true" />{{ value }}</span>
+            <span v-else>{{ value }}</span>
+            <span v-if="column === 'Barang' && !f.kantorId && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>
+          </template>
+        </TabelRekaman>
       </section>
     </div>
 
@@ -137,13 +154,13 @@ const menipis = computed(() => (stok.data.value?.produk ?? []).filter((p) => p.m
 
     <section v-if="ringkasan.data.value?.data_per.length" class="kartu p-4 sm:p-5" aria-labelledby="h-sinkron" data-testid="status-kantor">
       <h2 id="h-sinkron" class="mb-2 font-semibold">Sinkronisasi kantor</h2>
-      <ul class="divide-y">
+      <DaftarRekaman resource="dasbor-sinkron" label="sinkronisasi kantor">
         <li v-for="k in ringkasan.data.value.data_per" :key="k.kantor_id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
           <span class="wrap-anywhere">{{ k.nama }}</span>
           <Badge v-if="!k.terakhir_sinkron" variant="warning" size="sm">Belum pernah sinkron</Badge>
           <span v-else class="text-muted-foreground"><span :class="desktop && 'sr-only'">Sinkron terakhir </span><time :datetime="k.terakhir_sinkron">{{ new Date(k.terakhir_sinkron).toLocaleString('id-ID') }}</time></span>
         </li>
-      </ul>
+      </DaftarRekaman>
     </section>
   </main>
 </template>

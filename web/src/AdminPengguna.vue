@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DaftarRekaman from './components/DaftarRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
@@ -130,7 +131,7 @@ onMounted(muat)
         </Bidang>
       </div>
       <p v-if="!hasil.length" class="text-sm text-muted-foreground">{{ akun.length ? 'Tidak ada pengguna yang cocok dengan filter.' : 'Belum ada pengguna tenant.' }}</p>
-      <ul v-else-if="desktop" class="divide-y" data-testid="akun-tenant">
+      <DaftarRekaman v-else data-testid="akun-tenant" resource="admin-pengguna" label="pengguna tenant">
         <li v-for="item in hasil" :key="item.id" class="flex flex-col gap-3 py-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
@@ -151,15 +152,7 @@ onMounted(muat)
             </div>
           </form>
         </li>
-      </ul>
-      <!-- Mobile: kartu ringkas; reset kata sandi dibuka di panel terpisah. -->
-      <ul v-else class="flex flex-col gap-2" data-testid="akun-tenant">
-        <li v-for="item in hasil" :key="item.id" class="flex flex-col gap-2 rounded-lg border p-3">
-          <p class="break-all font-medium">{{ item.email }}</p>
-          <p class="text-sm text-muted-foreground">{{ namaPeran[item.role] }} · {{ item.aktif ? 'Aktif' : 'Nonaktif' }} · {{ item.tenants.map(t => t.nama).join(', ') }}</p>
-          <Button :disabled="menyimpan" hierarchy="secondary" class="min-h-11 self-start" @click="buka(item)">Reset kata sandi</Button>
-        </li>
-      </ul>
+      </DaftarRekaman>
     </section>
 
     <Lembar v-if="!desktop && sasaran" judul="Reset kata sandi" @tutup="tutup">

@@ -51,3 +51,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P27`** — Kredensial sinkron desktop dan API v2 untuk laporan opsional, pasangan UsahaKu #59.
 - [x] **`P28`** — Terapkan layout adaptif desktop dan mobile untuk landing page serta dasbor. Rancangan ditetapkan di [bagian 4.3](dokumen/planning.md#43-rancangan-tampilan-adaptif-p28).
 - [x] **`P29`** — Monitor sinkron superadmin untuk melihat status kantor lintas tenant aktif.
+- [x] **`P30`** — Mode Daftar/Kartu yang dapat dipakai ulang pada panel dan menu Detail Tenant superadmin.
