@@ -178,6 +178,8 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 
 ## 5. Skema database (Postgres) — rencana `P2`
 
+Pengaturan sistem (P38, migrasi 0011) memakai satu baris `pengaturan_sistem`. Pasangan `skema_min` dan `skema_maks` dapat dikosongkan bersama. Kolom `penerbit` menyimpan kunci privat terenkripsi AES-256-GCM dengan konteks khusus penerbit. Nilai NULL mengikuti lingkungan. Koneksi, port, URL publik, kepercayaan proksi, mode login dev dan kunci enkripsi tetap dikelola di server. Menu desktop tersedia di sidebar, ponsel melalui Lainnya. Setiap bagian memiliki aksi simpan dan konfirmasi kembali ke bawaan.
+
 | Tabel | Isi |
 | :--- | :--- |
 | `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`manajer`/`superadmin`), `aktif`, `dibuat_pada` |

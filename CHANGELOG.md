@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Pengaturan sistem (P38, #52)** — Superadmin dapat menyimpan rentang skema sinkron dan kunci penerbit terenkripsi di database, lalu kembali ke bawaan server. Migrasi `0011` berjalan saat server dimulai.
 - **Web (P37, #51):** tombol memakai ukuran dan jarak yang sama di seluruh aplikasi. Daftar tenant, pemilih tampilan, panel formulir dan aksi sinkron lebih mudah digunakan di ponsel.
 
 - **Web (P36, #50):** menu Tenant superadmin dirombak: daftar ringkas dengan pencarian, lalu halaman Detail bertab (Ringkasan, Pengguna, Kantor, Serial, Sinkron). Serial dan Personal Token menampilkan masa berlaku dan peringatan hampir berakhir. Semua form memakai validasi bahasa Indonesia dengan isian salah berwarna merah dan fokus otomatis ke isian pertama yang salah.
