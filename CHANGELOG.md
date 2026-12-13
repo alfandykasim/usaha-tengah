@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Web (P9):** spanduk "Anda melihat sebagai …" dengan tombol Berhenti saat sesi impersonate; akun superadmin tanpa impersonate melihat halaman info. Pemilihan tenant belum ada antarmukanya: `GET /admin/tenant` hanya mengembalikan email pemilik, belum id.
+
 - **Pengerasan (P11, sebagian):** `scripts/backup.sh` (pg_dump + retensi), `docs/operasi.md` (cadangan, pulihkan, pemantauan), dan draf `docs/kebijakan-privasi.md`. Rate limit (#14) dan audit log menyusul.
 
 - **Dokumen:** README berisi panduan menjalankan, tes, dan deploy untuk pengembangan.
