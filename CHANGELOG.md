@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Web (P26):** landing, Masuk, laporan, dan panel pengelolaan memakai komponen INA Digital dari tema Layanan (IDDS Vue 1.6.70) dan font Inter lokal. Panel memiliki sidebar yang dapat diciutkan, bilah atas, dan navigasi seluler. Baris barang pada tampilan gabungan menampilkan nama kantor. Tangkapan layar Panduan diperbarui. Isi konfigurasi landing dan kontrak API tetap kompatibel.
+
 - **Sinkron desktop:** rancangan API v2 memakai Secret Key usaha dan Personal Token kantor. Serial tetap khusus lisensi.
 
 

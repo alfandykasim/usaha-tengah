@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from '@lucide/vue'
+import { Alert, Badge, Button } from '@idds/vue'
 import { computed, ref } from 'vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
@@ -12,7 +13,7 @@ interface Ringkasan {
   periode: { periode: string; omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number }[]
 }
 interface Stok { produk: { kantor_id: string; produk_id: number; nama: string; stok: number; min_stok: number; menipis: boolean }[] }
-interface Penjualan { baris: { nama: string; qty: number; omzet: number; laba: number }[] }
+interface Penjualan { baris: { kantor_id: string; produk_id: string; nama: string; qty: number; omzet: number; laba: number }[] }
 
 const emit = defineEmits<{ keluar: [] }>()
 const f = ref(filterAwal())
@@ -37,47 +38,57 @@ const periode = computed(() => ringkasan.data.value?.periode ?? [])
 const tertinggi = computed(() => Math.max(1, ...periode.value.map((p) => p.omzet)))
 const hari = (p: string) => new Date(`${p}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
 const puncak = computed(() => periode.value.find((p) => p.omzet === tertinggi.value))
+const ulangi = () => Promise.all([ringkasan.muat(), barang.muat(), stok.muat()])
+const kantor = computed(() => new Map(ringkasan.data.value?.data_per.map((item) => [item.kantor_id, item.nama])))
 const menipis = computed(() => (stok.data.value?.produk ?? []).filter((p) => p.menipis).slice(0, 5))
 </script>
 
 <template>
   <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 lg:px-8">
-    <header><h1 class="text-2xl font-bold">Dasbor</h1><p class="text-sm text-muted-foreground">Ringkasan usaha Anda dari semua kantor.</p></header>
+    <header><h1 class="text-2xl font-bold">Dasbor</h1><p class="text-sm text-muted-foreground">Pantau omzet, transaksi, dan posisi kas pada periode yang dipilih.</p></header>
     <FilterLaporan v-model="f" />
-    <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
+    <div v-if="galat" class="flex flex-wrap items-center gap-3">
+      <Alert role="alert" variant="critical" :message="galat" class="flex-1" />
+      <Button hierarchy="secondary" @click="ulangi">Coba lagi</Button>
+    </div>
+    <p v-else-if="!ringkasan.data.value" role="status" class="text-sm text-muted-foreground">Memuat ringkasan usaha…</p>
 
-    <section v-if="ringkasan.data.value" class="grid grid-cols-2 gap-4 xl:grid-cols-4" data-testid="ringkasan">
-      <div v-for="k in kartu" :key="k.label" class="kartu flex items-start justify-between p-4">
-        <div>
-          <div class="text-sm text-muted-foreground">{{ k.label }}</div>
-          <div class="mt-1 text-xl font-semibold tabular-nums">{{ k.nilai }}</div>
+    <section v-if="ringkasan.data.value" class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4" data-testid="ringkasan" aria-label="Ringkasan keuangan">
+      <div v-for="k in kartu" :key="k.label" class="kartu min-w-0 p-3 sm:p-5">
+        <div class="flex items-center gap-2">
+          <span class="rounded-lg bg-accent p-2 text-accent-foreground"><component :is="k.ikon" :size="16" aria-hidden="true" /></span>
+          <span class="text-sm font-medium text-muted-foreground">{{ k.label }}</span>
         </div>
-        <span class="rounded-lg bg-accent p-2 text-accent-foreground"><component :is="k.ikon" :size="18" aria-hidden="true" /></span>
+        <p class="mt-3 wrap-anywhere text-lg font-bold tracking-tight tabular-nums sm:text-2xl">{{ k.nilai }}</p>
       </div>
     </section>
 
-    <section v-if="periode.length" class="kartu p-4" aria-labelledby="h-tren" data-testid="tren">
-      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="h-tren" class="font-semibold">Omzet per hari</h2>
+    <section v-if="periode.length" class="kartu p-4 sm:p-6" aria-labelledby="h-tren" data-testid="tren">
+      <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="h-tren" class="text-lg font-semibold">Omzet per hari</h2>
         <p v-if="puncak" class="text-sm text-muted-foreground">Tertinggi <strong class="text-foreground tabular-nums">{{ rupiah(puncak.omzet) }}</strong> pada {{ hari(puncak.periode) }}</p>
       </div>
-      <ul class="flex h-40 items-end gap-1 border-b" role="list">
-        <li v-for="p in periode" :key="p.periode" class="flex h-full flex-1 flex-col justify-end" :title="`${hari(p.periode)}: ${rupiah(p.omzet)}`">
-          <div class="rounded-t bg-primary" :style="{ height: `${Math.max(2, (p.omzet / tertinggi) * 100)}%` }"></div>
-        </li>
-      </ul>
-      <ul class="mt-1 flex gap-1 text-[11px] text-muted-foreground" aria-hidden="true">
-        <li v-for="p in periode" :key="p.periode" class="flex-1 text-center">{{ p.periode.slice(8) }}</li>
-      </ul>
-      <p class="mt-1 text-xs text-muted-foreground">Angka di bawah batang = tanggal. Arahkan kursor (atau tekan lama di HP) ke batang untuk melihat omzetnya.</p>
+      <div class="overflow-x-auto pb-1">
+        <ul class="flex min-w-full gap-1" role="list">
+          <li v-for="p in periode" :key="p.periode" class="flex min-w-7 flex-1 flex-col text-center" :title="`${hari(p.periode)}: ${rupiah(p.omzet)}`">
+            <span class="sr-only">{{ hari(p.periode) }}: {{ rupiah(p.omzet) }}</span>
+            <div class="flex h-36 items-end justify-center border-b bg-muted/60 px-1 sm:h-48" aria-hidden="true">
+              <div class="w-full max-w-9 rounded-t bg-primary" :style="{ height: `${Math.max(0, (p.omzet / tertinggi) * 100)}%` }"></div>
+            </div>
+            <span class="pt-1 text-xs text-muted-foreground" aria-hidden="true">{{ p.periode.slice(8) }}</span>
+          </li>
+        </ul>
+      </div>
     </section>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <p v-else-if="ringkasan.data.value" class="kartu p-4 text-sm text-muted-foreground">Belum ada data omzet pada periode ini.</p>
+
+    <div v-if="barang.data.value?.baris.length || menipis.length" class="grid gap-5 lg:grid-cols-2">
       <section v-if="barang.data.value?.baris.length" class="kartu overflow-x-auto p-4">
         <h2 class="mb-3 font-semibold">5 barang terlaris</h2>
         <table class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
           <thead><tr class="text-left"><th>Barang</th><th>Qty</th><th>Omzet</th></tr></thead>
-          <tbody><tr v-for="b in barang.data.value.baris.slice(0, 5)" :key="b.nama"><td>{{ b.nama }}</td><td>{{ b.qty }}</td><td>{{ rupiah(b.omzet) }}</td></tr></tbody>
+          <tbody><tr v-for="b in barang.data.value.baris.slice(0, 5)" :key="`${b.kantor_id}-${b.produk_id}`"><td>{{ b.nama }}<span v-if="!f.kantorId && kantor.has(b.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(b.kantor_id) }}</span></td><td>{{ b.qty }}</td><td>{{ rupiah(b.omzet) }}</td></tr></tbody>
         </table>
       </section>
       <section v-if="menipis.length" class="kartu overflow-x-auto p-4" data-testid="menipis">
@@ -85,14 +96,20 @@ const menipis = computed(() => (stok.data.value?.produk ?? []).filter((p) => p.m
         <p class="mb-3 text-xs text-muted-foreground">Stok sudah di bawah batas minimum, saatnya isi ulang.</p>
         <table class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
           <thead><tr class="text-left"><th>Barang</th><th>Stok</th><th>Minimum</th></tr></thead>
-          <tbody><tr v-for="p in menipis" :key="`${p.kantor_id}-${p.produk_id}`"><td class="flex items-center gap-1.5 text-red-700"><AlertTriangle :size="14" aria-hidden="true" />{{ p.nama }}</td><td class="font-medium text-red-700">{{ p.stok }}</td><td>{{ p.min_stok }}</td></tr></tbody>
+          <tbody><tr v-for="p in menipis" :key="`${p.kantor_id}-${p.produk_id}`"><td class="text-red-700"><span class="flex items-center gap-1.5"><AlertTriangle :size="14" aria-hidden="true" />{{ p.nama }}</span><span v-if="!f.kantorId && kantor.has(p.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(p.kantor_id) }}</span></td><td class="font-medium text-red-700">{{ p.stok }}</td><td>{{ p.min_stok }}</td></tr></tbody>
         </table>
       </section>
     </div>
 
-    <p v-if="ringkasan.data.value" class="text-sm text-muted-foreground">
-      Data terakhir tersinkron:
-      <span v-for="k in ringkasan.data.value.data_per" :key="k.kantor_id" class="mr-3">{{ k.nama }} {{ k.terakhir_sinkron ? new Date(k.terakhir_sinkron).toLocaleString('id-ID') : 'belum pernah' }}</span>
-    </p>
+    <section v-if="ringkasan.data.value?.data_per.length" class="kartu p-4 sm:p-5" aria-labelledby="h-sinkron">
+      <h2 id="h-sinkron" class="mb-2 font-semibold">Sinkronisasi kantor</h2>
+      <ul class="divide-y">
+        <li v-for="k in ringkasan.data.value.data_per" :key="k.kantor_id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+          <span>{{ k.nama }}</span>
+          <Badge v-if="!k.terakhir_sinkron" variant="warning" size="sm">Belum pernah sinkron</Badge>
+          <time v-else :datetime="k.terakhir_sinkron" class="text-muted-foreground">{{ new Date(k.terakhir_sinkron).toLocaleString('id-ID') }}</time>
+        </li>
+      </ul>
+    </section>
   </main>
 </template>

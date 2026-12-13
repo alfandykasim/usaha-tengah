@@ -1,10 +1,10 @@
 # UsahaCentrall
 
-Server pusat untuk aplikasi kasir **UsahaKu**: mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap kantor, dan menampilkan laporan online per tenant. Rust (Axum, SQLx) + PostgreSQL, web Vue 3 + shadcn-vue, dikemas Docker.
+Server pusat untuk aplikasi kasir **UsahaKu**: mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap kantor, dan menampilkan laporan online per tenant. Rust (Axum, SQLx) + PostgreSQL, web Vue 3 + IDDS (@idds/vue), dikemas Docker.
 
 ```
 server/      Rust (Axum + SQLx), biner `usaha-pusat`
-web/         Vue 3 + Vite + Tailwind v4 + shadcn-vue
+web/         Vue 3 + Vite + Tailwind v4 + IDDS (@idds/vue)
 migrations/  Migrasi SQL (dijalankan server saat start)
 docs/api/    Kontrak API per modul
 dokumen/     Rencana dan arsitektur

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Button } from '@/components/ui/button'
+import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { kosong, type Konten } from '@/lib/landing'
 
@@ -55,9 +55,9 @@ async function simpan() {
         <div v-for="(f, i) in k.fitur" :key="i" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
           <input v-model="f.judul" maxlength="80" placeholder="Judul fitur" aria-label="Judul fitur" class="isian" />
           <input v-model="f.isi" maxlength="300" placeholder="Isi" aria-label="Isi fitur" class="isian" />
-          <Button type="button" variant="outline" @click="k.fitur.splice(i, 1)">Hapus</Button>
+          <Button type="button" hierarchy="secondary" @click="k.fitur.splice(i, 1)">Hapus</Button>
         </div>
-        <div><Button type="button" variant="outline" :disabled="k.fitur.length >= 12" @click="k.fitur.push({ judul: '', isi: '' })">Tambah fitur</Button></div>
+        <div><Button type="button" hierarchy="secondary" :disabled="k.fitur.length >= 12" @click="k.fitur.push({ judul: '', isi: '' })">Tambah fitur</Button></div>
       </fieldset>
 
       <fieldset class="flex flex-col gap-2"><legend class="font-medium">Paket harga</legend>
@@ -70,19 +70,19 @@ async function simpan() {
           <textarea :value="baris(p.fitur)" rows="3" placeholder="Isi paket (satu per baris)" aria-label="Isi paket" class="isian" @input="p.fitur = keBaris(($event.target as HTMLTextAreaElement).value)"></textarea>
           <div class="flex items-center justify-between">
             <label class="flex items-center gap-2 text-sm"><input v-model="p.sorot" type="checkbox" /> Sorot sebagai paling dipilih</label>
-            <Button type="button" variant="outline" @click="k.paket.splice(i, 1)">Hapus paket</Button>
+            <Button type="button" hierarchy="secondary" @click="k.paket.splice(i, 1)">Hapus paket</Button>
           </div>
         </div>
-        <div><Button type="button" variant="outline" :disabled="k.paket.length >= 6" @click="k.paket.push({ nama: '', harga: '', periode: '', fitur: [], sorot: false })">Tambah paket</Button></div>
+        <div><Button type="button" hierarchy="secondary" :disabled="k.paket.length >= 6" @click="k.paket.push({ nama: '', harga: '', periode: '', fitur: [], sorot: false })">Tambah paket</Button></div>
       </fieldset>
 
       <fieldset class="flex flex-col gap-2"><legend class="font-medium">Pertanyaan umum</legend>
         <div v-for="(f, i) in k.faq" :key="i" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
           <input v-model="f.tanya" required maxlength="150" placeholder="Pertanyaan" aria-label="Pertanyaan" class="isian" />
           <input v-model="f.jawab" required maxlength="600" placeholder="Jawaban" aria-label="Jawaban" class="isian" />
-          <Button type="button" variant="outline" @click="k.faq.splice(i, 1)">Hapus</Button>
+          <Button type="button" hierarchy="secondary" @click="k.faq.splice(i, 1)">Hapus</Button>
         </div>
-        <div><Button type="button" variant="outline" :disabled="k.faq.length >= 20" @click="k.faq.push({ tanya: '', jawab: '' })">Tambah pertanyaan</Button></div>
+        <div><Button type="button" hierarchy="secondary" :disabled="k.faq.length >= 20" @click="k.faq.push({ tanya: '', jawab: '' })">Tambah pertanyaan</Button></div>
       </fieldset>
 
       <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>

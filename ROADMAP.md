@@ -47,3 +47,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P23`** — Kelola pengguna tenant, peran Manajer, serta matriks hak akses di web. Kontrak di `docs/api/pengguna.md`.
 - [x] **`P24`** — Pengaturan profil tenant oleh pemilik (nama usaha dan kontak), dengan audit; kontrak di `docs/api/pengaturan.md`.
 - [x] **`P25`** — Menu Pengguna superadmin untuk mencari akun tenant dan mereset kata sandi dengan pencabutan sesi serta audit.
+- [x] **`P26`** — Redesain landing, Masuk, dasbor, dan panel dengan komponen INA Digital yang dipakai Layanan.

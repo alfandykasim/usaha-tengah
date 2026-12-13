@@ -177,7 +177,7 @@ test('mencabut serial meminta konfirmasi lalu memuat ulang', async () => {
   await tombol().trigger('click')
   await flushPromises()
   expect(posts.at(-1)?.url).toBe('/api/v1/admin/serial/s1/cabut')
-  expect(w.get('[data-testid=serial]').text()).toContain('dicabut')
+  expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')
   expect(w.find('[data-testid=serial] button').exists()).toBe(false)
 })
 

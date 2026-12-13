@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import Bidang from './Bidang.vue'
-import { Button } from '@/components/ui/button'
+import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
 const emit = defineEmits<{ tutup: []; keluar: [] }>()
@@ -42,7 +42,7 @@ async function kirim() {
     <p v-if="berhasil" role="status" class="text-sm text-green-700">Kata sandi diganti. Sesi di perangkat lain diakhiri.</p>
     <div class="flex gap-2">
       <Button type="submit">Simpan</Button>
-      <Button type="button" variant="outline" @click="emit('tutup')">Tutup</Button>
+      <Button type="button" hierarchy="secondary" @click="emit('tutup')">Tutup</Button>
     </div>
   </form>
 </template>
