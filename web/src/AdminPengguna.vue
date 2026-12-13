@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DaftarRekaman from './components/DaftarRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
 import { Button } from '@idds/vue'
@@ -121,7 +122,7 @@ onMounted(muat)
         </Bidang>
       </div>
       <p v-if="!hasil.length" class="text-sm text-muted-foreground">{{ akun.length ? 'Tidak ada pengguna yang cocok dengan filter.' : 'Belum ada pengguna tenant.' }}</p>
-      <ul v-else class="divide-y" data-testid="akun-tenant">
+      <DaftarRekaman v-else data-testid="akun-tenant" resource="admin-pengguna" label="pengguna tenant">
         <li v-for="item in hasil" :key="item.id" class="flex flex-col gap-3 py-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
@@ -142,7 +143,7 @@ onMounted(muat)
             </div>
           </form>
         </li>
-      </ul>
+      </DaftarRekaman>
     </section>
   </main>
 </template>

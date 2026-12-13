@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Alert } from '@idds/vue'
 import { ref } from 'vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
 import { filterAwal, kueri, useMuat } from '@/lib/muat'
@@ -13,6 +14,12 @@ interface Kas {
 const emit = defineEmits<{ keluar: [] }>()
 const f = ref(filterAwal())
 const { data, galat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId], () => emit('keluar'))
+const amounts = [
+  { label: 'Masuk', value: (row: { masuk: number }) => rupiah(row.masuk) },
+  { label: 'Keluar', value: (row: { keluar: number }) => rupiah(row.keluar) },
+]
+const paymentColumns = [{ label: 'Metode', value: (row: Kas['per_metode'][number]) => row.metode || '—' }, ...amounts]
+const dailyColumns = [{ label: 'Tanggal', value: (row: Kas['periode'][number]) => row.periode }, ...amounts]
 </script>
 
 <template>
@@ -30,18 +37,12 @@ const { data, galat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [()
         <section class="kartu overflow-x-auto p-4">
           <h2 class="mb-3 font-semibold">Per metode bayar</h2>
           <p v-if="!data.per_metode.length" class="text-sm text-muted-foreground">Belum ada data.</p>
-          <table v-else class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
-            <thead><tr class="text-left"><th>Metode</th><th>Masuk</th><th>Keluar</th></tr></thead>
-            <tbody><tr v-for="m in data.per_metode" :key="m.metode"><td>{{ m.metode || '—' }}</td><td>{{ rupiah(m.masuk) }}</td><td>{{ rupiah(m.keluar) }}</td></tr></tbody>
-          </table>
+          <TabelRekaman v-else resource="kas-metode" label="kas per metode bayar" :rows="data.per_metode" :columns="paymentColumns" />
         </section>
         <section class="kartu overflow-x-auto p-4">
           <h2 class="mb-3 font-semibold">Per hari</h2>
           <p v-if="!data.periode.length" class="text-sm text-muted-foreground">Belum ada data.</p>
-          <table v-else class="w-full text-sm [&_td]:py-1.5 [&_th]:py-1.5 [&_th]:text-muted-foreground">
-            <thead><tr class="text-left"><th>Tanggal</th><th>Masuk</th><th>Keluar</th></tr></thead>
-            <tbody><tr v-for="p in data.periode" :key="p.periode"><td>{{ p.periode }}</td><td>{{ rupiah(p.masuk) }}</td><td>{{ rupiah(p.keluar) }}</td></tr></tbody>
-          </table>
+          <TabelRekaman v-else resource="kas-harian" label="kas per hari" :rows="data.periode" :columns="dailyColumns" />
         </section>
       </div>
     </template>

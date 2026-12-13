@@ -163,6 +163,14 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 - Di mobile, sediakan area sentuh minimal **44 × 44 piksel CSS** untuk aksi utama. Menu dan panel dapat ditutup dengan Escape, mengembalikan fokus ke pemicu, dan bisa dipakai dengan keyboard. Uji juga tombol **Berhenti** pada sesi impersonate.
 - Tinjau tangkapan layar landing, dasbor pemilik, dan panel superadmin pada kedua layout. Perbarui gambar Panduan setelah implementasi diverifikasi.
 
+### 4.4 Pola daftar dan kartu panel (P30)
+
+- Menu yang menampilkan koleksi rekaman memakai **TampilanData** dengan tombol IDDS **Daftar** dan **Kartu**. Mode awal Daftar pada desktop (mulai 1024 px) dan Kartu pada mobile. Pilihan eksplisit disimpan per koleksi di penyimpanan lokal peramban dan tetap berlaku saat ukuran berubah.
+- Gunakan **DaftarRekaman** ketika setiap rekaman punya aksi atau isi khusus. Render tombol aksi pada slot rekaman yang sama untuk kedua mode. Gunakan **TabelRekaman** ketika data mempunyai kolom berlabel. Definisikan nilai dan label satu kali agar tabel dan kartu menyajikan data yang setara. Gunakan slot hanya untuk nilai khusus seperti lencana status.
+- Simpan data, filter, pagination jika tersedia, serta operasi CRUD di halaman pemakai. Perpindahan tampilan tidak memicu permintaan ulang, mereset filter, atau mengubah hak akses. Tempatkan pemilih mode di area toolbar. Gunakan label dan ikon, status tombol aktif yang bisa dikenali pembaca layar, serta satu tampilan aktif di DOM.
+- Untuk daftar baru, gunakan kontrak API Axum yang sesuai izin resource. Tentukan filter dan urutan yang diizinkan di server. Untuk daftar besar, desain pagination, filter server, dan agregat sebelum menambah grafik. Status pengambilan data, daftar kosong, dan galat disajikan di halaman pemakai. Nama endpoint dan tindakan berizin dicatat di kontrak modul.
+- **Detail Tenant** dibuka dari **Tenant & serial**. Satu layar menampilkan profil, pengguna, kantor, dan pemakaian kuota serial. Aksi **Lihat sebagai** memakai alur izin dan audit yang sudah ada. Rekaman konfigurasi landing yang sedang diedit dan matriks hak akses memakai struktur formulir atau matriks masing-masing.
+
 ## 5. Skema database (Postgres) — rencana `P2`
 
 | Tabel | Isi |

@@ -1,0 +1,38 @@
+<script setup lang="ts" generic="Row">
+import TampilanData from './TampilanData.vue'
+
+defineProps<{
+  resource: string
+  label: string
+  rows: Row[]
+  columns: { label: string; value: (row: Row) => string | number | null | undefined }[]
+  rowKey?: (row: Row) => string
+}>()
+</script>
+
+<template>
+  <TampilanData :resource="resource" :label="label" v-slot="{ mode, desktop }">
+    <div v-if="mode === 'daftar'" class="overflow-x-auto" tabindex="0" role="region" :aria-label="label">
+      <table class="w-full text-left text-sm [&_td]:py-2 [&_th]:py-2">
+        <thead><tr><th v-for="column in columns" :key="column.label" scope="col">{{ column.label }}</th></tr></thead>
+        <tbody>
+          <tr v-for="(row, index) in rows" :key="rowKey?.(row) ?? index">
+            <td v-for="column in columns" :key="column.label">
+              <slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul v-else class="grid gap-3" :class="desktop ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]' : 'grid-cols-1'">
+      <li v-for="(row, index) in rows" :key="rowKey?.(row) ?? index" class="kartu min-w-0 p-4">
+        <dl class="grid gap-2 text-sm wrap-anywhere">
+          <div v-for="column in columns" :key="column.label" class="flex flex-wrap justify-between gap-x-2">
+            <dt class="text-muted-foreground">{{ column.label }}</dt>
+            <dd><slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot></dd>
+          </div>
+        </dl>
+      </li>
+    </ul>
+  </TampilanData>
+</template>

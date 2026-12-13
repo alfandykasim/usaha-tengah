@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DaftarRekaman from './components/DaftarRekaman.vue'
 import { Alert, Badge } from '@idds/vue'
 import { useMuat } from '@/lib/muat'
 
@@ -14,12 +15,12 @@ const usang = (k: Kantor) => !k.terakhir_sinkron || Date.now() - Date.parse(k.te
     <header><h1 class="text-2xl font-bold">Kantor</h1><p class="text-sm text-muted-foreground">Kantor Anda dan kapan terakhir mengirim data.</p></header>
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
     <p v-if="data && !data.length" class="text-sm text-muted-foreground">Belum ada kantor. Kantor muncul setelah aplikasi UsahaKu diaktifkan dengan serial.</p>
-    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="daftar-kantor">
+    <DaftarRekaman class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="daftar-kantor" resource="kantor" label="kantor">
       <li v-for="k in data" :key="k.kantor_id" class="kartu flex flex-col gap-1 p-4">
         <h2 class="font-semibold">{{ k.nama }}</h2>
         <p class="text-sm text-muted-foreground">{{ k.terakhir_sinkron ? `Sinkron terakhir ${new Date(k.terakhir_sinkron).toLocaleString('id-ID')}` : 'Belum pernah sinkron' }}</p>
         <p><Badge :variant="usang(k) ? 'warning' : 'success'" size="sm">{{ usang(k) ? 'Data usang' : 'Data terbaru' }}</Badge></p>
       </li>
-    </ul>
+    </DaftarRekaman>
   </main>
 </template>
