@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Pengaturan usaha (P24):** pemilik dapat mengubah nama usaha, email kontak, dan nomor telepon. Perubahan profil dicatat di audit dan nama usaha di sidebar diperbarui setelah disimpan. Server menerapkan migrasi `0007_kontak_tenant.sql` saat mulai.
+
 - **Pengguna (P23):** pemilik dapat menambah akun, mengubah peran dan status, serta mereset kata sandi pengguna tenant. Halaman Pengguna menampilkan matriks hak akses. Manajer dapat membaca laporan tenant. Perubahan akun dicatat dan mencabut sesi aktif. Migrasi `0006_peran_manajer.sql` diterapkan saat server dimulai.
 
 - **Web (P22):** lebih ramah pengguna: isian berlabel dengan petunjuk (Masuk, Ganti sandi, Tenant, Serial), pesan validasi berbahasa Indonesia, filter laporan berlabel dengan pintasan periode (Hari ini / 7 hari / Bulan ini), grafik omzet bertanggal dengan nilai tertinggi, stok menipis memakai ikon dan penjelasan (bukan hanya warna), pesan berhasil setelah aksi admin, dan keterangan saat daftar kosong.

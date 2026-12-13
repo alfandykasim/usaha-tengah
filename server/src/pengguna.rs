@@ -36,9 +36,9 @@ const UBAH_DIRI: ApiError = ApiError::new(
 const PERAN: [&str; 2] = ["owner", "manajer"];
 
 /// Pemilik tenant yang login sendiri. Sesi impersonate (superadmin "Lihat sebagai") ditolak: hanya baca laporan.
-pub struct Pengelola {
-    user_id: Uuid,
-    tenant_id: Uuid,
+pub(crate) struct Pengelola {
+    pub(crate) user_id: Uuid,
+    pub(crate) tenant_id: Uuid,
     session_hash: String,
 }
 
@@ -66,7 +66,7 @@ impl FromRequestParts<AppState> for Pengelola {
 }
 
 impl Pengelola {
-    async fn begin_change(
+    pub(crate) async fn begin_change(
         &self,
         db: &sqlx::PgPool,
     ) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, ApiError> {
