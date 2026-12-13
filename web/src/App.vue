@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import Admin from './Admin.vue'
+import GantiSandi from './GantiSandi.vue'
 import Laporan from './Laporan.vue'
 import Login from './Login.vue'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ interface Saya {
 
 // null = belum tahu; tanpa sesi → tampilkan login.
 const saya = ref<Saya | null | false>(null)
+const gantiSandi = ref(false)
 
 const muatSaya = () =>
   api<Saya>('/auth/saya').then(
@@ -41,6 +43,10 @@ onMounted(muatSaya)
       <span>Anda melihat sebagai {{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
       <Button size="sm" variant="outline" @click="berhenti">Berhenti</Button>
     </div>
+    <div v-if="!saya.impersonated_by" class="flex justify-end px-4 pt-2">
+      <Button size="sm" variant="outline" data-testid="buka-ganti-sandi" @click="gantiSandi = !gantiSandi">Ganti kata sandi</Button>
+    </div>
+    <GantiSandi v-if="gantiSandi && !saya.impersonated_by" @tutup="gantiSandi = false" @keluar="saya = false" />
     <Laporan v-if="saya.role === 'owner'" @keluar="saya = false" />
     <Admin v-else @keluar="saya = false" @lihat="muatSaya" />
   </template>

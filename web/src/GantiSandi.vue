@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+
+const emit = defineEmits<{ tutup: []; keluar: [] }>()
+const lama = ref('')
+const baru = ref('')
+const ulang = ref('')
+const galat = ref('')
+const berhasil = ref(false)
+
+async function kirim() {
+  galat.value = ''
+  berhasil.value = false
+  if (baru.value !== ulang.value) {
+    galat.value = 'Kata sandi baru dan pengulangannya tidak sama.'
+    return
+  }
+  try {
+    await api('/auth/ganti-kata-sandi', {
+      method: 'POST',
+      body: JSON.stringify({ kata_sandi_lama: lama.value, kata_sandi_baru: baru.value }),
+    })
+    lama.value = baru.value = ulang.value = ''
+    berhasil.value = true
+  } catch (e) {
+    if ((e as { status?: number }).status === 401) return emit('keluar')
+    galat.value = (e as Error).message
+  }
+}
+</script>
+
+<template>
+  <form class="mx-auto flex max-w-sm flex-col gap-3 px-4 py-4" @submit.prevent="kirim">
+    <h2 class="text-lg font-semibold">Ganti kata sandi</h2>
+    <input v-model="lama" type="password" required autocomplete="current-password" placeholder="Kata sandi lama" aria-label="Kata sandi lama" class="rounded border px-3 py-2" />
+    <input v-model="baru" type="password" required minlength="8" autocomplete="new-password" placeholder="Kata sandi baru (min. 8 karakter)" aria-label="Kata sandi baru" class="rounded border px-3 py-2" />
+    <input v-model="ulang" type="password" required autocomplete="new-password" placeholder="Ulangi kata sandi baru" aria-label="Ulangi kata sandi baru" class="rounded border px-3 py-2" />
+    <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
+    <p v-if="berhasil" role="status" class="text-sm text-green-700">Kata sandi diganti. Sesi di perangkat lain diakhiri.</p>
+    <div class="flex gap-2">
+      <Button type="submit">Simpan</Button>
+      <Button type="button" variant="outline" @click="emit('tutup')">Tutup</Button>
+    </div>
+  </form>
+</template>

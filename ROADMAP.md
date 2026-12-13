@@ -36,3 +36,4 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P11`** — Pengerasan: rate limit, audit log, backup database, pemantauan galat, kebijakan privasi — **selesai; yang tersisa sebelum rilis: kebijakan privasi (`docs/kebijakan-privasi.md`) masih draf dan perlu ditinjau pemilik**
 - [x] **`P13`** — Halaman superadmin (Vue): tenant, serial, "Lihat sebagai" (impersonate) — melengkapi `P4` dan `P9`
 - [x] **`P14`** — Tampilan audit log di halaman superadmin (filter aksi) — melengkapi `P11`
+- [x] **`P15`** — Ganti kata sandi sendiri (pemilik dan superadmin): endpoint, form web — akun pemilik dibuat dengan kata sandi sementara
