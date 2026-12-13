@@ -1,5 +1,7 @@
 # Sinkron data (P6)
 
+Dokumen ini menjelaskan API v1. Alur desktop yang direncanakan memakai [Secret Key dan Personal Token](kredensial-sinkron.md).
+
 Pasangan di UsahaKu: `M20`. Arah awal: **kantor → pusat (satu arah)**.
 
 | Metode | Path | Izin | Keterangan |
