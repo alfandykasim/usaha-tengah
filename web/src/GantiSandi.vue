@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import Bidang from './Bidang.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 
@@ -34,9 +35,9 @@ async function kirim() {
 <template>
   <form class="kartu mx-auto my-6 flex max-w-sm flex-col gap-3 p-5" @submit.prevent="kirim">
     <h2 class="text-lg font-semibold">Ganti kata sandi</h2>
-    <input v-model="lama" type="password" required autocomplete="current-password" placeholder="Kata sandi lama" aria-label="Kata sandi lama" class="isian" />
-    <input v-model="baru" type="password" required minlength="8" autocomplete="new-password" placeholder="Kata sandi baru (min. 8 karakter)" aria-label="Kata sandi baru" class="isian" />
-    <input v-model="ulang" type="password" required autocomplete="new-password" placeholder="Ulangi kata sandi baru" aria-label="Ulangi kata sandi baru" class="isian" />
+    <Bidang label="Kata sandi lama"><input v-model="lama" type="password" required autocomplete="current-password" aria-label="Kata sandi lama" class="isian" /></Bidang>
+    <Bidang label="Kata sandi baru" hint="Minimal 8 karakter dan harus berbeda dari yang lama."><input v-model="baru" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi baru" class="isian" /></Bidang>
+    <Bidang label="Ulangi kata sandi baru"><input v-model="ulang" type="password" required autocomplete="new-password" aria-label="Ulangi kata sandi baru" class="isian" /></Bidang>
     <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
     <p v-if="berhasil" role="status" class="text-sm text-green-700">Kata sandi diganti. Sesi di perangkat lain diakhiri.</p>
     <div class="flex gap-2">

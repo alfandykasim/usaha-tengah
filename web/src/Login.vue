@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import Bidang from './Bidang.vue'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 
@@ -53,8 +54,8 @@ async function masuk() {
           <h1 class="text-2xl font-bold">Masuk</h1>
           <p class="text-sm text-muted-foreground">Gunakan akun yang diberikan penjual aplikasi.</p>
         </div>
-        <input v-model="email" type="email" required placeholder="Email" aria-label="Email" autocomplete="username" class="isian" />
-        <input v-model="kataSandi" type="password" required placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password" class="isian" />
+        <Bidang label="Email"><input v-model="email" type="email" required aria-label="Email" autocomplete="username" class="isian" /></Bidang>
+        <Bidang label="Kata sandi" hint="Lupa kata sandi? Hubungi penjual aplikasi."><input v-model="kataSandi" type="password" required aria-label="Kata sandi" autocomplete="current-password" class="isian" /></Bidang>
         <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
         <Button type="submit">Masuk</Button>
         <div v-if="akunDev.length" data-testid="akun-dev" class="flex flex-col gap-2 border-t pt-4">

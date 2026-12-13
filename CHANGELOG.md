@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P22):** lebih ramah pengguna: isian berlabel dengan petunjuk (Masuk, Ganti sandi, Tenant, Serial), pesan validasi berbahasa Indonesia, filter laporan berlabel dengan pintasan periode (Hari ini / 7 hari / Bulan ini), grafik omzet bertanggal dengan nilai tertinggi, stok menipis memakai ikon dan penjelasan (bukan hanya warna), pesan berhasil setelah aksi admin, dan keterangan saat daftar kosong.
 - **Auth (P20):** login dev tanpa kata sandi seperti aplikasi Layanan: `DEV_LOGIN=1` mengaktifkan `GET /auth/dev/akun` dan `POST /auth/dev/masuk` (hanya akun seed `*@contoh.id`, mati bila `PUBLIC_URL` https, tercatat `login.dev`); tombol "Masuk sebagai" di halaman login.
 
 - **Dokumen:** butir `P20` (login dev tanpa kata sandi, `DEV_LOGIN=1`) dan kontraknya di `docs/api/auth.md`.
