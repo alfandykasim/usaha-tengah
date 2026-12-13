@@ -47,3 +47,7 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P23`** — Kelola pengguna tenant, peran Manajer, serta matriks hak akses di web. Kontrak di `docs/api/pengguna.md`.
 - [x] **`P24`** — Pengaturan profil tenant oleh pemilik (nama usaha dan kontak), dengan audit; kontrak di `docs/api/pengaturan.md`.
 - [x] **`P25`** — Menu Pengguna superadmin untuk mencari akun tenant dan mereset kata sandi dengan pencabutan sesi serta audit.
+- [x] **`P26`** — Redesain landing, Masuk, dasbor, dan panel dengan komponen INA Digital yang dipakai Layanan.
+- [x] **`P27`** — Kredensial sinkron desktop dan API v2 untuk laporan opsional, pasangan UsahaKu #59.
+- [ ] **`P28`** — Terapkan layout adaptif desktop dan mobile untuk landing page serta dasbor. Rancangan ditetapkan di [bagian 4.3](dokumen/planning.md#43-rancangan-tampilan-adaptif-p28).
+- [x] **`P29`** — Monitor sinkron superadmin untuk melihat status kantor lintas tenant aktif.

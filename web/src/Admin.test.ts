@@ -177,7 +177,7 @@ test('mencabut serial meminta konfirmasi lalu memuat ulang', async () => {
   await tombol().trigger('click')
   await flushPromises()
   expect(posts.at(-1)?.url).toBe('/api/v1/admin/serial/s1/cabut')
-  expect(w.get('[data-testid=serial]').text()).toContain('dicabut')
+  expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')
   expect(w.find('[data-testid=serial] button').exists()).toBe(false)
 })
 
@@ -263,4 +263,69 @@ test('superadmin mencari akun tenant dan mereset kata sandi akun terpilih', asyn
   expect(w.get('[role=status]').text()).toContain('manajer@x.id')
   expect(w.find('input[type=password]').exists()).toBe(false)
   w.unmount()
+})
+
+test('monitor sinkron menyaring status dan mempertahankan filter saat layout beralih', async () => {
+  const monitor = new EventTarget() as MediaQueryList
+  let desktop = false
+  Object.defineProperty(monitor, 'matches', { get: () => desktop })
+  const originalMatchMedia = window.matchMedia.bind(window)
+  vi.stubGlobal('matchMedia', (query: string) =>
+    query === '(min-width: 1024px)' ? monitor : originalMatchMedia(query),
+  )
+  const fetchMock = vi.fn((url: string) => {
+    if (url.endsWith('/auth/saya')) return Promise.resolve(ok(admin))
+    if (url.endsWith('/admin/monitor-sinkron')) {
+      return Promise.resolve(
+        ok([
+          {
+            tenant_id: 't1',
+            tenant: 'Warung',
+            kantor_id: 'k1',
+            kantor: 'Pusat',
+            terakhir_sinkron: null,
+            skema_versi: null,
+            status: 'belum_sinkron',
+          },
+          {
+            tenant_id: 't2',
+            tenant: 'Toko',
+            kantor_id: 'k2',
+            kantor: 'Cabang',
+            terakhir_sinkron: '2026-12-11T00:00:00Z',
+            skema_versi: 42,
+            status: 'terlambat',
+          },
+        ]),
+      )
+    }
+    return Promise.resolve(ok([]))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(App)
+  await flushPromises()
+  await wrapper.get('[data-testid=buka-monitor-sinkron]').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[data-testid=sinkron-mobile]').text()).toContain('Pusat')
+  await wrapper.get('select[aria-label=Status]').setValue('terlambat')
+  expect(wrapper.get('[data-testid=sinkron-mobile]').text()).not.toContain(
+    'Pusat',
+  )
+
+  desktop = true
+  monitor.dispatchEvent(new Event('change'))
+  await flushPromises()
+  expect(wrapper.find('[data-testid=sinkron-mobile]').exists()).toBe(false)
+  expect(wrapper.get('[data-testid=sinkron-desktop]').text()).toContain(
+    'Cabang',
+  )
+  expect(wrapper.get('[data-testid=sinkron-desktop]').text()).not.toContain(
+    'Pusat',
+  )
+  expect(
+    fetchMock.mock.calls.filter(([url]) =>
+      url.endsWith('/admin/monitor-sinkron'),
+    ),
+  ).toHaveLength(1)
+  wrapper.unmount()
 })

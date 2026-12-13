@@ -1,10 +1,10 @@
 # UsahaCentrall
 
-Server pusat untuk aplikasi kasir **UsahaKu**: mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap kantor, dan menampilkan laporan online per tenant. Rust (Axum, SQLx) + PostgreSQL, web Vue 3 + shadcn-vue, dikemas Docker.
+Server pusat untuk aplikasi kasir **UsahaKu**: mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap kantor, dan menampilkan laporan online per tenant. Rust (Axum, SQLx) + PostgreSQL, web Vue 3 + IDDS (@idds/vue), dikemas Docker.
 
 ```
 server/      Rust (Axum + SQLx), biner `usaha-pusat`
-web/         Vue 3 + Vite + Tailwind v4 + shadcn-vue
+web/         Vue 3 + Vite + Tailwind v4 + IDDS (@idds/vue)
 migrations/  Migrasi SQL (dijalankan server saat start)
 docs/api/    Kontrak API per modul
 dokumen/     Rencana dan arsitektur
@@ -80,6 +80,22 @@ Panduan deploy dan pindah hosting: [docs/deploy.md](docs/deploy.md).
 
 ## Konfigurasi
 Semua lewat variabel lingkungan; daftar dan artinya ada di [.env.example](.env.example). Jangan commit `.env`.
+
+### Aktifkan sinkron laporan UsahaKu desktop
+
+`KUNCI_ENKRIPSI_SINKRON` adalah kunci internal UsahaCentrall untuk mengenkripsi dan membaca kembali Secret Key setiap usaha di PostgreSQL. Jika variabel ini kosong, sinkron laporan melalui API v2 belum aktif.
+
+1. Buat kunci sekali dengan perintah berikut. Hasilnya terdiri dari 64 karakter heksadesimal.
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. Isi `KUNCI_ENKRIPSI_SINKRON` di `.env` server dengan hasil tersebut. Siapkan alamat HTTPS dan isi `PUBLIC_URL` dengan alamat itu. Jalankan ulang server agar migrasi dan pengisian Secret Key untuk usaha lama berjalan. Jika memakai Docker Compose, buat ulang kontainer `app` agar membaca variabel yang baru.
+3. Masuk sebagai pemilik di UsahaCentrall. Buka **Pengaturan usaha → Kelola sambungan**, tampilkan Secret Key usaha, lalu buat Personal Token untuk kantor yang akan mengirim data.
+4. Di UsahaKu desktop, buka **Pengaturan → Backup & sinkron → Server pusat**. Isi URL HTTPS, Secret Key usaha, dan Personal Token kantor.
+
+Cadangkan kunci enkripsi di penyimpanan rahasia di luar database. Gunakan nilai yang sama di seluruh instance dan saat memindahkan server atau memulihkan database. Jika kunci diganti atau hilang, server tidak dapat membaca Secret Key yang dienkripsi sebelumnya. Lihat [kontrak kredensial sinkron](docs/api/kredensial-sinkron.md).
 
 ## Berkontribusi
 Alur Issue → branch → commit → MR ada di [CONTRIBUTING.md](CONTRIBUTING.md). Pekerjaan berikutnya di [ROADMAP.md](ROADMAP.md); riwayat di [CHANGELOG.md](CHANGELOG.md). Panduan untuk agen AI: [AGENTS.md](AGENTS.md).

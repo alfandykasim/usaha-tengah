@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import AdminLanding from './AdminLanding.vue'
 import Bidang from './Bidang.vue'
-import { Button } from '@/components/ui/button'
+import { Alert, Badge, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
 interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
@@ -136,8 +136,8 @@ onMounted(muat)
       <h1 class="text-2xl font-bold">{{ JUDUL[props.bagian] }}</h1>
       <p class="text-sm text-muted-foreground">Kelola tenant, serial, dan lihat jejak audit.</p>
     </header>
-    <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
-    <p v-if="info" role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ info }}</p>
+    <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
+    <Alert v-if="info" role="status" variant="success" :message="info" />
 
     <section v-if="bagian === 'utama'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-tenant">
       <h2 id="h-tenant" class="text-lg font-semibold">Tenant</h2>
@@ -146,7 +146,7 @@ onMounted(muat)
       <ul data-testid="tenant" class="flex flex-col gap-2">
         <li v-for="t in tenant" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
           <span class="flex flex-col"><span class="font-medium">{{ t.nama }}</span><span class="text-sm text-muted-foreground">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
-          <Button v-for="p in t.pemilik" :key="p.id" size="sm" variant="outline" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
+          <Button v-for="p in t.pemilik" :key="p.id" size="sm" hierarchy="secondary" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
         </li>
       </ul>
       <form class="grid gap-3 border-t pt-4 sm:grid-cols-3" @submit.prevent="buatTenant">
@@ -168,8 +168,8 @@ onMounted(muat)
             <span class="text-sm text-muted-foreground">Berlaku s/d {{ s.berakhir }} · perangkat {{ s.perangkat_terpakai }}/{{ s.maks_perangkat }}</span>
           </span>
           <span class="flex items-center gap-3">
-            <strong class="rounded-full px-2.5 py-0.5 text-xs" :class="s.status === 'aktif' ? 'bg-emerald-100 text-emerald-900' : 'bg-muted text-muted-foreground'">{{ s.status }}</strong>
-            <Button v-if="s.status === 'aktif'" size="sm" variant="outline" @click="cabut(s)">Cabut</Button>
+            <Badge :variant="s.status === 'aktif' ? 'success' : 'neutral'" size="sm">{{ s.status === 'aktif' ? 'Aktif' : 'Dicabut' }}</Badge>
+            <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" @click="cabut(s)">Cabut</Button>
           </span>
         </li>
       </ul>

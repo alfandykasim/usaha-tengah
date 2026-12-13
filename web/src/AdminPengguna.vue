@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
-import { Button } from '@/components/ui/button'
+import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
 interface Akun {
@@ -103,7 +103,7 @@ onMounted(muat)
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat pengguna…</p>
     <div v-if="galat && !sasaran" class="flex flex-wrap items-center gap-2">
       <p role="alert" class="text-sm text-destructive">{{ galat }}</p>
-      <Button v-if="!siap" variant="outline" @click="muat">Coba lagi</Button>
+      <Button v-if="!siap" hierarchy="secondary" @click="muat">Coba lagi</Button>
     </div>
 
     <section v-if="siap" class="kartu flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="judul-daftar-akun">
@@ -128,7 +128,7 @@ onMounted(muat)
               <p class="break-all font-medium">{{ item.email }}</p>
               <p class="text-sm text-muted-foreground">{{ namaPeran[item.role] }} · {{ item.aktif ? 'Aktif' : 'Nonaktif' }} · {{ item.tenants.map(t => t.nama).join(', ') }}</p>
             </div>
-            <Button :disabled="menyimpan" variant="outline" size="sm" @click="buka(item)">Reset kata sandi</Button>
+            <Button :disabled="menyimpan" hierarchy="secondary" size="sm" @click="buka(item)">Reset kata sandi</Button>
           </div>
           <form v-if="sasaran?.id === item.id" class="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3" @submit.prevent="simpan">
             <p class="text-sm">Sesi aktif pengguna ini akan diakhiri. Sampaikan kata sandi sementara secara pribadi.</p>
@@ -138,7 +138,7 @@ onMounted(muat)
             </Bidang>
             <div class="flex flex-wrap gap-2">
               <Button :disabled="menyimpan" type="submit">{{ menyimpan ? 'Mereset…' : 'Reset dan akhiri sesi' }}</Button>
-              <Button :disabled="menyimpan" type="button" variant="outline" @click="tutup">Batal</Button>
+              <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="tutup">Batal</Button>
             </div>
           </form>
         </li>

@@ -10,11 +10,12 @@ import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
 import Stok from './Stok.vue'
 import Login from './Login.vue'
+import MonitorSinkron from './MonitorSinkron.vue'
 import PengaturanUsaha from './PengaturanUsaha.vue'
 import Pengguna from './Pengguna.vue'
 import Panduan from './Panduan.vue'
 import Panel, { type Halaman } from './Panel.vue'
-import { Button } from '@/components/ui/button'
+import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
 interface Saya {
@@ -66,7 +67,7 @@ onMounted(muatSaya)
         class="flex items-center justify-between gap-3 bg-amber-100 px-4 py-2 text-sm text-amber-900"
       >
         <span>Anda melihat sebagai {{ saya.email }}<template v-if="saya.tenant"> ({{ saya.tenant.nama }})</template></span>
-        <Button size="sm" variant="outline" @click="berhenti">Berhenti</Button>
+        <Button size="sm" hierarchy="secondary" @click="berhenti">Berhenti</Button>
       </div>
       <GantiSandi v-if="halaman === 'sandi' && !saya.impersonated_by" @tutup="halaman = 'utama'" @keluar="saya = false" />
       <Panduan v-else-if="halaman === 'panduan'" :role="saya.role === 'superadmin' ? 'superadmin' : 'owner'" :impersonasi="!!saya.impersonated_by" @tutup="halaman = 'utama'" />
@@ -84,11 +85,12 @@ onMounted(muatSaya)
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <AdminPengguna v-else-if="halaman === 'admin-pengguna'" @keluar="saya = false" />
+      <MonitorSinkron v-else-if="halaman === 'monitor-sinkron'" @keluar="saya = false" />
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />
     </Panel>
   </template>
   <template v-else-if="saya === false">
-    <Login v-if="bukaLogin" @masuk="muatSaya" />
+    <Login v-if="bukaLogin" @masuk="muatSaya" @kembali="bukaLogin = false" />
     <Landing v-else @masuk="bukaLogin = true" />
   </template>
 </template>

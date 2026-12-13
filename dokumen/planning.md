@@ -38,7 +38,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | Dokumentasi API & tipe web | **utoipa** + `utoipa-axum` → `openapi.json` → tipe TypeScript untuk web | Spesifikasi dibuat dari kode Rust, jadi tidak bisa menyimpang. |
 | Login web | **Dibuat sendiri**: hash argon2 (sama dengan aplikasi), sesi di tabel Postgres, cookie HttpOnly | Kebutuhan kecil: tanpa login sosial dan tanpa email di tahap awal. Bagian paling sensitif; wajib tes keamanan. |
 | Token perangkat | Token acak (string buram), disimpan ter-hash, bisa dicabut | Sederhana dan bisa dicabut. |
-| Web | **Vue 3 + Vite + Tailwind CSS v4 + shadcn-vue** (Reka UI) | Tampilan modern dan ringan; grafik memakai komponen chart shadcn-vue (Unovis). Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
+| Web | **Vue 3 + Vite + Tailwind CSS v4 + INA Digital Design System (@idds/vue)** | Memakai tema ungu dan komponen yang dipakai Layanan. Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
 | Repo | Satu repo (monolit): `server/` (Cargo) dan `web/` (pnpm) | Kontrak dan tipe di satu tempat. |
 | Tes & mutu | `cargo test`, `cargo clippy`, `cargo fmt`; web: Vitest + Biome | Web: pnpm, Vitest, Biome (hanya berkas `.ts`). |
 | Kemasan | **Docker** multi-stage: satu image (biner + berkas web) dan `docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
@@ -97,7 +97,7 @@ Struktur repo (setelah `P1`):
 ```
 Cargo.toml     workspace Rust
 server/        crate Axum
-web/           Vue 3 + Vite + shadcn-vue
+web/           Vue 3 + Vite + IDDS (@idds/vue)
 migrations/    migrasi SQL (SQLx)
 .sqlx/         metadata kueri (di-commit)
 Dockerfile, docker-compose.yml
@@ -113,7 +113,7 @@ dokumen/       rencana
 - **Harga tidak diisi sendiri:** harga adalah teks bebas yang diisi pemilik produk; tanpa paket, bagian harga disembunyikan. Pembayaran/langganan online tetap di luar tujuan (bagian 1); tombol paket mengarah ke kontak (WhatsApp/email).
 - **Sengaja tidak ada:** pendaftaran mandiri dan formulir kontak (akun pemilik dibuat superadmin, keputusan terbuka 4).
 - **Teknis:** `P16` hanya `web/`; `P17` menambah satu tabel, dua endpoint, dan form di halaman admin. Tanpa pustaka routing baru. Satu alamat (`/`): `App.vue` memilih tampilan: belum tahu sesi → kosong, ada sesi → aplikasi, tanpa sesi → landing, tombol Masuk → `Login`. Tautan langsung ke `/masuk` belum ada (tambahkan routing bila perlu).
-- **Teks UI** bahasa Indonesia; layout responsif dan bisa dipakai keyboard (tombol dan tautan asli, kontras cukup).
+- **Tampilan:** teks UI bahasa Indonesia. Gunakan layout adaptif desktop dan mobile sesuai [bagian 4.3](#43-rancangan-tampilan-adaptif-p28).
 
 ### 4.2 Menu dasbor (`P21`)
 
@@ -128,6 +128,7 @@ Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint bar
 | Pemilik | **Pengaturan usaha** | Nama usaha, email kontak, dan nomor telepon | `/tenant/profil` |
 | Pemilik | **Kantor** | Daftar kantor dan waktu sinkron terakhir; tanda "usang" bila lebih dari 24 jam atau belum pernah | `/kantor` |
 | Superadmin | **Tenant & serial** | Seperti halaman superadmin sekarang | `/admin/tenant`, `/admin/serial` |
+| Superadmin | **Monitor sinkron** | Waktu sinkron terakhir, versi skema, dan status kantor pada tenant aktif | `/admin/monitor-sinkron` |
 | Superadmin | **Audit log** | Catatan aksi + filter | `/admin/audit-log` |
 | Superadmin | **Pengguna** | Cari pemilik dan manajer lintas tenant, lihat status, serta reset kata sandi | `/admin/pengguna` |
 | Superadmin | **Landing page** | Pengaturan isi landing (`P17`) | `/landing`, `/admin/landing` |
@@ -135,18 +136,46 @@ Sidebar dasbor dipecah per tugas, memakai API yang sudah ada (tanpa endpoint bar
 
 Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh endpoint baru): daftar perangkat per tenant untuk pemilik, ekspor CSV/PDF, grafik interaktif.
 
+### 4.3 Rancangan tampilan adaptif (P28)
+
+**Status:** keputusan desain untuk implementasi berikutnya. P26 memakai pola responsif. P28 menetapkan dua template halaman khusus dengan susunan konten, navigasi, dan interaksi masing-masing.
+
+#### Aturan pemilihan layout
+
+- Lebar viewport di bawah **1024 piksel CSS** memakai layout **Mobile**, termasuk tablet sempit. Mulai **1024 piksel CSS** memakai layout **Desktop**.
+- Pilih satu template aktif berdasarkan viewport. Perubahan ukuran jendela atau orientasi harus memperbarui pilihan layout. Gunakan media query sebagai pemilih template dan hentikan penggunaan satu template responsif yang hanya mengubah jumlah kolom atau menyembunyikan elemen.
+- Bagikan komponen IDDS, konten landing, data laporan, aturan peran, dan aksi antar-template. Saat layout berpindah, pertahankan halaman aktif, filter, serta isian yang belum disimpan. Tutup panel sementara yang tidak ada di layout tujuan dan pindahkan fokus ke kontrol yang relevan. Satu halaman hanya memuat satu salinan navigasi aktif dan satu siklus pengambilan data.
+- Satu URL tetap berlaku untuk kedua layout. Lebar layar tidak menentukan akses. Pemilik, manajer, superadmin, dan sesi **Lihat sebagai** mengikuti izin yang sama pada kedua layout.
+
+#### Susunan layar
+
+| Halaman | Desktop | Mobile |
+| :--- | :--- | :--- |
+| **Landing page** | Header dengan navigasi bagian dan tombol **Masuk**. Hero memuat judul, penjelasan singkat, aksi masuk, dan pratinjau laporan berdampingan. Fitur, cara kerja, harga, FAQ, dan kontak tampil sebagai bagian tersendiri. | Header ringkas dengan identitas aplikasi, **Masuk**, dan menu bagian. Judul, penjelasan dan aksi masuk tampil sebelum pratinjau. Pratinjau berfungsi sebagai ringkasan singkat setelah hero. Harga memakai kartu paket vertikal dan FAQ memakai accordion. Harga dan kontak tetap mengikuti konfigurasi. |
+| **Dasbor pemilik dan manajer** | Sidebar tetap dengan status halaman aktif. Bilah atas menampilkan lokasi halaman. Filter tampil di atas ringkasan. Kartu angka mendahului grafik dan tabel. | Bilah atas memberi judul halaman dan akses ke menu. Tampilkan periode serta kantor yang dipakai pada ringkasan. Buka pengaturan filter dari tombol **Filter** dalam panel tersendiri dengan pilihan **Terapkan** dan **Batal**. Setelah ringkasan dan tren, tampilkan barang, stok, dan status kantor sebagai daftar kartu dengan label nilai. |
+| **Dasbor superadmin** | Sidebar administratif, daftar tenant atau akun dengan beberapa kolom, filter, dan aksi di baris terkait. Form pengelolaan memiliki ruang tersendiri. | Bilah atas membuka menu superadmin. Daftar tenant, akun, dan serial memakai kartu ringkas berisi identitas, status, serta akses ke detail dan aksi. Form edit, reset kata sandi, dan konfirmasi aksi membuka panel tersendiri. Audit log menampilkan waktu dan aksi pada daftar, serta aktor dan target di rincian. |
+| **Lihat sebagai** | Spanduk di atas konten menjelaskan tenant dan akun yang sedang dilihat. Tombol **Berhenti** mudah ditemukan. | Identitas akun dan tenant yang diwakili tampil di bawah bilah atas. Aksi **Berhenti** tersedia langsung di sana. |
+
+#### Kriteria penerimaan implementasi
+
+- Uji lebar **320, 375, 768, 1023, 1024, dan 1440 piksel CSS**. Verifikasi pemilihan template di 1023/1024, perubahan orientasi, serta perpindahan layout saat filter atau form sedang diisi.
+- Semua tautan, isi konfigurasi landing, dan aksi yang diizinkan per peran dapat dicapai di kedua layout. Uji nama usaha panjang, data kosong, pemuatan, galat, serta nilai nol. Halaman mobile dapat dibaca tanpa menggulir halaman secara horizontal.
+- Di mobile, sediakan area sentuh minimal **44 × 44 piksel CSS** untuk aksi utama. Menu dan panel dapat ditutup dengan Escape, mengembalikan fokus ke pemicu, dan bisa dipakai dengan keyboard. Uji juga tombol **Berhenti** pada sesi impersonate.
+- Tinjau tangkapan layar landing, dasbor pemilik, dan panel superadmin pada kedua layout. Perbarui gambar Panduan setelah implementasi diverifikasi.
+
 ## 5. Skema database (Postgres) — rencana `P2`
 
 | Tabel | Isi |
 | :--- | :--- |
 | `users` | `id`, `email`, `password_hash` (argon2), `role` (`owner`/`manajer`/`superadmin`), `aktif`, `dibuat_pada` |
 | `sesi` | `id_hash`, `user_id`, `kedaluwarsa`, `impersonated_by` (null bila sesi biasa), `dibuat_pada` |
-| `tenants` | `id`, `nama`, `email_kontak`, `telepon`, `dibuat_pada`, `aktif` |
+| `tenants` | `id`, `nama`, `email_kontak`, `telepon`, `dibuat_pada`, `aktif`, `secret_sinkron` (terenkripsi) |
 | `tenant_anggota` | `user_id`, `tenant_id` (pemilik tenant); superadmin tidak terikat tenant |
 | `kantor` | `id`, `tenant_id`, `nama`, `dibuat_pada` |
 | `serial_terdaftar` | `id`, `tenant_id`, `hash_serial`, `nama_di_serial`, `berakhir`, `maks_perangkat` (bawaan 1), `status` (`aktif`/`dicabut`), `catatan` |
 | `perangkat` | `id`, `serial_id`, `kantor_id`, `device_id`, `nama`, `platform`, `token_hash`, `terakhir_terlihat` |
 | `data_sinkron` | PK `(kantor_id, tabel, row_id)`; `updated_at`, `dihapus`, `data jsonb`, `diterima_pada` |
+| `token_sinkron` | `id`, `kantor_id`, `nama`, hash token, waktu terbit dan pencabutan |
 | `status_sinkron` | per kantor: `terakhir_sinkron`, `skema_versi` |
 | `impersonate_log` | `aktor`, `tenant_id`, `waktu` |
 
@@ -158,7 +187,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 
 **Aktivasi:** serial diterbitkan (lihat keputusan terbuka 1) → admin mendaftarkannya ke tenant → pelanggan mengisi *URL server pusat* dan serial di aplikasi → `POST /aktivasi` → server memeriksa tanda tangan serial dengan **kode yang sama** dengan aplikasi, memeriksa kuota perangkat → token perangkat + kantor tersimpan di aplikasi. Aplikasi tetap berjalan offline dengan pemeriksaan serial yang sudah ada; server hanya untuk sinkron.
 
-**Sinkron:** aplikasi mengantre baris `synced = 0` per tabel, mengirim bertahap (maks 500 baris) di latar belakang bila ada koneksi; server upsert idempoten (`updated_at` terbaru menang); aplikasi menandai terkirim. Gagal/timeout → coba lagi nanti; kasir tidak terganggu.
+**Sinkron laporan:** pemilik membuat token per kantor → desktop mengonfirmasi identitas usaha dan kantor melalui API v2 → pengirim memakai kursor pusat per tabel, dengan batch maksimal 500 baris di latar belakang. Server melakukan upsert idempoten berdasarkan `updated_at`. Kursor maju setelah server mengakui batch. Pembahasan detail ada di [kredensial sinkron](../docs/api/kredensial-sinkron.md).
 
 **Laporan:** pemilik login → Vue memanggil `/laporan/*` → server menentukan tenant dari sesi → kueri gabungan atau per kantor.
 

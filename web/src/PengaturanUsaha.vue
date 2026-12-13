@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
-import { Button } from '@/components/ui/button'
+import KredensialSinkron from './KredensialSinkron.vue'
+import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
 interface Profil {
@@ -85,7 +86,7 @@ onMounted(muat)
 
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat profil usaha…</p>
     <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
-    <Button v-if="galat && !profil && !memuat" variant="outline" class="self-start" @click="muat">Coba lagi</Button>
+    <Button v-if="galat && !profil && !memuat" hierarchy="secondary" class="self-start" @click="muat">Coba lagi</Button>
     <p v-if="berhasil && !adaPerubahan" role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Profil usaha tersimpan.</p>
 
     <form v-if="profil" class="kartu p-4 sm:p-6" @submit.prevent="simpan">
@@ -101,9 +102,10 @@ onMounted(muat)
         </Bidang>
         <div class="flex items-center gap-2 sm:col-span-2">
           <Button type="submit" :disabled="menyimpan || !adaPerubahan">{{ menyimpan ? 'Menyimpan…' : 'Simpan perubahan' }}</Button>
-          <Button v-if="adaPerubahan" type="button" variant="outline" @click="isi(profil)">Batalkan</Button>
+          <Button v-if="adaPerubahan" type="button" hierarchy="secondary" @click="isi(profil)">Batalkan</Button>
         </div>
       </fieldset>
     </form>
+    <KredensialSinkron v-if="profil" />
   </main>
 </template>

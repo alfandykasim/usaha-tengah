@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '@idds/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
@@ -6,6 +7,7 @@ import type { Filter } from '@/lib/muat'
 
 interface Kantor { kantor_id: string; nama: string }
 defineProps<{ tanpaTanggal?: boolean }>()
+const emit = defineEmits<{ kantor: [Kantor[]] }>()
 const f = defineModel<Filter>({ required: true })
 const kantor = ref<Kantor[]>([])
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
@@ -21,22 +23,22 @@ const pilih = (p: (typeof PERIODE)[number]) => {
 const aktif = (p: (typeof PERIODE)[number]) => f.value.dari === iso(p.dari()) && f.value.sampai === iso(new Date())
 onMounted(async () => {
   kantor.value = await api<Kantor[]>('/kantor').catch(() => [])
+  emit('kantor', kantor.value)
 })
 </script>
 
 <template>
-  <div class="kartu flex flex-wrap items-end gap-3 p-3">
+  <div class="kartu flex flex-wrap items-end gap-4 p-4">
     <template v-if="!tanpaTanggal">
-      <div class="flex gap-1" role="group" aria-label="Periode cepat">
-        <button
+      <div class="flex flex-wrap gap-1 self-end rounded-lg bg-muted p-1" role="group" aria-label="Periode cepat">
+        <Button
           v-for="p in PERIODE"
           :key="p.label"
-          type="button"
-          class="rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-accent"
-          :class="aktif(p) && 'border-primary bg-accent font-medium text-accent-foreground'"
+          size="sm"
+          :hierarchy="aktif(p) ? 'primary' : 'tertiary'"
           :aria-pressed="aktif(p)"
           @click="pilih(p)"
-        >{{ p.label }}</button>
+        >{{ p.label }}</Button>
       </div>
       <Bidang label="Dari"><input v-model="f.dari" type="date" aria-label="Dari" class="isian !w-auto" /></Bidang>
       <Bidang label="Sampai"><input v-model="f.sampai" type="date" aria-label="Sampai" class="isian !w-auto" /></Bidang>

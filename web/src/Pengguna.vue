@@ -2,7 +2,7 @@
 import { Check, Minus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
-import { Button } from '@/components/ui/button'
+import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 
 interface Pengguna { id: string; email: string; role: 'owner' | 'manajer'; aktif: boolean }
@@ -111,14 +111,14 @@ onMounted(muat)
                 <option value="owner">Pemilik</option>
                 <option value="manajer">Manajer</option>
               </select>
-              <Button :disabled="menyimpan" size="sm" variant="outline" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
-              <Button :disabled="menyimpan" size="sm" variant="outline" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
+              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
             </span>
           </div>
           <form v-if="reset?.id === p.id" class="flex flex-wrap items-end gap-3" @submit.prevent="simpanSandi(p)">
             <Bidang label="Kata sandi sementara baru" hint="Minimal 8 karakter."><input v-model="reset.sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
             <Button :disabled="menyimpan" type="submit">Simpan</Button>
-            <Button :disabled="menyimpan" type="button" variant="outline" @click="reset = null">Batal</Button>
+            <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="reset = null">Batal</Button>
           </form>
         </li>
       </ul>
