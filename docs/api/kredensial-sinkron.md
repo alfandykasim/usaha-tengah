@@ -1,6 +1,6 @@
 # Kredensial sinkron desktop (P27, API v2)
 
-Sinkron desktop ini opsional untuk laporan online. Pengguna bisa memakai UsahaKu tanpa akun pusat atau kredensial sinkron. Server tetap menyediakan API v1. Pasangan di UsahaKu: alfandy/usahaku#59.
+Sinkron desktop ini opsional untuk laporan online yang dapat dibuka dari mana saja. Pengguna bisa memakai UsahaKu tanpa akun UsahaCentrall atau kredensial sinkron. Server tetap menyediakan API v1. Pasangan di UsahaKu: alfandy/usahaku#59.
 
 ## Penerbitan
 
@@ -24,7 +24,7 @@ Server mencocokkan kedua kredensial untuk usaha yang sama dan menetapkan kantor 
 | Metode | Path | Keterangan |
 | --- | --- | --- |
 | POST | `/api/v2/sinkron/hubungkan` | Validasi kredensial dan baca identitas usaha dan kantor. Badan `{}`. |
-| POST | `/api/v2/sinkron/push` | Format data, batas batch, versi skema, dan respons sama dengan [sinkron v1](sinkron.md). Autentikasi memakai kedua header di atas dan menyertakan `X-Skema-Versi`. Pengiriman `shared_settings/license_serial` menghasilkan `422 SERIAL_DILARANG_DIKIRIM`. |
+| POST | `/api/v2/sinkron/push` | Format data, batas batch, versi skema, dan respons sama dengan [sinkron v1](sinkron.md). Autentikasi memakai kedua header di atas dan menyertakan `X-Skema-Versi`. Aplikasi wajib mengecualikan entri `shared_settings/license_serial` dari batch. Jika entri itu dikirim, server mengembalikan `422 SERIAL_DILARANG_DIKIRIM`. |
 | GET | `/api/v2/sinkron/status` | Format respons sama dengan v1, untuk kantor yang terikat pada token. |
 
 Respons hubungkan (`200`):
