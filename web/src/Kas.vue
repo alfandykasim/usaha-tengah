@@ -31,10 +31,10 @@ const dailyColumns = [{ label: 'Tanggal', value: (row: Kas['periode'][number]) =
     <template #aksi><TombolEkspor v-if="data" nama="kas-harian" :kolom="dailyColumns" :baris="data.periode" /></template>
     <template #alat><FilterLaporan v-model="f" /></template>
     <template v-if="data">
-      <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="kas-total">
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="kas-total">
         <KartuStat label="Kas masuk" :ikon="ArrowDownLeft" :nilai="rupiah(data.total.masuk)" />
         <KartuStat label="Kas keluar" :ikon="ArrowUpRight" :nilai="rupiah(data.total.keluar)" />
-        <KartuStat label="Saldo" :ikon="Wallet" :nilai="rupiah(data.total.saldo)" :bahaya="data.total.saldo < 0" />
+        <KartuStat class="col-span-2 sm:col-span-1" label="Saldo" :ikon="Wallet" :nilai="rupiah(data.total.saldo)" :bahaya="data.total.saldo < 0" />
       </section>
       <div class="grid gap-6 lg:grid-cols-2">
         <KartuData :kosong="!data.per_metode.length" pesan-kosong="Belum ada data per metode bayar.">
