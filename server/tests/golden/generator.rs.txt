@@ -53,6 +53,13 @@ fn golden() {
         "utang_supplier": serde_json::to_value(db.supplier_debts().unwrap()).unwrap(),
         "shift": serde_json::to_value(db.list_shifts(100).unwrap()).unwrap(),
         "saldo_kas": serde_json::to_value(db.cash_balances().unwrap()).unwrap(),
+        "laundry": serde_json::to_value(db.laundry_report(dari, sampai).unwrap()).unwrap(),
+        "laundry_kosong": serde_json::to_value(db.laundry_report("2027-02-01", "2027-02-28").unwrap()).unwrap(),
+        "upah_laundry": serde_json::to_value(db.laundry_wages(dari, sampai).unwrap()).unwrap(),
+        "kos": serde_json::to_value(db.kos_report(dari, sampai).unwrap()).unwrap(),
+        "kos_kosong": serde_json::to_value(db.kos_report("2027-02-01", "2027-02-28").unwrap()).unwrap(),
+        "booking": serde_json::to_value(db.booking_report(dari, sampai).unwrap()).unwrap(),
+        "booking_kosong": serde_json::to_value(db.booking_report("2027-02-01", "2027-02-28").unwrap()).unwrap(),
         "opname_o1": serde_json::to_value(db.opname_detail("o1").unwrap()).unwrap(),
     });
     let rows: Vec<Value> = http.baris.borrow().iter().flat_map(|b| {

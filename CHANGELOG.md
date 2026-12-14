@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Laporan (P54, #68):** laporan **Laundry**, **Sewa kos**, dan **Booking** sama dengan laporan di aplikasi desktop: `/laporan/laundry` (termasuk upah borongan), `/laporan/kos` (penerimaan, ditagih, sisa, per kamar), `/laporan/booking` (per kapster, per layanan, jam ramai). Diuji dengan data golden hasil kode inti UsahaKu. Tab baru di Laporan keuangan.
 - **Web (P53, #67):** baris yang dipindah saat menyusun urutan landing juga beranimasi: pratinjau seret berupa salinan baris yang terangkat dan miring, lalu baris mendarat dengan efek membesar-mengecil dan sorotan sesaat di posisi barunya.
 - **Web (P53, #67):** susun urutan landing kini beranimasi: baris bergeser halus saat dipindah, baris yang diseret memudar, dan tujuan ditandai. Animasi mengikuti pengaturan kurangi gerak.
 - **Web (P53, #67):** Landing page admin: fitur, paket, isi paket, dan FAQ bisa disusun ulang dengan pegangan seret atau panah naik/turun; isi paket bisa dipindah antarpaket. Urutan hanya mengubah draf dan tersimpan bersama Simpan landing. Seret memakai HTML5 drag-drop (tidak jalan di layar sentuh; di ponsel pakai panah).

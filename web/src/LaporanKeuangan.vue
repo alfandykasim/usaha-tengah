@@ -22,7 +22,7 @@ interface Transaksi { id: string; kantor: string; waktu: string; jenis: string; 
 interface Pembelian { id: string; kantor: string; waktu: string; supplier: string; total: number; jumlah_barang: number; catatan: string }
 interface Tagihan { pihak_id: string | null; nama: string; telepon: string; bank?: string; total: number; jumlah: number; tertua: string; umur_0_30: number; umur_31_60: number; umur_60_lebih: number; jatuh_tempo?: string; lewat_tempo?: number }
 interface Barang { nama: string; kategori: string; qty: number; omzet: number; modal: number; laba: number }
-interface Hasil { baris?: (Transaksi | Pembelian | Tagihan | Barang | Nama)[]; ringkasan?: JenisUsaha; arus?: Arus; jam?: Jam; kasir?: Kasir; kerugian?: Kerugian }
+interface Hasil { baris?: (Transaksi | Pembelian | Tagihan | Barang | Nama)[]; arus?: Arus; jam?: Jam; kasir?: Kasir; kerugian?: Kerugian; laporan?: unknown }
 interface Nama { nama: string; jumlah: number }
 interface Arus { saldo_member: number; masuk: number; keluar: number; per_metode: Nama[]; per_rekening: Nama[]; modal_masuk: number; prive_keluar: number; pembelian: number; refund: number; isi_saldo: number; bayar_saldo: number }
 interface Jam { per_jam: { jam: number; jumlah: number; transaksi: number }[]; per_hari: { tanggal: string; jumlah: number }[] }
@@ -37,11 +37,18 @@ interface Kerugian {
 }
 type Kolom = { label: string; value: (r: never) => string | number }
 interface Tabel { judul: string; resource: string; kolom: Kolom[]; baris: unknown[] }
-interface PerStatus { status: string; jumlah: number }
-interface JenisUsaha {
-  laundry: { pesanan: number; total: number; per_status: PerStatus[] }
-  kos: { kamar: number; terisi: number; tagihan: number; total_tagihan: number }
-  booking: { jumlah: number; pendapatan: number; per_status: PerStatus[] }
+interface Laundry {
+  pesanan: number; omzet: number; express: number; terlambat: number; kg: number; hpp_bahan: number; diskon: number
+  per_layanan: { nama: string; satuan: string; qty: number; total: number; pesanan: number }[]
+  per_hari: { tanggal: string; pesanan: number; omzet: number }[]
+  upah: { pekerja: string; tahap: string; tugas: number; kg: number; upah: number }[]
+}
+interface Kos { kamar: number; terisi: number; diterima: number; ditagih: number; sisa: number; proyeksi_bulanan: number; per_kamar: { kamar: string; penghuni: string; dibayar: number; belum_dibayar: number }[] }
+interface Booking {
+  total: number; selesai: number; batal: number; tidak_datang: number; pendapatan: number
+  per_sumber: { nama: string; selesai: number; menit: number; pendapatan: number; komisi: number }[]
+  per_layanan: { nama: string; selesai: number; menit: number; pendapatan: number }[]
+  per_jam: number[]
 }
 
 const TAB = [
@@ -49,7 +56,7 @@ const TAB = [
   { id: 'piutang', label: 'Piutang pelanggan' }, { id: 'utang-supplier', label: 'Utang supplier' },
   { id: 'arus-kas', label: 'Arus kas' }, { id: 'saldo-kas', label: 'Saldo kas' }, { id: 'barang', label: 'Per barang' }, { id: 'kategori', label: 'Per kategori' }, { id: 'jam-ramai', label: 'Jam ramai' },
   { id: 'kasir', label: 'Kasir & shift' }, { id: 'pajak', label: 'Pajak' }, { id: 'kerugian', label: 'Kerugian barang' },
-  { id: 'jenis-usaha', label: 'Laundry, kos, booking' },
+  { id: 'laundry', label: 'Laundry' }, { id: 'kos', label: 'Sewa kos' }, { id: 'booking', label: 'Booking' },
 ] as const
 const emit = defineEmits<{ keluar: [] }>()
 const tab = useParam('tab', 'laba-rugi', true)
@@ -84,7 +91,7 @@ const kolomTagihan = [
 ]
 const metode = (m: Nama[]) => m.map((x) => `${x.nama} ${rupiah(x.jumlah)}`).join(', ') || '—'
 // Laporan lanjutan: ringkasan angka (bila ada) dan satu atau lebih tabel.
-const lanjutan = computed<{ ringkas: readonly (readonly [string, number])[]; tabel: Tabel[] } | null>(() => {
+const lanjutan = computed<{ ringkas: readonly (readonly [string, number, boolean?])[]; tabel: Tabel[] } | null>(() => {
   const d = data.value
   if (!d) return null
   const t = (judul: string, resource: string, kolom: Kolom[], baris: unknown[]): Tabel => ({ judul, resource, kolom, baris })
@@ -126,6 +133,39 @@ const lanjutan = computed<{ ringkas: readonly (readonly [string, number])[]; tab
     return {
       ringkas: [['Kerugian barang', -k.rugi], ['Kelebihan barang (opname)', k.kelebihan]],
       tabel: [t('Barang rusak, hilang, dan selisih opname', 'kerugian', [{ label: 'Waktu', value: (r: Kerugian['rincian'][0]) => tanggal(r.waktu) }, { label: 'Barang', value: (r: Kerugian['rincian'][0]) => r.produk }, { label: 'Jenis', value: (r: Kerugian['rincian'][0]) => (r.jenis === 'opname' ? 'Opname' : 'Barang keluar') }, { label: 'Jumlah', value: (r: Kerugian['rincian'][0]) => String(r.qty) }, { label: 'Nilai (modal)', value: (r: Kerugian['rincian'][0]) => rupiah(r.nilai) }, { label: 'Catatan', value: (r: Kerugian['rincian'][0]) => r.catatan || '—' }], k.rincian), t('Riwayat stok opname', 'kerugian-opname', [{ label: 'Waktu', value: (r: Kerugian['opname'][0]) => tanggal(r.waktu) }, { label: 'Kantor', value: (r: Kerugian['opname'][0]) => r.kantor }, { label: 'Oleh', value: (r: Kerugian['opname'][0]) => r.pengguna || '—' }, { label: 'Barang dicacah', value: (r: Kerugian['opname'][0]) => String(r.dicacah) }, { label: 'Berubah', value: (r: Kerugian['opname'][0]) => String(r.berubah) }, { label: 'Selisih jumlah', value: (r: Kerugian['opname'][0]) => String(r.selisih_qty) }, { label: 'Selisih nilai', value: (r: Kerugian['opname'][0]) => rupiah(r.selisih_nilai) }], k.opname)],
+    }
+  }
+  // Data tab sebelumnya bisa masih tampil sebentar saat berpindah tab; kenali lewat bidang khasnya.
+  if (tab.value === 'laundry' && d.laporan && 'per_hari' in (d.laporan as object)) {
+    const l = d.laporan as Laundry
+    const nama = (r: { nama: string }) => r.nama
+    return {
+      ringkas: [['Omzet laundry', l.omzet], ['Jumlah pesanan', l.pesanan, true], ['Pesanan express', l.express, true], ['Pesanan terlambat', l.terlambat, true], ['Total cucian (kg)', l.kg, true], ['HPP bahan', -l.hpp_bahan], ['Potongan promo', -l.diskon]],
+      tabel: [
+        t('Penjualan per layanan', 'laundry-layanan', [{ label: 'Layanan', value: nama }, { label: 'Pesanan', value: (r: Laundry['per_layanan'][0]) => String(r.pesanan) }, { label: 'Jumlah', value: (r: Laundry['per_layanan'][0]) => `${r.qty} ${r.satuan}` }, { label: 'Omzet', value: (r: Laundry['per_layanan'][0]) => rupiah(r.total) }], l.per_layanan),
+        t('Pesanan per hari', 'laundry-hari', [{ label: 'Tanggal', value: (r: Laundry['per_hari'][0]) => r.tanggal }, { label: 'Pesanan', value: (r: Laundry['per_hari'][0]) => String(r.pesanan) }, { label: 'Omzet', value: (r: Laundry['per_hari'][0]) => rupiah(r.omzet) }], l.per_hari),
+        t('Upah borongan karyawan', 'laundry-upah', [{ label: 'Karyawan', value: (r: Laundry['upah'][0]) => r.pekerja }, { label: 'Tahap', value: (r: Laundry['upah'][0]) => r.tahap }, { label: 'Tugas', value: (r: Laundry['upah'][0]) => String(r.tugas) }, { label: 'Berat (kg)', value: (r: Laundry['upah'][0]) => String(r.kg) }, { label: 'Upah', value: (r: Laundry['upah'][0]) => rupiah(r.upah) }], l.upah),
+      ],
+    }
+  }
+  // Data tab sebelumnya bisa masih tampil sebentar saat berpindah tab; kenali lewat bidang khasnya.
+  if (tab.value === 'kos' && d.laporan && 'per_kamar' in (d.laporan as object)) {
+    const k = d.laporan as Kos
+    return {
+      ringkas: [['Jumlah kamar', k.kamar, true], ['Kamar terisi', k.terisi, true], ['Sewa diterima', k.diterima], ['Ditagih (jatuh tempo periode)', k.ditagih], ['Belum dibayar', k.sisa], ['Perkiraan sewa per bulan', k.proyeksi_bulanan]],
+      tabel: [t('Sewa per kamar', 'kos-kamar', [{ label: 'Kamar', value: (r: Kos['per_kamar'][0]) => r.kamar }, { label: 'Penghuni', value: (r: Kos['per_kamar'][0]) => r.penghuni || '—' }, { label: 'Dibayar', value: (r: Kos['per_kamar'][0]) => rupiah(r.dibayar) }, { label: 'Belum dibayar', value: (r: Kos['per_kamar'][0]) => rupiah(r.belum_dibayar) }], k.per_kamar)],
+    }
+  }
+  // Data tab sebelumnya bisa masih tampil sebentar saat berpindah tab; kenali lewat bidang khasnya.
+  if (tab.value === 'booking' && d.laporan && 'per_sumber' in (d.laporan as object)) {
+    const b = d.laporan as Booking
+    return {
+      ringkas: [['Jadwal', b.total, true], ['Selesai', b.selesai, true], ['Dibatalkan', b.batal, true], ['Tidak datang', b.tidak_datang, true], ['Pendapatan (selesai)', b.pendapatan]],
+      tabel: [
+        t('Per kapster atau tempat', 'booking-sumber', [{ label: 'Nama', value: (r: Booking['per_sumber'][0]) => r.nama }, { label: 'Selesai', value: (r: Booking['per_sumber'][0]) => String(r.selesai) }, { label: 'Menit', value: (r: Booking['per_sumber'][0]) => String(r.menit) }, { label: 'Pendapatan', value: (r: Booking['per_sumber'][0]) => rupiah(r.pendapatan) }, { label: 'Komisi', value: (r: Booking['per_sumber'][0]) => rupiah(r.komisi) }], b.per_sumber),
+        t('Per layanan', 'booking-layanan', [{ label: 'Layanan', value: (r: Booking['per_layanan'][0]) => r.nama }, { label: 'Selesai', value: (r: Booking['per_layanan'][0]) => String(r.selesai) }, { label: 'Menit', value: (r: Booking['per_layanan'][0]) => String(r.menit) }, { label: 'Pendapatan', value: (r: Booking['per_layanan'][0]) => rupiah(r.pendapatan) }], b.per_layanan),
+        t('Jam ramai', 'booking-jam', [{ label: 'Jam', value: (r: { jam: number }) => `${String(r.jam).padStart(2, '0')}.00` }, { label: 'Jadwal', value: (r: { n: number }) => String(r.n) }], b.per_jam.map((n, jam) => ({ jam, n })).filter((x) => x.n > 0)),
+      ],
     }
   }
   return null
@@ -180,7 +220,7 @@ const selisihPersen = (ini: number, lalu: number) => {
 <template>
   <HalamanPanel judul="Laporan keuangan" deskripsi="Laba rugi, arus kas, penjualan, piutang, utang, kasir, pajak, dan kerugian barang dari data yang sudah dikirim aplikasi UsahaKu." :galat="galat">
     <template #tab><TabHalaman v-model="tab" :tabs="TAB" label="Jenis laporan" /></template>
-    <template #aksi><TombolEkspor v-if="data" :nama="tab" :kolom="tab === 'jenis-usaha' ? undefined : ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan || tab === 'jenis-usaha' ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
+    <template #aksi><TombolEkspor v-if="data" :nama="tab" :kolom="ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
     <template #alat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" /></template>
     <template v-if="data">
       <template v-if="ringkasan">
@@ -197,20 +237,12 @@ const selisihPersen = (ini: number, lalu: number) => {
       </template>
       <template v-else-if="lanjutan">
         <section v-if="lanjutan.ringkas.length" class="kartu p-5" :data-testid="`ringkas-${tab}`">
-          <dl class="grid gap-2"><div v-for="[label, nilai] in lanjutan.ringkas" :key="label" class="flex justify-between gap-3 border-b py-2 last:border-0"><dt>{{ label }}</dt><dd class="tabular-nums">{{ rupiah(nilai) }}</dd></div></dl>
+          <dl class="grid gap-2"><div v-for="[label, nilai, biasa] in lanjutan.ringkas" :key="label" class="flex justify-between gap-3 border-b py-2 last:border-0"><dt>{{ label }}</dt><dd class="tabular-nums">{{ biasa ? nilai : rupiah(nilai) }}</dd></div></dl>
         </section>
         <KartuData v-for="tb in lanjutan.tabel" :key="tb.resource" :datax="`laporan-${tb.resource}`" :kosong="!tb.baris.length" :pesan-kosong="`${tb.judul}: belum ada data pada periode atau kantor ini.`">
           <TabelRekaman :resource="`laporan-${tb.resource}`" :label="tb.judul.toLowerCase()" :judul="tb.judul" :rows="tb.baris as never[]" :columns="tb.kolom as never" />
         </KartuData>
       </template>
-      <section v-else-if="tab === 'jenis-usaha' && data.ringkasan" class="grid gap-4 sm:grid-cols-3" data-testid="jenis-usaha">
-        <div class="kartu p-5"><h2 class="font-semibold">Laundry</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.laundry.total) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.laundry.pesanan }} pesanan</p>
-          <ul class="mt-2 text-sm"><li v-for="x in data.ringkasan.laundry.per_status" :key="x.status">{{ x.status || '—' }}: {{ x.jumlah }}</li></ul></div>
-        <div class="kartu p-5"><h2 class="font-semibold">Kos</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.kos.total_tagihan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.kos.tagihan }} tagihan sewa</p>
-          <p class="mt-2 text-sm">Kamar terisi {{ data.ringkasan.kos.terisi }} dari {{ data.ringkasan.kos.kamar }}</p></div>
-        <div class="kartu p-5"><h2 class="font-semibold">Booking</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.booking.pendapatan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.booking.jumlah }} booking (pendapatan dari yang selesai)</p>
-          <ul class="mt-2 text-sm"><li v-for="x in data.ringkasan.booking.per_status" :key="x.status">{{ x.status || '—' }}: {{ x.jumlah }}</li></ul></div>
-      </section>
       <KartuData v-else :datax="`laporan-${tab}`" :kosong="!baris().length">
         <TabelRekaman v-if="tab === 'transaksi'" resource="laporan-transaksi" label="transaksi" judul="Transaksi" :rows="baris<Transaksi>()" :columns="kolomTransaksi" />
         <TabelRekaman v-else-if="tab === 'pembelian'" resource="laporan-pembelian" label="pembelian" judul="Pembelian" :rows="baris<Pembelian>()" :columns="kolomPembelian" />
