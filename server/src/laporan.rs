@@ -1215,6 +1215,80 @@ mod tests {
         }
     }
 
+    /// Dua kantor dalam satu tenant dengan data golden yang sama: laporan gabungan harus tepat dua kali laporan satu kantor,
+    /// dan memilih kantor A atau B memberi angka yang sama dengan data satu kantor (tidak ada kebocoran antarkantor).
+    #[sqlx::test(migrations = "../migrations")]
+    async fn laporan_gabungan_dua_kantor_menjumlahkan_dan_kantor_terpisah(db: PgPool) {
+        let golden: Value = serde_json::from_str(include_str!("../tests/golden/paritas.json")).unwrap();
+        let (a, cookie) = tenant(&db, "a@x.id", "A").await;
+        let b: Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) SELECT tenant_id, 'Kantor B' FROM kantor WHERE id = $1 RETURNING id")
+            .bind(a)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        for kantor in [a, b] {
+            for r in golden["rows"].as_array().unwrap() {
+                sqlx::query("INSERT INTO data_sinkron (kantor_id, tabel, row_id, updated_at, dihapus, data) VALUES ($1, $2, $3, now(), $4, $5)")
+                    .bind(kantor)
+                    .bind(r["tabel"].as_str().unwrap())
+                    .bind(r["id"].as_str().unwrap())
+                    .bind(r["dihapus"].as_bool().unwrap())
+                    .bind(&r["data"])
+                    .execute(&db)
+                    .await
+                    .unwrap();
+            }
+        }
+        let rentang = "dari=2026-12-01&sampai=2026-12-31";
+        let data = |jalur: String| {
+            let (db, cookie) = (db.clone(), cookie.clone());
+            async move {
+                let (st, j) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/{jalur}")).await;
+                assert_eq!(st, StatusCode::OK, "{jalur}: {j}");
+                j["data"].clone()
+            }
+        };
+        // (jalur, kunci hasil, bidang angka yang dijumlahkan)
+        let cek: [(&str, &str, &[&str]); 7] = [
+            ("laba-rugi", "", &["penjualan", "retur", "hpp", "pembelian", "biaya_total", "pendapatan_lain", "laba_bersih"]),
+            ("arus-kas", "arus", &["masuk", "keluar", "modal_masuk", "prive_keluar", "pembelian", "refund"]),
+            ("dasbor", "dasbor", &["pemasukan", "pengeluaran", "transaksi", "piutang", "laba_kotor", "laundry_berjalan", "tagihan_sewa_belum"]),
+            ("laundry", "laporan", &["pesanan", "omzet", "express", "hpp_bahan", "diskon"]),
+            ("kos", "laporan", &["kamar", "terisi", "diterima", "ditagih", "sisa", "proyeksi_bulanan"]),
+            ("booking", "laporan", &["total", "selesai", "batal", "tidak_datang", "pendapatan"]),
+            ("kas", "total", &["masuk", "keluar", "saldo"]),
+        ];
+        let mut beda: Vec<String> = Vec::new();
+        for (jalur, kunci, bidang) in cek {
+            let ambil_kunci = |v: Value| if kunci.is_empty() { v } else { v[kunci].clone() };
+            let gabungan = ambil_kunci(data(format!("{jalur}?{rentang}")).await);
+            let satu_a = ambil_kunci(data(format!("{jalur}?{rentang}&kantor_id={a}")).await);
+            let satu_b = ambil_kunci(data(format!("{jalur}?{rentang}&kantor_id={b}")).await);
+            for f in bidang {
+                let (g, x, y) = (gabungan[*f].as_i64().unwrap_or(0), satu_a[*f].as_i64().unwrap_or(0), satu_b[*f].as_i64().unwrap_or(0));
+                if x != y || g != x + y {
+                    beda.push(format!("{jalur}.{f}: gabungan {g}, kantor A {x}, kantor B {y}"));
+                }
+            }
+        }
+        // Penjualan per kantor: dua baris dengan angka sama; stok dua kali jumlah barang.
+        let per_kantor = data(format!("penjualan?{rentang}&per=kantor")).await["baris"].clone();
+        let p = per_kantor.as_array().unwrap();
+        if p.len() != 2 || p[0]["penjualan"] != p[1]["penjualan"] {
+            beda.push(format!("penjualan per kantor: {per_kantor}"));
+        }
+        let stok_a = data(format!("stok?kantor_id={a}")).await["produk"].as_array().unwrap().len();
+        let stok_gabungan = data("stok".into()).await["produk"].as_array().unwrap().len();
+        if stok_gabungan != stok_a * 2 {
+            beda.push(format!("stok: gabungan {stok_gabungan}, satu kantor {stok_a}"));
+        }
+        // Pastikan angkanya bukan nol semua (tes tidak kosong): penjualan gabungan dua kali satu kantor, dan > 0.
+        let lr_g = data(format!("laba-rugi?{rentang}")).await["penjualan"].as_i64().unwrap();
+        let lr_a = data(format!("laba-rugi?{rentang}&kantor_id={a}")).await["penjualan"].as_i64().unwrap();
+        assert!(lr_a > 0 && lr_g == 2 * lr_a, "{lr_g} vs {lr_a}");
+        assert!(beda.is_empty(), "laporan gabungan dua kantor tidak konsisten:\n{}", beda.join("\n"));
+    }
+
     /// Tes golden: baris sinkron dan angka acuan dihasilkan oleh kode inti aplikasi desktop UsahaKu
     /// (lihat tests/golden/README.md). Angka laporan Central harus sama dengan laporan di aplikasi.
     #[sqlx::test(migrations = "../migrations")]
