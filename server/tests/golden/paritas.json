@@ -540,6 +540,123 @@
         "total": 13000
       }
     ],
+    "produk": [
+      {
+        "barcode": "",
+        "bundle_stock": null,
+        "category": "Sembako",
+        "consignment": false,
+        "cost": 50000,
+        "id": "p5",
+        "min_stock": 20,
+        "name": "Beras 5kg",
+        "price": 60000,
+        "scan_unit": null,
+        "scan_weight": null,
+        "serial_tracked": false,
+        "sku": "",
+        "stock": 20,
+        "tiers": "",
+        "track_stock": true,
+        "unit": "pcs",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": false
+      },
+      {
+        "barcode": "",
+        "bundle_stock": null,
+        "category": "Jasa",
+        "consignment": false,
+        "cost": 0,
+        "id": "p6",
+        "min_stock": 5,
+        "name": "Jasa potong",
+        "price": 20000,
+        "scan_unit": null,
+        "scan_weight": null,
+        "serial_tracked": false,
+        "sku": "",
+        "stock": 0,
+        "tiers": "",
+        "track_stock": false,
+        "unit": "pcs",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": false
+      },
+      {
+        "barcode": "",
+        "bundle_stock": null,
+        "category": "Minuman",
+        "consignment": false,
+        "cost": 3000,
+        "id": "p1",
+        "min_stock": 5,
+        "name": "Kopi",
+        "price": 5000,
+        "scan_unit": null,
+        "scan_weight": null,
+        "serial_tracked": false,
+        "sku": "",
+        "stock": 50,
+        "tiers": "",
+        "track_stock": true,
+        "unit": "pcs",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": false
+      },
+      {
+        "barcode": "",
+        "bundle_stock": null,
+        "category": "Makanan",
+        "consignment": false,
+        "cost": 1500,
+        "id": "p2",
+        "min_stock": 10,
+        "name": "Roti",
+        "price": 3000,
+        "scan_unit": null,
+        "scan_weight": null,
+        "serial_tracked": false,
+        "sku": "",
+        "stock": 7,
+        "tiers": "",
+        "track_stock": true,
+        "unit": "pcs",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": false
+      },
+      {
+        "barcode": "",
+        "bundle_stock": null,
+        "category": "",
+        "consignment": false,
+        "cost": 2000,
+        "id": "p3",
+        "min_stock": 60,
+        "name": "Sabun",
+        "price": 4000,
+        "scan_unit": null,
+        "scan_weight": null,
+        "serial_tracked": false,
+        "sku": "",
+        "stock": 50,
+        "tiers": "",
+        "track_stock": true,
+        "unit": "pcs",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": false
+      }
+    ],
     "report": {
       "balance_in": 50000,
       "balance_total": 48000,
@@ -776,6 +893,231 @@
       "stock_gain": 0,
       "stock_loss": 3000
     },
+    "ringkasan": {
+      "bookings_today": 0,
+      "by_module": [
+        {
+          "module": "kos",
+          "total": 3150000
+        },
+        {
+          "module": "umum",
+          "total": 174000
+        },
+        {
+          "module": "saldo",
+          "total": 50000
+        },
+        {
+          "module": "kasir",
+          "total": 50000
+        },
+        {
+          "module": "booking",
+          "total": 30000
+        },
+        {
+          "module": "laundry",
+          "total": 15000
+        },
+        {
+          "module": "paket",
+          "total": 8000
+        }
+      ],
+      "expense": 268000,
+      "gross_profit": -20500,
+      "income": 3477000,
+      "laundry_open": 3,
+      "low_stock": [
+        {
+          "barcode": "",
+          "bundle_stock": null,
+          "category": "Makanan",
+          "consignment": false,
+          "cost": 1500,
+          "id": "p2",
+          "min_stock": 10,
+          "name": "Roti",
+          "price": 3000,
+          "scan_unit": null,
+          "scan_weight": null,
+          "serial_tracked": false,
+          "sku": "",
+          "stock": 7,
+          "tiers": "",
+          "track_stock": true,
+          "unit": "pcs",
+          "variant": "",
+          "variant_group": "",
+          "warranty_days": 0,
+          "weighed": false
+        },
+        {
+          "barcode": "",
+          "bundle_stock": null,
+          "category": "Sembako",
+          "consignment": false,
+          "cost": 50000,
+          "id": "p5",
+          "min_stock": 20,
+          "name": "Beras 5kg",
+          "price": 60000,
+          "scan_unit": null,
+          "scan_weight": null,
+          "serial_tracked": false,
+          "sku": "",
+          "stock": 20,
+          "tiers": "",
+          "track_stock": true,
+          "unit": "pcs",
+          "variant": "",
+          "variant_group": "",
+          "warranty_days": 0,
+          "weighed": false
+        },
+        {
+          "barcode": "",
+          "bundle_stock": null,
+          "category": "",
+          "consignment": false,
+          "cost": 2000,
+          "id": "p3",
+          "min_stock": 60,
+          "name": "Sabun",
+          "price": 4000,
+          "scan_unit": null,
+          "scan_weight": null,
+          "serial_tracked": false,
+          "sku": "",
+          "stock": 50,
+          "tiers": "",
+          "track_stock": true,
+          "unit": "pcs",
+          "variant": "",
+          "variant_group": "",
+          "warranty_days": 0,
+          "weighed": false
+        }
+      ],
+      "net": 3209000,
+      "pending_sync": 189,
+      "receivable": 424000,
+      "top_products": [
+        {
+          "name": "Roti",
+          "qty": 7,
+          "total": 20500
+        },
+        {
+          "name": "Beras",
+          "qty": 4,
+          "total": 15000
+        },
+        {
+          "name": "Kopi",
+          "qty": 4,
+          "total": 20000
+        },
+        {
+          "name": "Sabun",
+          "qty": 2,
+          "total": 8000
+        },
+        {
+          "name": "Teh lama",
+          "qty": 1,
+          "total": 2000
+        }
+      ],
+      "tx_count": 34,
+      "unpaid_rent": 2
+    },
+    "ringkasan_kosong": {
+      "bookings_today": 0,
+      "by_module": [],
+      "expense": 0,
+      "gross_profit": 0,
+      "income": 0,
+      "laundry_open": 3,
+      "low_stock": [
+        {
+          "barcode": "",
+          "bundle_stock": null,
+          "category": "Makanan",
+          "consignment": false,
+          "cost": 1500,
+          "id": "p2",
+          "min_stock": 10,
+          "name": "Roti",
+          "price": 3000,
+          "scan_unit": null,
+          "scan_weight": null,
+          "serial_tracked": false,
+          "sku": "",
+          "stock": 7,
+          "tiers": "",
+          "track_stock": true,
+          "unit": "pcs",
+          "variant": "",
+          "variant_group": "",
+          "warranty_days": 0,
+          "weighed": false
+        },
+        {
+          "barcode": "",
+          "bundle_stock": null,
+          "category": "Sembako",
+          "consignment": false,
+          "cost": 50000,
+          "id": "p5",
+          "min_stock": 20,
+          "name": "Beras 5kg",
+          "price": 60000,
+          "scan_unit": null,
+          "scan_weight": null,
+          "serial_tracked": false,
+          "sku": "",
+          "stock": 20,
+          "tiers": "",
+          "track_stock": true,
+          "unit": "pcs",
+          "variant": "",
+          "variant_group": "",
+          "warranty_days": 0,
+          "weighed": false
+        },
+        {
+          "barcode": "",
+          "bundle_stock": null,
+          "category": "",
+          "consignment": false,
+          "cost": 2000,
+          "id": "p3",
+          "min_stock": 60,
+          "name": "Sabun",
+          "price": 4000,
+          "scan_unit": null,
+          "scan_weight": null,
+          "serial_tracked": false,
+          "sku": "",
+          "stock": 50,
+          "tiers": "",
+          "track_stock": true,
+          "unit": "pcs",
+          "variant": "",
+          "variant_group": "",
+          "warranty_days": 0,
+          "weighed": false
+        }
+      ],
+      "net": 0,
+      "pending_sync": 189,
+      "receivable": 424000,
+      "top_products": [],
+      "tx_count": 0,
+      "unpaid_rent": 2
+    },
     "saldo_kas": [
       {
         "amount": 1676500,
@@ -940,7 +1282,7 @@
       "data": {
         "address": "",
         "birthday": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "credit_limit": 0,
         "deleted": 0,
         "email": "",
@@ -962,7 +1304,7 @@
       "data": {
         "address": "",
         "birthday": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "credit_limit": 0,
         "deleted": 0,
         "email": "",
@@ -1020,7 +1362,7 @@
         "created_at": "2026-12-02 14:30:00",
         "customer_id": null,
         "description": "Penjualan",
-        "discount": 0,
+        "discount": 500,
         "due_date": "",
         "fees": "",
         "id": "t2",
@@ -2142,7 +2484,7 @@
         "created_at": "2026-12-12 21:15:00",
         "customer_id": null,
         "description": "Penjualan tanpa kasir",
-        "discount": 0,
+        "discount": 500,
         "due_date": "",
         "fees": "",
         "id": "t45",
@@ -3086,7 +3428,7 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 3000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "p1",
         "min_stock": 5,
@@ -3116,15 +3458,15 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 1500,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "p2",
-        "min_stock": 5,
+        "min_stock": 10,
         "name": "Roti",
         "price": 3000,
         "serial_tracked": 0,
         "sku": "",
-        "stock": 50,
+        "stock": 7,
         "tiers": "",
         "track_stock": 1,
         "unit": "pcs",
@@ -3146,10 +3488,10 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 2000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "p3",
-        "min_stock": 5,
+        "min_stock": 60,
         "name": "Sabun",
         "price": 4000,
         "serial_tracked": 0,
@@ -3176,10 +3518,10 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 50000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "p5",
-        "min_stock": 5,
+        "min_stock": 20,
         "name": "Beras 5kg",
         "price": 60000,
         "serial_tracked": 0,
@@ -3206,7 +3548,7 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 1000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 1,
         "id": "p4",
         "min_stock": 5,
@@ -3226,6 +3568,36 @@
       },
       "dihapus": true,
       "id": "p4",
+      "tabel": "products",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "barcode": "",
+        "category": "Jasa",
+        "consignment": 0,
+        "consignor_id": null,
+        "cost": 0,
+        "created_at": "2026-12-15 01:13:55",
+        "deleted": 0,
+        "id": "p6",
+        "min_stock": 5,
+        "name": "Jasa potong",
+        "price": 20000,
+        "serial_tracked": 0,
+        "sku": "",
+        "stock": 0,
+        "tiers": "",
+        "track_stock": 0,
+        "unit": "pcs",
+        "updated_at": "2026-12-01 00:00:00",
+        "variant": "",
+        "variant_group": "",
+        "warranty_days": 0,
+        "weighed": 0
+      },
+      "dihapus": false,
+      "id": "p6",
       "tabel": "products",
       "updated_at": "2026-11-30T16:00:00Z"
     },
@@ -3798,7 +4170,7 @@
     {
       "data": {
         "block": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "facilities": "",
         "id": "r1",
@@ -3820,7 +4192,7 @@
     {
       "data": {
         "block": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "facilities": "",
         "id": "r2",
@@ -3842,7 +4214,7 @@
     {
       "data": {
         "block": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "facilities": "",
         "id": "r3",
@@ -3864,7 +4236,7 @@
     {
       "data": {
         "block": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 1,
         "facilities": "",
         "id": "r4",
@@ -4000,7 +4372,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c1",
         "duration_min": 30,
         "id": "b1",
@@ -4024,7 +4396,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c2",
         "duration_min": 30,
         "id": "b2",
@@ -4048,7 +4420,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c1",
         "duration_min": 60,
         "id": "b3",
@@ -4072,7 +4444,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c1",
         "duration_min": 30,
         "id": "b4",
@@ -4096,7 +4468,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c2",
         "duration_min": 30,
         "id": "b5",
@@ -4120,7 +4492,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c1",
         "duration_min": 30,
         "id": "b6",
@@ -4144,7 +4516,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c2",
         "duration_min": 60,
         "id": "b7",
@@ -4168,7 +4540,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c1",
         "duration_min": 30,
         "id": "b8",
@@ -4192,7 +4564,7 @@
     {
       "data": {
         "confirmed": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "customer_id": "c1",
         "duration_min": 30,
         "id": "b9",
@@ -4216,7 +4588,7 @@
     {
       "data": {
         "active": 1,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "id": "u0",
         "name": "Pemilik",
         "pin_hash": "x",
@@ -4231,7 +4603,7 @@
     {
       "data": {
         "active": 1,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "id": "u1",
         "name": "Sari",
         "pin_hash": "x",
@@ -4246,7 +4618,7 @@
     {
       "data": {
         "active": 1,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "id": "u2",
         "name": "Budi",
         "pin_hash": "x",
@@ -4335,7 +4707,7 @@
         "address": "",
         "bank": "BCA 123",
         "contact": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "s1",
         "name": "CV Sumber",
@@ -4749,7 +5121,7 @@
     {
       "data": {
         "contract_end": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deposit": 0,
         "deposit_note": "",
         "deposit_returned": null,
@@ -4778,7 +5150,7 @@
     {
       "data": {
         "contract_end": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deposit": 0,
         "deposit_note": "",
         "deposit_returned": null,
@@ -4807,7 +5179,7 @@
     {
       "data": {
         "contract_end": "",
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deposit": 0,
         "deposit_note": "",
         "deposit_returned": null,
@@ -4836,7 +5208,7 @@
     {
       "data": {
         "commission_pct": 10,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "br1",
         "leaves": "",
@@ -4852,7 +5224,7 @@
     {
       "data": {
         "commission_pct": 0,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "br2",
         "leaves": "",
@@ -4943,7 +5315,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 3000,
         "id": "lt1",
@@ -4959,7 +5331,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 3000,
         "id": "lt2",
@@ -4975,7 +5347,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 5000,
         "id": "lt3",
@@ -4991,7 +5363,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 4500,
         "id": "lt4",
@@ -5007,7 +5379,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 1800,
         "id": "lt5",
@@ -5023,7 +5395,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 1,
         "grams": 900,
         "id": "lt6",
@@ -5039,7 +5411,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 1000,
         "id": "lt7",
@@ -5055,7 +5427,7 @@
     },
     {
       "data": {
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "grams": 2000,
         "id": "lt8",
@@ -5073,7 +5445,7 @@
       "data": {
         "bought": "2026-06-01",
         "cost": 12000000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a1",
         "life_months": 24,
@@ -5091,7 +5463,7 @@
       "data": {
         "bought": "2026-12-20",
         "cost": 3000000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a3",
         "life_months": 12,
@@ -5109,7 +5481,7 @@
       "data": {
         "bought": "2026-01-01",
         "cost": 9999999,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 1,
         "id": "a2",
         "life_months": 12,
@@ -5127,7 +5499,7 @@
       "data": {
         "bought": "2026-01-31",
         "cost": 1000000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a4",
         "life_months": 1,
@@ -5145,7 +5517,7 @@
       "data": {
         "bought": "2026-11-15",
         "cost": 4500000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a5",
         "life_months": 3,
@@ -5163,7 +5535,7 @@
       "data": {
         "bought": "2026-12-31",
         "cost": 777777,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a6",
         "life_months": 7,
@@ -5181,7 +5553,7 @@
       "data": {
         "bought": "2020-01-01",
         "cost": 2400000,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a7",
         "life_months": 12,
@@ -5199,7 +5571,7 @@
       "data": {
         "bought": "2025-12-15",
         "cost": 9876543,
-        "created_at": "2026-12-15 01:03:22",
+        "created_at": "2026-12-15 01:13:55",
         "deleted": 0,
         "id": "a8",
         "life_months": 60,

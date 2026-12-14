@@ -60,6 +60,9 @@ fn golden() {
         "kos_kosong": serde_json::to_value(db.kos_report("2027-02-01", "2027-02-28").unwrap()).unwrap(),
         "booking": serde_json::to_value(db.booking_report(dari, sampai).unwrap()).unwrap(),
         "booking_kosong": serde_json::to_value(db.booking_report("2027-02-01", "2027-02-28").unwrap()).unwrap(),
+        "ringkasan": serde_json::to_value(db.summary(dari, sampai).unwrap()).unwrap(),
+        "ringkasan_kosong": serde_json::to_value(db.summary("2027-02-01", "2027-02-28").unwrap()).unwrap(),
+        "produk": serde_json::to_value(db.list_products(None).unwrap()).unwrap(),
         "opname_o1": serde_json::to_value(db.opname_detail("o1").unwrap()).unwrap(),
     });
     let rows: Vec<Value> = http.baris.borrow().iter().flat_map(|b| {

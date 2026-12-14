@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Laporan (P55, #69):** Dasbor, Penjualan per hari, Kas, dan Stok diuji sama dengan aplikasi desktop (data golden). Dasbor kini memakai `/laporan/dasbor` (pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis) persis seperti ringkasan aplikasi. Stok memakai kolom stok barang, bukan jumlah mutasi; Kas per metode diurutkan dari terbesar.
 - **Laporan (P54, #68):** laporan **Laundry**, **Sewa kos**, dan **Booking** sama dengan laporan di aplikasi desktop: `/laporan/laundry` (termasuk upah borongan), `/laporan/kos` (penerimaan, ditagih, sisa, per kamar), `/laporan/booking` (per kapster, per layanan, jam ramai). Diuji dengan data golden hasil kode inti UsahaKu. Tab baru di Laporan keuangan.
 - **Web (P53, #67):** baris yang dipindah saat menyusun urutan landing juga beranimasi: pratinjau seret berupa salinan baris yang terangkat dan miring, lalu baris mendarat dengan efek membesar-mengecil dan sorotan sesaat di posisi barunya.
 - **Web (P53, #67):** susun urutan landing kini beranimasi: baris bergeser halus saat dipindah, baris yang diseret memudar, dan tujuan ditandai. Animasi mengikuti pengaturan kurangi gerak.

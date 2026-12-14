@@ -11,6 +11,7 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
 | GET | `/laporan/laba-rugi` | sama | Laba rugi periode, sama dengan laporan aplikasi desktop. `P41`, `P47` |
 | GET | `/laporan/jenis-usaha` | sama | Ringkasan laundry, kos, booking. `P43` |
+| GET | `/laporan/dasbor` | sama | Kartu Dasbor sama dengan ringkasan aplikasi desktop: pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis. `P55` |
 | GET | `/laporan/laundry` | sama | Laundry: omzet, express, terlambat, kg, per layanan, per hari, HPP bahan, diskon, upah borongan. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/kos` | sama | Sewa kos: penerimaan, ditagih, sisa, proyeksi bulanan, per kamar. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/booking` | sama | Booking: jadwal, selesai, batal, tidak datang, pendapatan, per kapster/tempat, per layanan, jam ramai. Sama dengan aplikasi desktop. `P54` |
@@ -145,6 +146,15 @@ Semua memakai `dari`, `sampai`, `kantor_id` dan membungkus hasil di `data.<kunci
 - **`kasir`** → `data.kasir`: `{ kasir: [{user_id,nama,transaksi,penjualan,batal,per_metode}], shift: [{id,kantor,kasir,dibuka,ditutup,modal_awal,seharusnya,dihitung,selisih,catatan}] }`. Nota batal dihitung terpisah dari penjualan.
 - **`pajak`** → `data.baris`: `[{periode,penjualan,ppn,pembulatan,dpp}]`, per hari bila rentang ≤ 31 hari, selain itu per bulan. `dpp = penjualan − ppn − pembulatan`. Biaya layanan dan biaya tambahan belum dipisahkan karena tidak ada kolomnya di data sinkron.
 - **`kerugian`** → `data.kerugian`: `{ rugi, kelebihan, rincian: [{produk,jenis,catatan,qty,nilai,waktu}] (maks 200), opname: [{id,kantor,waktu,pengguna,catatan,dicacah,berubah,selisih_qty,selisih_nilai}] }`. `nilai` = qty × harga modal barang saat ini.
+### GET /laporan/dasbor (P55)
+
+Parameter `dari`, `sampai`, `kantor_id`; hasil di `data.dasbor`, sama dengan `Db::summary` aplikasi UsahaKu: `{ pemasukan, pengeluaran, bersih, transaksi, piutang, laba_kotor, per_modul: [{modul,total}], terlaris: [{nama,qty,total}] (5, menurut qty), stok_menipis: [{produk_id,nama,stok,min_stok}] (10, stok terkecil), laundry_berjalan, jadwal_hari_ini, tagihan_sewa_belum }`.
+
+- `pemasukan` / `pengeluaran` = jumlah **pembayaran** pada rentang untuk transaksi `masuk` / `keluar` yang tidak dibatalkan, semua modul dan metode (beda dengan `omzet` di `/laporan/ringkasan` yang memisahkan uang pemilik dan saldo). `transaksi` = semua nota tidak batal pada rentang.
+- `piutang` = sisa transaksi masuk belum lunas (seluruh waktu). `laba_kotor` = (harga × qty − diskon baris − modal) − diskon nota kasir − (retur − modal retur).
+- `terlaris` menjumlah qty apa adanya (tanpa faktor satuan) per barang. `stok_menipis` memakai kolom stok barang yang dihitung stoknya.
+- `/laporan/stok` kini memakai kolom stok barang (sama dengan daftar barang aplikasi), bukan jumlah mutasi stok. `/laporan/kas` mengurutkan `per_metode` dari pemasukan terbesar, seperti arus kas aplikasi.
+
 ### Laporan Laundry, Kos, Booking (P54)
 
 Parameter `dari`, `sampai`, `kantor_id`; hasil di `data.laporan`. Angka mengikuti `laundry_report`, `laundry_wages`, `kos_report`, dan `booking_report` aplikasi UsahaKu.
