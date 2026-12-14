@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowDownLeft, ArrowUpRight, Wallet } from '@lucide/vue'
-import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import KartuStat from './components/KartuStat.vue'
@@ -30,7 +29,7 @@ const dailyColumns = [{ label: 'Tanggal', value: (row: Kas['periode'][number]) =
 <template>
   <HalamanPanel judul="Kas" deskripsi="Arus kas masuk dan keluar per metode bayar dan per hari." :galat="galat">
     <template #aksi><TombolEkspor v-if="data" nama="kas-harian" :kolom="dailyColumns" :baris="data.periode" /></template>
-    <template #alat><BilahAlat><FilterLaporan v-model="f" /></BilahAlat></template>
+    <template #alat><FilterLaporan v-model="f" /></template>
     <template v-if="data">
       <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="kas-total">
         <KartuStat label="Kas masuk" :ikon="ArrowDownLeft" :nilai="rupiah(data.total.masuk)" />

@@ -251,6 +251,7 @@ test('audit log tampil dan filter aksi meminta ulang ke server', async () => {
   expect(awal).toContain('login.gagal')
   expect(awal).toContain('1.2.3.4')
   expect(awal).toContain('a@x.id')
+  await w.get('[data-testid=buka-filter]').trigger('click')
   await w.get('select[aria-label="Filter aksi"]').setValue('tenant.buat')
   await flushPromises()
   expect(diminta.at(-1)).toBe('/api/v1/admin/audit-log?aksi=tenant.buat')
@@ -352,6 +353,7 @@ test('monitor sinkron menyaring status dan mempertahankan filter saat layout ber
   await wrapper.get('[data-testid=buka-monitor-sinkron]').trigger('click')
   await flushPromises()
   expect(wrapper.get('[data-testid=sinkron-mobile]').text()).toContain('Pusat')
+  await wrapper.get('[data-testid=buka-filter]').trigger('click')
   await wrapper.get('select[aria-label=Status]').setValue('terlambat')
   expect(wrapper.get('[data-testid=sinkron-mobile]').text()).not.toContain(
     'Pusat',

@@ -100,7 +100,7 @@
   }
   /* Bilah alat/filter: satu kartu di atas data, isian berlabel sejajar di dasar. */
   .bilah-alat {
-    @apply flex flex-wrap items-end gap-4 rounded-xl border bg-card p-4 text-card-foreground;
+    @apply flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground;
   }
   .panel-halaman > main,
   .panel-halaman > article {

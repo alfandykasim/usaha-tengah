@@ -165,7 +165,7 @@ onMounted(muat)
 
     <template v-if="bagian === 'utama'">
       <BilahAlat v-if="tenant.length > 5">
-        <Bidang label="Cari tenant" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama usaha atau email pemilik" class="isian" /></Bidang>
+        <template #cari><Bidang label="Cari tenant" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama usaha atau email pemilik" class="isian" /></Bidang></template>
       </BilahAlat>
       <KartuData :kosong="!tenant.length || !tenantTampil.length" :pesan-kosong="tenant.length ? `Tidak ada tenant yang cocok dengan &quot;${cari}&quot;.` : 'Belum ada tenant. Tekan Tambah tenant untuk usaha pertama.'">
         <TabelRekaman data-testid="tenant" resource="admin-tenant" label="tenant" judul="Daftar tenant" :rows="tenantTampil" :row-key="(t) => t.id" :columns="kolomTenant">
@@ -184,9 +184,9 @@ onMounted(muat)
     <AdminLanding v-if="bagian === 'landing'" @keluar="emit('keluar')" />
 
     <template v-if="bagian === 'audit'">
-      <BilahAlat>
+      <BilahAlat :chip="filterAksi ? [{ kunci: 'aksi', label: `Aksi: ${filterAksi}` }] : []" @hapus="filterAksi = ''" @bersihkan="filterAksi = ''">
         <Bidang label="Jenis aksi">
-          <select v-model="filterAksi" aria-label="Filter aksi" class="isian !w-auto">
+          <select v-model="filterAksi" aria-label="Filter aksi" class="isian">
             <option value="">Semua aksi</option>
             <option v-for="a in AKSI" :key="a" :value="a">{{ a }}</option>
           </select>

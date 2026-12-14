@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowDownLeft, ShoppingCart, TrendingUp } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import KartuStat from './components/KartuStat.vue'
@@ -182,7 +181,7 @@ const selisihPersen = (ini: number, lalu: number) => {
   <HalamanPanel judul="Laporan keuangan" deskripsi="Laba rugi, arus kas, penjualan, piutang, utang, kasir, pajak, dan kerugian barang dari data yang sudah dikirim aplikasi UsahaKu." :galat="galat">
     <template #tab><TabHalaman v-model="tab" :tabs="TAB" label="Jenis laporan" /></template>
     <template #aksi><TombolEkspor v-if="data" :nama="tab" :kolom="tab === 'jenis-usaha' ? undefined : ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan || tab === 'jenis-usaha' ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
-    <template #alat><BilahAlat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" /></BilahAlat></template>
+    <template #alat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" /></template>
     <template v-if="data">
       <template v-if="ringkasan">
         <section v-if="banding" class="grid gap-3 sm:grid-cols-3" data-testid="banding">
