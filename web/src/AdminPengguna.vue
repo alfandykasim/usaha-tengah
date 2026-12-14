@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
+import KartuData from './components/KartuData.vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
@@ -113,23 +115,20 @@ onMounted(muat)
       <Button v-if="!siap" hierarchy="secondary" @click="muat">Coba lagi</Button>
     </div>
 
-    <section v-if="siap" class="kartu flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="judul-daftar-akun">
-      <h2 id="judul-daftar-akun" class="text-lg font-semibold">Daftar pengguna</h2>
-      <div class="grid gap-3" :class="desktop && 'grid-cols-[1fr_12rem]'">
-        <Bidang label="Cari email atau nama usaha">
-          <input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" :class="!desktop && 'min-h-11'" />
-        </Bidang>
-        <Bidang label="Peran">
-          <select v-model="peran" :disabled="menyimpan" class="isian" :class="!desktop && 'min-h-11'">
-            <option value="">Semua peran</option>
-            <option value="owner">Pemilik</option>
-            <option value="manajer">Manajer</option>
-          </select>
-        </Bidang>
-      </div>
-      <p v-if="!hasil.length" class="text-sm text-muted-foreground">{{ akun.length ? 'Tidak ada pengguna yang cocok dengan filter.' : 'Belum ada pengguna tenant.' }}</p>
-      <DaftarRekaman v-else data-testid="akun-tenant" resource="admin-pengguna" label="pengguna tenant">
-        <li v-for="item in hasil" :key="item.id" class="flex flex-col gap-3 py-3">
+    <BilahAlat v-if="siap">
+      <Bidang label="Cari email atau nama usaha" class="min-w-0 flex-1"><input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" /></Bidang>
+      <Bidang label="Peran">
+        <select v-model="peran" :disabled="menyimpan" class="isian !w-auto">
+          <option value="">Semua peran</option>
+          <option value="owner">Pemilik</option>
+          <option value="manajer">Manajer</option>
+        </select>
+      </Bidang>
+    </BilahAlat>
+    <template v-if="siap">
+      <KartuData :kosong="!hasil.length" :pesan-kosong="akun.length ? 'Tidak ada pengguna yang cocok dengan filter.' : 'Belum ada pengguna tenant.'">
+      <DaftarRekaman data-testid="akun-tenant" resource="admin-pengguna" label="pengguna tenant" judul="Daftar pengguna" :jumlah="hasil.length">
+        <li v-for="item in hasil" :key="item.id" class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="break-all font-medium">{{ item.email }}</p>
@@ -150,7 +149,8 @@ onMounted(muat)
           </form>
         </li>
       </DaftarRekaman>
-    </section>
+      </KartuData>
+    </template>
 
     <Lembar v-if="!desktop && sasaran" judul="Reset kata sandi" @tutup="tutup">
       <form class="flex flex-col gap-3" @submit.prevent="simpan">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowDownLeft, ArrowUpRight, Wallet } from '@lucide/vue'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
@@ -28,24 +29,20 @@ const dailyColumns = [{ label: 'Tanggal', value: (row: Kas['periode'][number]) =
 
 <template>
   <HalamanPanel judul="Kas" deskripsi="Arus kas masuk dan keluar per metode bayar dan per hari." :galat="galat">
-    <template #alat>
-      <BilahAlat>
-        <FilterLaporan v-model="f" />
-        <template #ekspor><TombolEkspor v-if="data" nama="kas-harian" :kolom="dailyColumns" :baris="data.periode" /></template>
-      </BilahAlat>
-    </template>
+    <template #aksi><TombolEkspor v-if="data" nama="kas-harian" :kolom="dailyColumns" :baris="data.periode" /></template>
+    <template #alat><BilahAlat><FilterLaporan v-model="f" /></BilahAlat></template>
     <template v-if="data">
       <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="kas-total">
-        <KartuStat label="Kas masuk" :nilai="rupiah(data.total.masuk)" />
-        <KartuStat label="Kas keluar" :nilai="rupiah(data.total.keluar)" />
-        <KartuStat label="Saldo" :nilai="rupiah(data.total.saldo)" :bahaya="data.total.saldo < 0" />
+        <KartuStat label="Kas masuk" :ikon="ArrowDownLeft" :nilai="rupiah(data.total.masuk)" />
+        <KartuStat label="Kas keluar" :ikon="ArrowUpRight" :nilai="rupiah(data.total.keluar)" />
+        <KartuStat label="Saldo" :ikon="Wallet" :nilai="rupiah(data.total.saldo)" :bahaya="data.total.saldo < 0" />
       </section>
       <div class="grid gap-6 lg:grid-cols-2">
-        <KartuData judul="Per metode bayar" :kosong="!data.per_metode.length" pesan-kosong="Belum ada data.">
-          <TabelRekaman resource="kas-metode" label="kas per metode bayar" :rows="data.per_metode" :columns="paymentColumns" />
+        <KartuData :kosong="!data.per_metode.length" pesan-kosong="Belum ada data per metode bayar.">
+          <TabelRekaman resource="kas-metode" label="kas per metode bayar" judul="Per metode bayar" :rows="data.per_metode" :columns="paymentColumns" />
         </KartuData>
-        <KartuData judul="Per hari" :kosong="!data.periode.length" pesan-kosong="Belum ada data.">
-          <TabelRekaman resource="kas-harian" label="kas per hari" :rows="data.periode" :columns="dailyColumns" />
+        <KartuData :kosong="!data.periode.length" pesan-kosong="Belum ada data per hari.">
+          <TabelRekaman resource="kas-harian" label="kas per hari" judul="Per hari" :rows="data.periode" :columns="dailyColumns" />
         </KartuData>
       </div>
     </template>

@@ -87,7 +87,7 @@ onMounted(muat)
     <Button v-if="galat && !profil && !memuat" hierarchy="secondary" class="self-start" @click="muat">Coba lagi</Button>
     <p v-if="berhasil && !adaPerubahan" role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Profil usaha tersimpan.</p>
 
-    <form v-if="profil" class="kartu p-4 sm:p-6" @submit.prevent="simpan">
+    <form v-if="profil" class="kartu p-5" @submit.prevent="simpan">
       <fieldset :disabled="menyimpan" class="grid gap-4 sm:grid-cols-2">
         <Bidang label="Nama usaha" class="sm:col-span-2">
           <input v-model="nama" class="isian" autocomplete="organization" required maxlength="120" />

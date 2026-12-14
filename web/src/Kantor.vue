@@ -15,8 +15,8 @@ const usang = (k: Kantor) => !k.terakhir_sinkron || Date.now() - Date.parse(k.te
 <template>
   <HalamanPanel judul="Kantor" deskripsi="Kantor Anda dan kapan terakhir mengirim data." :galat="galat">
     <p v-if="data && !data.length" class="text-sm text-muted-foreground">Belum ada kantor. Kantor muncul setelah aplikasi UsahaKu diaktifkan dengan serial.</p>
-    <DaftarRekaman class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="daftar-kantor" resource="kantor" label="kantor">
-      <li v-for="k in data" :key="k.kantor_id" class="kartu flex flex-col gap-1 p-4">
+    <DaftarRekaman data-testid="daftar-kantor" resource="kantor" label="kantor" judul="Daftar kantor" :jumlah="data?.length ?? 0">
+      <li v-for="k in data" :key="k.kantor_id" class="flex flex-col gap-1">
         <h2 class="font-semibold">{{ k.nama }}</h2>
         <p v-if="banyakUsaha() && k.tenant" class="text-sm text-muted-foreground">{{ k.tenant }}</p>
         <p class="text-sm text-muted-foreground">{{ k.terakhir_sinkron ? `Sinkron terakhir ${new Date(k.terakhir_sinkron).toLocaleString('id-ID')}` : 'Belum pernah sinkron' }}</p>

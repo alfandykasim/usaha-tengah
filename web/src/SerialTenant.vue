@@ -125,7 +125,7 @@ const cabut = async () => {
 
     <p v-if="!serial.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tenant ini belum punya serial. Tekan <strong>Buat serial</strong> untuk menerbitkan serial baru.</p>
     <DaftarRekaman data-testid="serial" resource="tenant-serial" label="serial">
-      <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+      <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 px-4 py-3">
         <span class="flex min-w-0 flex-col gap-0.5">
           <span class="font-medium wrap-anywhere">{{ s.nama }}</span>
           <span class="text-sm text-muted-foreground">Berlaku sampai {{ tanggal(s.berakhir) }}</span>

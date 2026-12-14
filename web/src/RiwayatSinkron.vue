@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import HalamanPanel from './components/HalamanPanel.vue'
+import KartuData from './components/KartuData.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import { Alert, Button } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { useMuat } from '@/lib/muat'
@@ -8,6 +10,14 @@ interface Baris { id: number; waktu: string; tenant: string; kantor: string; tab
 const emit = defineEmits<{ keluar: [] }>()
 const { data, galat, muat } = useMuat<Baris[]>(() => '/admin/riwayat-sinkron', [], () => emit('keluar'))
 const waktu = (iso: string) => new Date(iso).toLocaleString('id-ID')
+const kolom = [
+  { label: 'Waktu', value: (r: Baris) => waktu(r.waktu) },
+  { label: 'Tenant · Kantor', value: (r: Baris) => `${r.tenant} · ${r.kantor}` },
+  { label: 'Tabel', value: (r: Baris) => r.tabel },
+  { label: 'Diterima', value: (r: Baris) => r.diterima },
+  { label: 'Dilewati', value: (r: Baris) => r.dilewati },
+  { label: 'Ditolak', value: (r: Baris) => r.ditolak },
+]
 </script>
 
 <template>
@@ -16,17 +26,12 @@ const waktu = (iso: string) => new Date(iso).toLocaleString('id-ID')
       <Button hierarchy="secondary" :prefix-icon="RefreshCw" @click="muat">Muat ulang</Button>
     </template>
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
-    <p v-if="data && !data.length" class="kartu p-4 text-sm text-muted-foreground">Belum ada pengiriman.</p>
-    <div v-else-if="data" class="kartu overflow-x-auto">
-      <table class="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2" data-testid="riwayat">
-        <thead><tr><th scope="col">Waktu</th><th scope="col">Tenant · Kantor</th><th scope="col">Tabel</th><th scope="col">Diterima</th><th scope="col">Dilewati</th><th scope="col">Ditolak</th></tr></thead>
-        <tbody>
-          <tr v-for="r in data" :key="r.id">
-            <td>{{ waktu(r.waktu) }}</td><td>{{ r.tenant }} · {{ r.kantor }}</td><td>{{ r.tabel }}</td>
-            <td>{{ r.diterima }}</td><td>{{ r.dilewati }}</td><td :class="r.ditolak > 0 ? 'font-semibold text-destructive' : ''">{{ r.ditolak }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <KartuData datax="riwayat" :memuat="!data && !galat" :kosong="!!data && !data.length" pesan-kosong="Belum ada pengiriman.">
+      <TabelRekaman v-if="data" resource="riwayat-sinkron" label="riwayat sinkron" judul="Pengiriman terakhir" :rows="data" :columns="kolom">
+        <template #field="{ row, column, value }">
+          <span :class="column === 'Ditolak' && row.ditolak > 0 ? 'font-semibold text-destructive' : ''">{{ value ?? '—' }}</span>
+        </template>
+      </TabelRekaman>
+    </KartuData>
   </HalamanPanel>
 </template>

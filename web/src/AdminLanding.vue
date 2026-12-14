@@ -44,7 +44,7 @@ async function simpan() {
 </script>
 
 <template>
-  <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-landing" data-testid="admin-landing">
+  <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-landing" data-testid="admin-landing">
     <h2 id="h-landing" class="text-lg font-semibold">Landing page</h2>
     <p class="text-sm text-gray-500">Bidang kosong memakai teks bawaan (judul, subjudul, fitur, langkah) atau menyembunyikan bagian itu (harga, FAQ, kontak).</p>
     <form class="flex flex-col gap-3" @submit.prevent="simpan">

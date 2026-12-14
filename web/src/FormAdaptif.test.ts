@@ -38,17 +38,17 @@ test('Pengguna mobile: tambah pengguna dibuka di panel, bukan formulir sebaris',
   w.unmount()
 })
 
-test('Pengguna desktop: formulir sebaris dan matriks berupa tabel', async () => {
+test('Pengguna desktop: tambah pengguna dibuka di panel dan matriks berupa tabel', async () => {
   layar(true)
   const w = mount(Pengguna, {
     props: { saya: 'a@x.id' },
     attachTo: document.body,
   })
   await flushPromises()
-  expect(w.find('form').exists()).toBe(true)
+  expect(w.find('form').exists()).toBe(false)
   expect(w.find('table').exists()).toBe(true)
-  expect(w.find('[data-testid=buka-tambah-pengguna]').exists()).toBe(false)
-  w.unmount()
+  await w.get('[data-testid=buka-tambah-pengguna]').trigger('click')
+  expect(w.get('[data-testid=lembar] form').exists()).toBe(true)
 })
 
 test('Pengaturan aplikasi: akun tampil dan pilihan tampilan bisa diatur ulang', async () => {

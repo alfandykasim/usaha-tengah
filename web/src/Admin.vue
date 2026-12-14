@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ChevronRight, Plus, Search } from '@lucide/vue'
+import { ChevronRight, Plus } from '@lucide/vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
+import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
+import KartuData from './components/KartuData.vue'
 import Paginasi from './components/Paginasi.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import DetailTenant from './DetailTenant.vue'
@@ -160,63 +162,58 @@ onMounted(muat)
       <Button class="max-lg:w-full" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
     </template>
 
-    <section v-if="bagian === 'utama'" class="flex flex-col gap-4" aria-labelledby="h-tenant">
-      <DaftarRekaman data-testid="tenant" resource="admin-tenant" label="tenant">
-        <template #toolbar>
-          <h2 id="h-tenant" class="text-lg font-semibold">Daftar tenant <span class="font-normal text-muted-foreground">({{ tenant.length }})</span></h2>
-          <label v-if="tenant.length > 5" class="relative block w-full sm:w-72">
-            <span class="sr-only">Cari tenant</span>
-            <Search :size="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <input v-model="cari" type="search" placeholder="Cari nama atau email pemilik" class="isian !pl-9" />
-          </label>
-        </template>
-        <li v-for="t in tenantHal" :key="t.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-          <span class="flex min-w-0 flex-col"><span class="font-semibold wrap-anywhere">{{ t.nama }}</span><span class="text-sm text-muted-foreground wrap-anywhere">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
-          <span class="action-group">
-            <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
-            <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
-          </span>
-        </li>
-      </DaftarRekaman>
-      <Paginasi v-model="halTenant" :total="totalTenant" :per-halaman="10" />
-      <p v-if="!tenant.length" class="kartu border-dashed p-6 text-center text-sm text-muted-foreground">Belum ada tenant. Tekan <strong>Tambah tenant</strong> untuk usaha pertama.</p>
-      <p v-else-if="!tenantTampil.length" class="text-sm text-muted-foreground">Tidak ada tenant yang cocok dengan "{{ cari }}".</p>
-    </section>
+    <template v-if="bagian === 'utama'">
+      <BilahAlat v-if="tenant.length > 5">
+        <Bidang label="Cari tenant" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama usaha atau email pemilik" class="isian" /></Bidang>
+      </BilahAlat>
+      <KartuData :kosong="!tenant.length || !tenantTampil.length" :pesan-kosong="tenant.length ? `Tidak ada tenant yang cocok dengan &quot;${cari}&quot;.` : 'Belum ada tenant. Tekan Tambah tenant untuk usaha pertama.'">
+        <DaftarRekaman data-testid="tenant" resource="admin-tenant" label="tenant" judul="Daftar tenant" :jumlah="tenant.length">
+          <li v-for="t in tenantHal" :key="t.id" class="flex flex-wrap items-center justify-between gap-3">
+            <span class="flex min-w-0 flex-col"><span class="font-semibold wrap-anywhere">{{ t.nama }}</span><span class="text-sm text-muted-foreground wrap-anywhere">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
+            <span class="action-group">
+              <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
+              <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
+            </span>
+          </li>
+        </DaftarRekaman>
+        <Paginasi v-model="halTenant" :total="totalTenant" :per-halaman="10" />
+      </KartuData>
+    </template>
 
     <AdminLanding v-if="bagian === 'landing'" @keluar="emit('keluar')" />
 
-    <section v-if="bagian === 'audit'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-audit">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="h-audit" class="text-lg font-semibold">Audit log</h2>
-        <select v-model="filterAksi" aria-label="Filter aksi" class="isian" :class="desktop ? '!w-auto' : 'min-h-11'">
-          <option value="">Semua aksi</option>
-          <option v-for="a in AKSI" :key="a" :value="a">{{ a }}</option>
-        </select>
-      </div>
-      <p v-if="!audit.length" class="text-sm text-muted-foreground">Belum ada catatan.</p>
-      <ul v-if="desktop" data-testid="audit" class="flex flex-col gap-1 text-sm">
-        <li v-for="c in auditHal" :key="c.id" class="flex flex-wrap gap-x-3 rounded-lg border px-3 py-1.5">
-          <time :datetime="c.waktu">{{ waktu(c) }}</time>
-          <strong>{{ c.aksi }}</strong>
-          <span>{{ c.aktor?.email ?? '—' }}</span>
-          <span v-if="c.target" class="text-gray-500">{{ c.target }}</span>
-          <span v-if="c.ip" class="text-gray-500">{{ c.ip }}</span>
-        </li>
-      </ul>
-      <!-- Mobile: daftar hanya waktu dan aksi; aktor, target, dan IP ada di rincian. -->
-      <ul v-else data-testid="audit" class="flex flex-col gap-2 text-sm">
-        <li v-for="c in auditHal" :key="c.id">
-          <button type="button" class="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left hover:bg-accent" :aria-label="`Rincian ${c.aksi} ${waktu(c)}`" @click="rincian = c">
-            <span class="min-w-0">
-              <strong class="block wrap-anywhere">{{ c.aksi }}</strong>
+    <template v-if="bagian === 'audit'">
+      <BilahAlat>
+        <Bidang label="Jenis aksi">
+          <select v-model="filterAksi" aria-label="Filter aksi" class="isian !w-auto">
+            <option value="">Semua aksi</option>
+            <option v-for="a in AKSI" :key="a" :value="a">{{ a }}</option>
+          </select>
+        </Bidang>
+      </BilahAlat>
+      <KartuData :kosong="!audit.length" pesan-kosong="Belum ada catatan.">
+        <DaftarRekaman data-testid="audit" resource="admin-audit" label="audit log" judul="Catatan audit" :jumlah="totalAudit">
+          <!-- Desktop: satu baris lengkap. Mobile: waktu dan aksi saja; aktor, target, dan IP ada di rincian. -->
+          <li v-for="c in auditHal" :key="c.id" class="text-sm">
+            <div v-if="desktop" class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <time :datetime="c.waktu" class="text-muted-foreground">{{ waktu(c) }}</time>
-            </span>
-            <ChevronRight :size="18" class="shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
-      <Paginasi v-model="halAudit" :total="totalAudit" :per-halaman="25" />
-    </section>
+              <strong>{{ c.aksi }}</strong>
+              <span>{{ c.aktor?.email ?? '—' }}</span>
+              <span v-if="c.target" class="text-muted-foreground">{{ c.target }}</span>
+              <span v-if="c.ip" class="text-muted-foreground">{{ c.ip }}</span>
+            </div>
+            <button v-else type="button" class="flex min-h-11 w-full items-center justify-between gap-2 text-left" :aria-label="`Rincian ${c.aksi} ${waktu(c)}`" @click="rincian = c">
+              <span class="min-w-0">
+                <strong class="block wrap-anywhere">{{ c.aksi }}</strong>
+                <time :datetime="c.waktu" class="text-muted-foreground">{{ waktu(c) }}</time>
+              </span>
+              <ChevronRight :size="18" class="shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+          </li>
+        </DaftarRekaman>
+        <Paginasi v-model="halAudit" :total="totalAudit" :per-halaman="25" />
+      </KartuData>
+    </template>
 
     <Lembar v-if="formulir === 'tenant'" judul="Tambah tenant baru" @tutup="formulir = ''">
       <form class="flex flex-col gap-3" @submit.prevent="buatTenant">

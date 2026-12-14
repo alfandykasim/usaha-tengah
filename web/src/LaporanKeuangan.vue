@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowDownLeft, ShoppingCart, TrendingUp } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
@@ -180,19 +181,15 @@ const selisihPersen = (ini: number, lalu: number) => {
 <template>
   <HalamanPanel judul="Laporan keuangan" deskripsi="Laba rugi, arus kas, penjualan, piutang, utang, kasir, pajak, dan kerugian barang dari data yang sudah dikirim aplikasi UsahaKu." :galat="galat">
     <template #tab><TabHalaman v-model="tab" :tabs="TAB" label="Jenis laporan" /></template>
-    <template #alat>
-      <BilahAlat>
-        <FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" />
-        <template #ekspor><TombolEkspor v-if="data" :nama="tab" :kolom="tab === 'jenis-usaha' ? undefined : ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan || tab === 'jenis-usaha' ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
-      </BilahAlat>
-    </template>
+    <template #aksi><TombolEkspor v-if="data" :nama="tab" :kolom="tab === 'jenis-usaha' ? undefined : ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan || tab === 'jenis-usaha' ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
+    <template #alat><BilahAlat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" /></BilahAlat></template>
     <template v-if="data">
       <template v-if="ringkasan">
         <section v-if="banding" class="grid gap-3 sm:grid-cols-3" data-testid="banding">
-          <KartuStat v-for="[label, ini, lalu] in [['Penjualan bersih', banding.ini.bersih, banding.lalu.bersih], ['Laba bersih', banding.ini.laba, banding.lalu.laba], ['Uang masuk', banding.ini.masuk, banding.lalu.masuk]] as const" :key="label" :label="label" :nilai="rupiah(ini)" :keterangan="selisihPersen(ini, lalu)" :bahaya="ini < 0" :title="`${banding.label}: ${rupiah(lalu)}`" />
+          <KartuStat v-for="[label, ini, lalu] in [['Penjualan bersih', banding.ini.bersih, banding.lalu.bersih], ['Laba bersih', banding.ini.laba, banding.lalu.laba], ['Uang masuk', banding.ini.masuk, banding.lalu.masuk]] as const" :key="label" :label="label" :ikon="label === 'Laba bersih' ? TrendingUp : label === 'Uang masuk' ? ArrowDownLeft : ShoppingCart" :nilai="rupiah(ini)" :keterangan="selisihPersen(ini, lalu)" :bahaya="ini < 0" :title="`${banding.label}: ${rupiah(lalu)}`" />
           <p class="text-sm text-muted-foreground sm:col-span-3">Persen dibanding {{ banding.label }}.</p>
         </section>
-        <section class="kartu p-4" data-testid="laba-rugi">
+        <section class="kartu p-5" data-testid="laba-rugi">
           <dl class="grid gap-1">
             <div v-for="[label, nilai, tebal] in ringkasan" :key="label" class="flex justify-between gap-3 border-b py-2 last:border-0" :class="tebal && 'font-semibold'"><dt class="whitespace-pre">{{ label }}</dt><dd class="tabular-nums" :class="nilai < 0 && label === 'Laba bersih' && 'text-destructive'">{{ nilai < 0 ? '−' : '' }}{{ rupiah(Math.abs(nilai)) }}</dd></div>
           </dl>
@@ -200,28 +197,27 @@ const selisihPersen = (ini: number, lalu: number) => {
         </section>
       </template>
       <template v-else-if="lanjutan">
-        <section v-if="lanjutan.ringkas.length" class="kartu p-4" :data-testid="`ringkas-${tab}`">
+        <section v-if="lanjutan.ringkas.length" class="kartu p-5" :data-testid="`ringkas-${tab}`">
           <dl class="grid gap-2"><div v-for="[label, nilai] in lanjutan.ringkas" :key="label" class="flex justify-between gap-3 border-b py-2 last:border-0"><dt>{{ label }}</dt><dd class="tabular-nums">{{ rupiah(nilai) }}</dd></div></dl>
         </section>
-        <KartuData v-for="tb in lanjutan.tabel" :key="tb.resource" :judul="tb.judul" :datax="`laporan-${tb.resource}`" :kosong="!tb.baris.length">
-          <TabelRekaman :resource="`laporan-${tb.resource}`" :label="tb.judul.toLowerCase()" :rows="tb.baris as never[]" :columns="tb.kolom as never" />
+        <KartuData v-for="tb in lanjutan.tabel" :key="tb.resource" :datax="`laporan-${tb.resource}`" :kosong="!tb.baris.length" :pesan-kosong="`${tb.judul}: belum ada data pada periode atau kantor ini.`">
+          <TabelRekaman :resource="`laporan-${tb.resource}`" :label="tb.judul.toLowerCase()" :judul="tb.judul" :rows="tb.baris as never[]" :columns="tb.kolom as never" />
         </KartuData>
       </template>
       <section v-else-if="tab === 'jenis-usaha' && data.ringkasan" class="grid gap-4 sm:grid-cols-3" data-testid="jenis-usaha">
-        <div class="kartu p-4"><h2 class="font-semibold">Laundry</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.laundry.total) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.laundry.pesanan }} pesanan</p>
+        <div class="kartu p-5"><h2 class="font-semibold">Laundry</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.laundry.total) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.laundry.pesanan }} pesanan</p>
           <ul class="mt-2 text-sm"><li v-for="x in data.ringkasan.laundry.per_status" :key="x.status">{{ x.status || '—' }}: {{ x.jumlah }}</li></ul></div>
-        <div class="kartu p-4"><h2 class="font-semibold">Kos</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.kos.total_tagihan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.kos.tagihan }} tagihan sewa</p>
+        <div class="kartu p-5"><h2 class="font-semibold">Kos</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.kos.total_tagihan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.kos.tagihan }} tagihan sewa</p>
           <p class="mt-2 text-sm">Kamar terisi {{ data.ringkasan.kos.terisi }} dari {{ data.ringkasan.kos.kamar }}</p></div>
-        <div class="kartu p-4"><h2 class="font-semibold">Booking</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.booking.pendapatan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.booking.jumlah }} booking (pendapatan dari yang selesai)</p>
+        <div class="kartu p-5"><h2 class="font-semibold">Booking</h2><p class="text-2xl font-bold tabular-nums">{{ rupiah(data.ringkasan.booking.pendapatan) }}</p><p class="text-sm text-muted-foreground">{{ data.ringkasan.booking.jumlah }} booking (pendapatan dari yang selesai)</p>
           <ul class="mt-2 text-sm"><li v-for="x in data.ringkasan.booking.per_status" :key="x.status">{{ x.status || '—' }}: {{ x.jumlah }}</li></ul></div>
       </section>
-      <section v-else class="kartu overflow-x-auto p-4" :data-testid="`laporan-${tab}`">
-        <p v-if="!baris().length" class="text-sm text-muted-foreground">Belum ada data pada periode atau kantor ini.</p>
-        <TabelRekaman v-else-if="tab === 'transaksi'" resource="laporan-transaksi" label="transaksi" :rows="baris<Transaksi>()" :columns="kolomTransaksi" />
-        <TabelRekaman v-else-if="tab === 'pembelian'" resource="laporan-pembelian" label="pembelian" :rows="baris<Pembelian>()" :columns="kolomPembelian" />
-        <TabelRekaman v-else :resource="`laporan-${tab}`" :label="tab === 'piutang' ? 'piutang pelanggan' : 'utang supplier'" :rows="baris<Tagihan>()" :columns="kolomTagihan" />
+      <KartuData v-else :datax="`laporan-${tab}`" :kosong="!baris().length">
+        <TabelRekaman v-if="tab === 'transaksi'" resource="laporan-transaksi" label="transaksi" judul="Transaksi" :rows="baris<Transaksi>()" :columns="kolomTransaksi" />
+        <TabelRekaman v-else-if="tab === 'pembelian'" resource="laporan-pembelian" label="pembelian" judul="Pembelian" :rows="baris<Pembelian>()" :columns="kolomPembelian" />
+        <TabelRekaman v-else :resource="`laporan-${tab}`" :label="tab === 'piutang' ? 'piutang pelanggan' : 'utang supplier'" :judul="tab === 'piutang' ? 'Piutang pelanggan' : 'Utang supplier'" :rows="baris<Tagihan>()" :columns="kolomTagihan" />
         <p v-if="baris().length >= 200" class="mt-2 text-sm text-muted-foreground">Menampilkan 200 data terbaru. Persempit periode untuk melihat lainnya.</p>
-      </section>
+      </KartuData>
     </template>
   </HalamanPanel>
 </template>

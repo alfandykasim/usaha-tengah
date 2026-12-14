@@ -150,7 +150,7 @@ test('laporan lanjutan: arus kas, kasir dan kerugian tampil dari data server', a
   expect(w.text()).toContain('Dibatalkan')
   await buka('Kerugian barang')
   expect(w.get('[data-testid=laporan-kerugian]').text()).toContain('Kopi')
-  expect(w.text()).toContain('Belum ada data')
+  expect(w.text()).toContain('belum ada data')
 })
 
 test('tab laundry, kos, booking menampilkan ringkasan tiap modul', async () => {

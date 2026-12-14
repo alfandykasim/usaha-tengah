@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Badge } from '@idds/vue'
 import { computed, ref } from 'vue'
+import Bidang from './Bidang.vue'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
@@ -30,18 +31,16 @@ const columns = [
 
 <template>
   <HalamanPanel judul="Stok" deskripsi="Stok terakhir yang sudah tersinkron." :galat="galat">
+    <template #aksi><TombolEkspor v-if="data" nama="stok" :kolom="columns" :baris="tampil" /></template>
     <template #alat>
       <BilahAlat>
         <FilterLaporan v-model="f" tanpa-tanggal @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))" />
-        <div class="kartu flex flex-wrap items-center gap-3 p-3">
-          <input v-model="cari" type="search" placeholder="Cari barang" aria-label="Cari barang" class="isian !w-auto" />
-          <label class="flex items-center gap-2 text-sm"><input v-model="hanyaMenipis" type="checkbox" /> Hanya yang menipis</label>
-        </div>
-        <template #ekspor><TombolEkspor v-if="data" nama="stok" :kolom="columns" :baris="tampil" /></template>
+        <Bidang label="Cari barang"><input v-model="cari" type="search" placeholder="Nama barang" aria-label="Cari barang" class="isian !w-auto" /></Bidang>
+        <label class="flex min-h-11 items-center gap-2 text-sm"><input v-model="hanyaMenipis" type="checkbox" /> Hanya yang menipis</label>
       </BilahAlat>
     </template>
     <KartuData datax="tabel-stok" :memuat="!data && !galat" :kosong="!!data && !tampil.length" pesan-kosong="Tidak ada barang yang cocok.">
-      <TabelRekaman v-if="data" resource="stok" label="stok" :rows="tampil" :columns="columns" :row-key="(row) => `${row.kantor_id}-${row.produk_id}`">
+      <TabelRekaman v-if="data" resource="stok" label="stok" judul="Stok barang" :rows="tampil" :columns="columns" :row-key="(row) => `${row.kantor_id}-${row.produk_id}`">
         <template #field="{ row, column, value }">
           {{ value ?? '—' }}
           <span v-if="column === 'Barang' && !f.kantorId && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>

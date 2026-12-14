@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import HalamanPanel from './components/HalamanPanel.vue'
-import { Alert, Badge, Button, TextField } from '@idds/vue'
+import { Alert, Badge, Button } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
+import BilahAlat from './components/BilahAlat.vue'
+import KartuData from './components/KartuData.vue'
 import TampilanData from './components/TampilanData.vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
@@ -71,63 +73,59 @@ onMounted(refresh)
 
     <Alert v-if="error" role="alert" variant="critical" :message="error" />
     <p v-if="error && rows" class="text-sm text-muted-foreground">Menampilkan data dari pemuatan terakhir.</p>
-    <p v-if="loading" role="status" class="text-sm text-muted-foreground">Memuat status sinkron…</p>
+    
+    <template v-if="rows">
+      <BilahAlat>
+        <Bidang label="Cari usaha atau kantor" class="min-w-0 flex-1"><input v-model="search" type="search" class="isian" /></Bidang>
+        <Bidang label="Tenant">
+          <select v-model="tenant" aria-label="Tenant" class="isian !w-auto">
+            <option value="">Semua tenant</option>
+            <option v-for="[id, name] in tenants" :key="id" :value="id">{{ name }}</option>
+          </select>
+        </Bidang>
+        <Bidang label="Status">
+          <select v-model="status" aria-label="Status" class="isian !w-auto">
+            <option value="">Semua status</option>
+            <option v-for="[id, item] in Object.entries(statuses)" :key="id" :value="id">{{ item.label }}</option>
+          </select>
+        </Bidang>
+      </BilahAlat>
+      <KartuData :aria-busy="loading" :kosong="!results.length" :pesan-kosong="rows.length ? 'Tidak ada hasil yang cocok dengan filter.' : 'Belum ada tenant aktif.'">
+        <TampilanData resource="monitor-sinkron" label="monitor sinkron" judul="Status kantor" :jumlah="results.length" v-slot="{ mode, desktop }">
+          <div v-if="mode === 'daftar'" class="kartu overflow-x-auto" data-testid="sinkron-desktop">
+            <table class="tabel">
+              <thead>
+                <tr><th scope="col">Tenant</th><th scope="col">Kantor</th><th scope="col">Status</th><th scope="col">Sinkron terakhir</th><th scope="col">Versi skema</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in results" :key="row.kantor_id ?? row.tenant_id">
+                  <td class="font-medium">{{ row.tenant }}</td>
+                  <td>{{ row.kantor ?? '—' }}</td>
+                  <td><Badge :variant="statuses[row.status].variant" size="sm">{{ statuses[row.status].label }}</Badge></td>
+                  <td>{{ dateLabel(row) }}</td>
+                  <td>{{ row.skema_versi ?? '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-    <section v-if="rows" :aria-busy="loading" aria-label="Status kantor" class="flex flex-col gap-4">
-      <p v-if="!rows.length" class="kartu p-4 text-sm text-muted-foreground">Belum ada tenant aktif.</p>
-      <template v-else>
-        <TampilanData resource="monitor-sinkron" label="monitor sinkron" v-slot="{ mode, desktop }">
-        <div class="kartu grid gap-3 p-4" :class="desktop ? 'grid-cols-3' : 'grid-cols-1'">
-          <TextField v-model="search" label="Cari usaha atau kantor" input-mode="search" />
-          <Bidang label="Tenant">
-            <select v-model="tenant" aria-label="Tenant" class="isian min-h-11">
-              <option value="">Semua tenant</option>
-              <option v-for="[id, name] in tenants" :key="id" :value="id">{{ name }}</option>
-            </select>
-          </Bidang>
-          <Bidang label="Status">
-            <select v-model="status" aria-label="Status" class="isian min-h-11">
-              <option value="">Semua status</option>
-              <option v-for="[id, item] in Object.entries(statuses)" :key="id" :value="id">{{ item.label }}</option>
-            </select>
-          </Bidang>
-        </div>
-        <p v-if="!results.length" class="kartu p-4 text-sm text-muted-foreground">Tidak ada hasil yang cocok dengan filter.</p>
-
-        <div v-else-if="mode === 'daftar'" class="kartu overflow-x-auto" data-testid="sinkron-desktop">
-          <table class="w-full text-left text-sm [&_td]:py-3 [&_th]:py-3">
-            <thead>
-              <tr><th scope="col">Tenant</th><th scope="col">Kantor</th><th scope="col">Status</th><th scope="col">Sinkron terakhir</th><th scope="col">Versi skema</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in results" :key="row.kantor_id ?? row.tenant_id">
-                <td class="font-medium">{{ row.tenant }}</td>
-                <td>{{ row.kantor ?? '—' }}</td>
-                <td><Badge :variant="statuses[row.status].variant" size="sm">{{ statuses[row.status].label }}</Badge></td>
-                <td>{{ dateLabel(row) }}</td>
-                <td>{{ row.skema_versi ?? '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <ul v-else class="grid gap-3" :class="desktop && 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'" data-testid="sinkron-mobile">
-          <li v-for="row in results" :key="row.kantor_id ?? row.tenant_id" class="kartu flex flex-col gap-3 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="min-w-0 wrap-anywhere">
-                <h2 class="font-semibold">{{ row.tenant }}</h2>
-                <p v-if="row.kantor" class="text-sm text-muted-foreground">{{ row.kantor }}</p>
+          <ul v-else class="grid gap-3" :class="desktop && 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'" data-testid="sinkron-mobile">
+            <li v-for="row in results" :key="row.kantor_id ?? row.tenant_id" class="kartu flex flex-col gap-3 p-5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 wrap-anywhere">
+                  <p class="font-semibold">{{ row.tenant }}</p>
+                  <p v-if="row.kantor" class="text-sm text-muted-foreground">{{ row.kantor }}</p>
+                </div>
+                <Badge :variant="statuses[row.status].variant" size="sm">{{ statuses[row.status].label }}</Badge>
               </div>
-              <Badge :variant="statuses[row.status].variant" size="sm">{{ statuses[row.status].label }}</Badge>
-            </div>
-            <dl class="grid grid-cols-2 gap-3 text-sm">
-              <div><dt class="text-muted-foreground">Sinkron terakhir</dt><dd>{{ dateLabel(row) }}</dd></div>
-              <div><dt class="text-muted-foreground">Versi skema</dt><dd>{{ row.skema_versi ?? '—' }}</dd></div>
-            </dl>
-          </li>
-        </ul>
+              <dl class="grid grid-cols-2 gap-3 text-sm">
+                <div><dt class="text-muted-foreground">Sinkron terakhir</dt><dd>{{ dateLabel(row) }}</dd></div>
+                <div><dt class="text-muted-foreground">Versi skema</dt><dd>{{ row.skema_versi ?? '—' }}</dd></div>
+              </dl>
+            </li>
+          </ul>
         </TampilanData>
-      </template>
-    </section>
+      </KartuData>
+    </template>
   </HalamanPanel>
 </template>

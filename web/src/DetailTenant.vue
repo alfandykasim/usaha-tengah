@@ -85,14 +85,14 @@ watch(() => props.tenantId, load, { immediate: true })
     <template v-if="data">
       <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" tabindex="0" class="outline-none">
         <div v-if="tab === 'ringkasan'" class="grid gap-4 lg:grid-cols-2">
-          <section class="kartu p-4 sm:p-6" aria-labelledby="profil-tenant-judul">
+          <section class="kartu p-5" aria-labelledby="profil-tenant-judul">
             <h2 id="profil-tenant-judul" class="mb-3 text-lg font-semibold">Profil usaha</h2>
             <dl class="grid gap-3 text-sm wrap-anywhere">
               <div><dt class="text-muted-foreground">Email kontak</dt><dd>{{ data.email_kontak ?? '—' }}</dd></div>
               <div><dt class="text-muted-foreground">Telepon</dt><dd>{{ data.telepon ?? '—' }}</dd></div>
             </dl>
           </section>
-          <section v-if="pratinjau?.total" class="kartu p-4 sm:p-6 lg:col-span-2" aria-labelledby="pratinjau-judul" data-testid="pratinjau">
+          <section v-if="pratinjau?.total" class="kartu p-5 lg:col-span-2" aria-labelledby="pratinjau-judul" data-testid="pratinjau">
             <h2 id="pratinjau-judul" class="mb-1 text-lg font-semibold">Laporan bulan ini</h2>
             <p class="mb-3 text-sm text-muted-foreground">{{ pratinjau.dari }} s.d. {{ pratinjau.sampai }}, dari data yang sudah dikirim desktop. Tekan Lihat sebagai untuk laporan lengkap.</p>
             <ul class="grid grid-cols-2 gap-3 text-center text-sm lg:grid-cols-4">
@@ -102,7 +102,7 @@ watch(() => props.tenantId, load, { immediate: true })
               <li class="rounded-lg bg-muted/60 p-3"><p class="text-xl font-bold tabular-nums">{{ rupiah(pratinjau.total.kas_keluar) }}</p><p class="text-muted-foreground">Kas keluar</p></li>
             </ul>
           </section>
-          <section class="kartu p-4 sm:p-6" aria-labelledby="ringkas-judul">
+          <section class="kartu p-5" aria-labelledby="ringkas-judul">
             <h2 id="ringkas-judul" class="mb-3 text-lg font-semibold">Ringkasan</h2>
             <div class="grid grid-cols-3 gap-3"><KartuStat label="Pengguna" :nilai="data.pengguna.length" /><KartuStat label="Kantor" :nilai="data.kantor.length" /><KartuStat label="Serial aktif" :nilai="data.serial.filter((x) => x.status === 'aktif').length" /></div>
             <div class="mt-4 flex flex-wrap gap-2">
@@ -111,11 +111,11 @@ watch(() => props.tenantId, load, { immediate: true })
           </section>
         </div>
 
-        <section v-else-if="tab === 'pengguna'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-pengguna">
+        <section v-else-if="tab === 'pengguna'" class="kartu flex flex-col gap-3 p-5" aria-labelledby="detail-pengguna">
           <h2 id="detail-pengguna" class="text-lg font-semibold">Pengguna</h2>
           <p v-if="!data.pengguna.length" class="text-sm text-muted-foreground">Belum ada pengguna tenant.</p>
           <DaftarRekaman v-else resource="detail-tenant-pengguna" label="pengguna tenant">
-            <li v-for="user in data.pengguna" :key="user.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+            <li v-for="user in data.pengguna" :key="user.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 px-4 py-3">
               <div>
                 <p class="font-medium">{{ user.email }}</p>
                 <p class="text-sm text-muted-foreground">{{ user.role === 'owner' ? 'Pemilik' : 'Manajer' }} · {{ user.aktif ? 'Aktif' : 'Nonaktif' }}</p>
@@ -134,11 +134,11 @@ watch(() => props.tenantId, load, { immediate: true })
           </form>
         </section>
 
-        <section v-else-if="tab === 'kantor'" class="kartu flex flex-col gap-3 p-4" aria-labelledby="detail-kantor">
+        <section v-else-if="tab === 'kantor'" class="kartu flex flex-col gap-3 p-5" aria-labelledby="detail-kantor">
           <h2 id="detail-kantor" class="text-lg font-semibold">Kantor</h2>
           <p v-if="!data.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor. Tambahkan di tab Sinkron.</p>
           <DaftarRekaman v-else resource="detail-tenant-kantor" label="kantor tenant">
-            <li v-for="office in data.kantor" :key="office.id" class="flex flex-wrap justify-between gap-2 rounded-lg border p-3">
+            <li v-for="office in data.kantor" :key="office.id" class="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/50 px-4 py-3">
               <p class="font-medium">{{ office.nama }}</p>
               <p class="text-sm text-muted-foreground">{{ office.terakhir_sinkron ? dateTime.format(new Date(office.terakhir_sinkron)) : 'Belum pernah sinkron' }}</p>
             </li>
