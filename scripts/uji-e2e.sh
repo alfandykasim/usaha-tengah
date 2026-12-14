@@ -6,11 +6,12 @@
 #   SKIP_BUILD=1 scripts/uji-e2e.sh   memakai image usaha-pusat:production yang sudah ada
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ROOT=$(pwd) # jalur absolut: skrip berpindah ke web/ di akhir, sedangkan pembersihan (trap) berjalan dari sana
 PORT=${PORT:-3100}
 PROYEK=uji-usahaku
 # File sementara (dihapus saat selesai) agar docker/.env milik Anda tidak tersentuh: salinan compose yang membaca docker/.env.uji.
-COMPOSE=(docker compose -p "$PROYEK" --env-file docker/.env.uji -f docker/docker-compose.uji.yml)
-bersihkan() { "${COMPOSE[@]}" down -v >/dev/null 2>&1 || true; rm -f docker/.env.uji docker/docker-compose.uji.yml; }
+COMPOSE=(docker compose -p "$PROYEK" --env-file "$ROOT/docker/.env.uji" -f "$ROOT/docker/docker-compose.uji.yml")
+bersihkan() { "${COMPOSE[@]}" down -v >/dev/null 2>&1 || true; rm -f "$ROOT/docker/.env.uji" "$ROOT/docker/docker-compose.uji.yml"; }
 trap bersihkan EXIT
 
 [ -n "${SKIP_BUILD:-}" ] || docker/build.sh usaha-pusat:production
