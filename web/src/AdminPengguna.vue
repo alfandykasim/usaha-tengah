@@ -4,6 +4,7 @@ import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useParam } from '@/lib/rute'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import { Button } from '@idds/vue'
@@ -19,8 +20,8 @@ interface Akun {
 
 const emit = defineEmits<{ keluar: [] }>()
 const akun = ref<Akun[]>([])
-const pencarian = ref('')
-const peran = ref('')
+const pencarian = useParam('cari')
+const peran = useParam('peran')
 const memuat = ref(false)
 const siap = ref(false)
 const menyimpan = ref(false)
@@ -113,7 +114,7 @@ onMounted(muat)
       <Button v-if="!siap" hierarchy="secondary" @click="muat">Coba lagi</Button>
     </div>
 
-    <BilahAlat v-if="siap" :chip="peran ? [{ kunci: 'peran', label: `Peran: ${peran === 'owner' ? 'Pemilik' : 'Manajer'}` }] : []" @hapus="peran = ''" @bersihkan="peran = ''">
+    <BilahAlat v-if="siap" :muat="muat" :chip="peran ? [{ kunci: 'peran', label: `Peran: ${peran === 'owner' ? 'Pemilik' : 'Manajer'}` }] : []" @hapus="peran = ''" @bersihkan="peran = ''">
       <template #cari><Bidang label="Cari email atau nama usaha" class="min-w-0 flex-1"><input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" /></Bidang></template>
       <Bidang label="Peran">
         <select v-model="peran" :disabled="menyimpan" class="isian">

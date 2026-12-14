@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { filterAwal, type Filter } from '@/lib/muat'
 
 interface Kantor { kantor_id: string; nama: string; tenant_id?: string; tenant?: string }
-const props = defineProps<{ tanpaTanggal?: boolean; chip?: ChipFilter[] }>()
+const props = defineProps<{ tanpaTanggal?: boolean; chip?: ChipFilter[]; muat?: () => unknown }>()
 const emit = defineEmits<{ kantor: [Kantor[]]; hapus: [kunci: string]; bersihkan: [] }>()
 const f = defineModel<Filter>({ required: true })
 const kantor = ref<Kantor[]>([])
@@ -73,7 +73,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <BilahAlat :chip="chipLaporan" @buka="buka" @terapkan="terapkan" @bersihkan="bersihkan" @hapus="hapus">
+  <BilahAlat :chip="chipLaporan" :muat="muat" @buka="buka" @terapkan="terapkan" @bersihkan="bersihkan" @hapus="hapus">
     <template v-if="$slots.cari" #cari><slot name="cari" /></template>
     <template v-if="!tanpaTanggal">
       <div class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Periode cepat">

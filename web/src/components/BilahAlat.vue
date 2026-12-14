@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@idds/vue'
-import { SlidersHorizontal, X } from '@lucide/vue'
+import { RefreshCw, SlidersHorizontal, X } from '@lucide/vue'
 import { ref } from 'vue'
 import Lembar from '../Lembar.vue'
 
@@ -8,9 +8,18 @@ import Lembar from '../Lembar.vue'
 // drawer kanan (slot bawaan = isian lanjutan, footer Bersihkan semua / Terapkan) + chip filter aktif yang bisa dilepas satu per satu.
 // Ekspor (CSV/PDF) ada di aksi header halaman, bukan di sini.
 export interface ChipFilter { kunci: string; label: string; tetap?: boolean }
-defineProps<{ chip?: ChipFilter[] }>()
+const props = defineProps<{ chip?: ChipFilter[]; muat?: () => unknown }>()
 const emit = defineEmits<{ buka: []; terapkan: []; hapus: [kunci: string]; bersihkan: [] }>()
 const terbuka = ref(false)
+const memuat = ref(false)
+async function muatUlang() {
+  memuat.value = true
+  try {
+    await props.muat?.()
+  } finally {
+    memuat.value = false
+  }
+}
 const buka = () => {
   emit('buka')
   terbuka.value = true
@@ -37,7 +46,8 @@ const bersihkan = () => {
         <li v-if="chip.some((c) => !c.tetap)"><button type="button" class="text-sm font-medium text-primary underline-offset-2 hover:underline" @click="emit('bersihkan')">Bersihkan semua</button></li>
       </ul>
       <p v-else-if="$slots.default && !$slots.cari" class="self-center text-sm text-muted-foreground">Tidak ada filter aktif.</p>
-      <Button v-if="$slots.default" hierarchy="secondary" class="ml-auto shrink-0" :prefix-icon="SlidersHorizontal" :aria-expanded="terbuka" data-testid="buka-filter" @click="buka">
+      <Button v-if="muat" hierarchy='secondary' :class="$slots.default ? 'shrink-0' : 'ml-auto shrink-0'" :prefix-icon="RefreshCw" :disabled="memuat" data-testid="muat-ulang" @click="muatUlang">{{ memuat ? 'Memuat…' : 'Muat ulang' }}</Button>
+      <Button v-if="$slots.default" hierarchy="secondary" :class="muat ? 'shrink-0' : 'ml-auto shrink-0'" :prefix-icon="SlidersHorizontal" :aria-expanded="terbuka" data-testid="buka-filter" @click="buka">
         Filter<span v-if="chip?.some((c) => !c.tetap)" class="ml-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground" data-testid="jumlah-filter">{{ chip.filter((c) => !c.tetap).length }}</span>
       </Button>
     </div>

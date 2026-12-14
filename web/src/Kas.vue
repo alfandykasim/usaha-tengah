@@ -17,7 +17,7 @@ interface Kas {
 }
 const emit = defineEmits<{ keluar: [] }>()
 const f = useFilterUrl()
-const { data, galat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
+const { data, galat, muat } = useMuat<Kas>(() => `/laporan/kas?${kueri(f.value)}`, [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const amounts = [
   { label: 'Masuk', value: (row: { masuk: number }) => rupiah(row.masuk) },
   { label: 'Keluar', value: (row: { keluar: number }) => rupiah(row.keluar) },
@@ -29,7 +29,7 @@ const dailyColumns = [{ label: 'Tanggal', value: (row: Kas['periode'][number]) =
 <template>
   <HalamanPanel judul="Kas" deskripsi="Arus kas masuk dan keluar per metode bayar dan per hari." :galat="galat">
     <template #aksi><TombolEkspor v-if="data" nama="kas-harian" :kolom="dailyColumns" :baris="data.periode" /></template>
-    <template #alat><FilterLaporan v-model="f" /></template>
+    <template #alat><FilterLaporan v-model="f" :muat="muat" /></template>
     <template v-if="data">
       <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="kas-total">
         <KartuStat label="Kas masuk" :ikon="ArrowDownLeft" :nilai="rupiah(data.total.masuk)" />

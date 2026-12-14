@@ -77,7 +77,7 @@ const kolomStok = [
 
 <template>
   <HalamanPanel judul="Dasbor" deskripsi="Pemasukan, pengeluaran, laba kotor, dan piutang pada periode yang dipilih, sama dengan dasbor aplikasi UsahaKu.">
-    <FilterLaporan v-model="f" />
+    <FilterLaporan v-model="f" :muat="ulangi" />
     <div v-if="galat" class="flex flex-wrap items-center gap-3">
       <Alert role="alert" variant="critical" :message="galat" class="flex-1" />
       <Button hierarchy="secondary" @click="ulangi">Coba lagi</Button>

@@ -67,7 +67,7 @@ const path = () => tanpaTanggal.value
   : tab.value === 'barang'
     ? `/laporan/penjualan?${kueri(f.value, { per: 'barang' })}`
     : `/laporan/${tab.value}?${kueri(f.value)}`
-const { data, galat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
+const { data, galat, muat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tanggal = (iso: string) => (iso ? new Date(iso.replace(' ', 'T')).toLocaleString('id-ID') : '—')
 const kolomAktif = computed(() => (tab.value === 'transaksi' ? kolomTransaksi : tab.value === 'pembelian' ? kolomPembelian : kolomTagihan) as { label: string; value: (r: unknown) => string | number }[])
 const baris = <T,>() => (data.value?.baris ?? []) as T[]
@@ -221,7 +221,7 @@ const selisihPersen = (ini: number, lalu: number) => {
   <HalamanPanel judul="Laporan keuangan" deskripsi="Laba rugi, arus kas, penjualan, piutang, utang, kasir, pajak, dan kerugian barang dari data yang sudah dikirim aplikasi UsahaKu." :galat="galat">
     <template #tab><TabHalaman v-model="tab" :tabs="TAB" label="Jenis laporan" /></template>
     <template #aksi><TombolEkspor v-if="data" :nama="tab" :kolom="ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
-    <template #alat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" /></template>
+    <template #alat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" :muat="muat" /></template>
     <template v-if="data">
       <template v-if="ringkasan">
         <section v-if="banding" class="grid gap-3 sm:grid-cols-3" data-testid="banding">
