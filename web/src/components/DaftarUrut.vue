@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T">
 import { ArrowDown, ArrowUp, GripVertical } from '@lucide/vue'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 // Daftar yang urutannya bisa disusun (pola admin-hierarchy-builder): pegangan seret ⠿ + panah naik/turun sebagai alternatif.
 // Susunan hanya mengubah draf di memori; tidak ada request. Disimpan bersama tombol simpan form induknya.
@@ -9,36 +9,65 @@ import { ref } from 'vue'
 const props = defineProps<{ items: T[]; grup?: string; label: string }>()
 let asal: { grup?: string; items: unknown[]; dari: number } | null = null
 const sasaran = ref(-1)
+const diseret = ref<unknown[] | null>(null)
+const dariIdx = ref(-1)
+
+// Kunci stabil per baris supaya TransitionGroup bisa menganimasikan perpindahan (FLIP).
+// Objek memakai WeakMap; teks memakai larik kunci paralel yang ikut dipindah bersama barisnya.
+let nomor = 0
+const peta = new WeakMap<object, number>()
+const kunciTeks: number[] = []
+const kunci = (item: unknown, i: number) => {
+  if (typeof item === 'object' && item) {
+    if (!peta.has(item)) peta.set(item, ++nomor)
+    return peta.get(item) as number
+  }
+  while (kunciTeks.length <= i) kunciTeks.push(++nomor)
+  return kunciTeks[i]
+}
+watch(() => props.items.length, (n) => kunciTeks.splice(n))
 
 function geser(dari: number, ke: number) {
   if (ke < 0 || ke >= props.items.length) return
   props.items.splice(ke, 0, ...props.items.splice(dari, 1))
+  kunciTeks.splice(ke, 0, ...kunciTeks.splice(dari, 1))
 }
 function mulai(e: DragEvent, dari: number) {
   asal = { grup: props.grup, items: props.items, dari }
+  diseret.value = props.items
+  dariIdx.value = dari
   e.dataTransfer?.setData('text/plain', String(dari))
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 function boleh() {
   return !!asal && (asal.items === props.items || (!!props.grup && asal.grup === props.grup))
 }
-function lepas(ke: number) {
+function selesai() {
   sasaran.value = -1
+  diseret.value = null
+  dariIdx.value = -1
+}
+function lepas(ke: number) {
+  selesai()
   if (!boleh() || !asal) return
+  if (asal.items === props.items) {
+    geser(asal.dari, asal.dari < ke ? ke - 1 : ke)
+    asal = null
+    return
+  }
   const [baris] = asal.items.splice(asal.dari, 1)
-  const tujuan = asal.items === props.items && asal.dari < ke ? ke - 1 : ke
-  props.items.splice(Math.min(Math.max(tujuan, 0), props.items.length), 0, baris as T)
+  props.items.splice(Math.min(Math.max(ke, 0), props.items.length), 0, baris as T)
   asal = null
 }
 </script>
 
 <template>
-  <ul class="flex flex-col gap-2" role="list" :aria-label="label" @dragover.prevent="boleh() && items.length === 0 && (sasaran = 0)" @drop.prevent="items.length === 0 && lepas(0)">
+  <TransitionGroup tag="ul" name="urut" class="flex flex-col gap-2" role="list" :aria-label="label" @dragover.prevent="boleh() && items.length === 0 && (sasaran = 0)" @drop.prevent="items.length === 0 && lepas(0)">
     <li
       v-for="(item, i) in items"
-      :key="i"
-      class="flex items-start gap-2 rounded-lg border bg-card p-2 transition-colors"
-      :class="sasaran === i && 'border-primary bg-accent/40'"
+      :key="kunci(item, i)"
+      class="flex items-start gap-2 rounded-lg border bg-card p-2 transition-[border-color,background-color,opacity,box-shadow] duration-150"
+      :class="[sasaran === i && 'border-primary bg-accent/40 shadow-md', diseret === items && dariIdx === i && 'opacity-40']"
       @dragover.prevent="boleh() && (sasaran = i)"
       @dragleave="sasaran === i && (sasaran = -1)"
       @drop.prevent.stop="lepas(i)"
@@ -50,7 +79,7 @@ function lepas(ke: number) {
           :aria-label="`Seret untuk memindahkan ${label} ${i + 1}`"
           title="Seret untuk mengubah urutan"
           @dragstart="mulai($event, i)"
-          @dragend="sasaran = -1"
+          @dragend="selesai"
         ><GripVertical :size="18" aria-hidden="true" /></span>
       </span>
       <div class="min-w-0 flex-1"><slot :item="item" :i="i" /></div>
@@ -59,5 +88,16 @@ function lepas(ke: number) {
         <button type="button" class="grid size-8 place-items-center rounded hover:bg-accent disabled:opacity-30" :disabled="i === items.length - 1" :aria-label="`Turunkan ${label} ${i + 1}`" @click="geser(i, i + 1)"><ArrowDown :size="16" aria-hidden="true" /></button>
       </span>
     </li>
-  </ul>
+  </TransitionGroup>
 </template>
+
+<style scoped>
+.urut-move { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.urut-enter-active { transition: opacity 180ms ease, transform 180ms ease; }
+.urut-leave-active { transition: opacity 120ms ease; }
+.urut-enter-from { opacity: 0; transform: translateY(-6px); }
+.urut-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .urut-move, .urut-enter-active, .urut-leave-active { transition: none; }
+}
+</style>
