@@ -146,6 +146,11 @@ Semua memakai `dari`, `sampai`, `kantor_id` dan membungkus hasil di `data.<kunci
 - **`kasir`** → `data.kasir`: `{ kasir: [{user_id,nama,transaksi,penjualan,batal,per_metode}], shift: [{id,kantor,kasir,dibuka,ditutup,modal_awal,seharusnya,dihitung,selisih,catatan}] }`. Nota batal dihitung terpisah dari penjualan.
 - **`pajak`** → `data.baris`: `[{periode,penjualan,ppn,pembulatan,dpp}]`, per hari bila rentang ≤ 31 hari, selain itu per bulan. `dpp = penjualan − ppn − pembulatan`. Biaya layanan dan biaya tambahan belum dipisahkan karena tidak ada kolomnya di data sinkron.
 - **`kerugian`** → `data.kerugian`: `{ rugi, kelebihan, rincian: [{produk,jenis,catatan,qty,nilai,waktu}] (maks 200), opname: [{id,kantor,waktu,pengguna,catatan,dicacah,berubah,selisih_qty,selisih_nilai}] }`. `nilai` = qty × harga modal barang saat ini.
+### Zona waktu dan beberapa kantor
+
+- Aplikasi desktop menyimpan waktu **jam dinding perangkat tanpa zona** (`YYYY-MM-DD HH:MM:SS`). Central memakai teks itu apa adanya untuk rentang tanggal, jadi periode laporan sama dengan di aplikasi walau perangkat di zona waktu lain. Hanya perhitungan yang butuh "hari ini" (jadwal booking hari ini, pesanan laundry terlambat, tanggal bawaan filter) memakai tanggal **WIB (Asia/Jakarta)**; perangkat di zona lain bisa selisih sehari pada jam-jam dekat tengah malam.
+- Laporan gabungan beberapa kantor menjumlahkan angka tiap kantor. Diuji dengan data golden yang sama di dua kantor: gabungan tepat dua kali satu kantor, dan memilih kantor mana pun memberi angka satu kantor (`laporan_gabungan_dua_kantor_menjumlahkan_dan_kantor_terpisah`).
+
 ### GET /laporan/dasbor (P55)
 
 Parameter `dari`, `sampai`, `kantor_id`; hasil di `data.dasbor`, sama dengan `Db::summary` aplikasi UsahaKu: `{ pemasukan, pengeluaran, bersih, transaksi, piutang, laba_kotor, per_modul: [{modul,total}], terlaris: [{nama,qty,total}] (5, menurut qty), stok_menipis: [{produk_id,nama,stok,min_stok}] (10, stok terkecil), laundry_berjalan, jadwal_hari_ini, tagihan_sewa_belum }`.

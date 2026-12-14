@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Uji (#79):** tes laporan gabungan dua kantor (gabungan = dua kali satu kantor, kantor terpisah sama) untuk laba rugi, arus kas, dasbor, laundry, kos, booking, kas, penjualan per kantor, dan stok. Dokumentasi zona waktu (waktu perangkat tanpa zona; hanya "hari ini" memakai WIB) di `docs/api/laporan.md`.
 - **Akun banyak usaha (P56, #78):** menu Pengguna dan Pengaturan usaha kini bisa memilih usaha (`?usaha=<id>`, hanya usaha yang menjadi keanggotaan akun; di luar itu `403`). Pemilih Usaha tampil bila akun memegang lebih dari satu usaha.
 - **Perbaikan dari uji compose produksi dan browser (#77):** `PORT` di `docker/.env` hanya mengatur port di host; port di dalam container dipaksa 3000 (sebelumnya `PORT=3100` membuat aplikasi mendengarkan di 3100 sementara compose memetakan ke 3000, sehingga tidak terhubung). Menyeret baris ke baris tepat di bawahnya kini memindahkan baris (sebelumnya tidak berpindah); baris yang diseret menempati posisi baris tujuan.
 - **Docker (#76):** semua perintah `docker compose` di panduan memakai `-p container-usahaku` (nama proyek tetap). Catatan di `docker/README.md`: volume data bernama `container-usahaku_pgdata`, jadi data dari proyek lama dipindah lewat `pg_dump`.
