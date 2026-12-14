@@ -129,3 +129,11 @@ Buka **Superadmin → Pengaturan sistem** atau **Lainnya → Pengaturan sistem**
 - **Penerbitan serial** memakai kunci privat Ed25519 dari alat `buat-serial` UsahaKu. Gunakan isi berkas `~/.usahaku/serial-signing.key` atau berkas yang ditunjuk `USAHAKU_SERIAL_KEY` di komputer penerbit. Harus cocok dengan kunci publik aplikasi. Jangan membuat pasangan baru untuk aplikasi yang sudah beredar.
 - Untuk menyimpan kunci lewat menu, pasang `KUNCI_ENKRIPSI_SINKRON` tetap di server dan gunakan HTTPS di produksi. Cadangkan kunci enkripsi terpisah dari database. Jangan mengganti kunci yang sudah dipakai karena kredensial lama tidak akan terbaca. Pilihan lain adalah memasang `KUNCI_PENERBIT_SERIAL` langsung di lingkungan server atau tetap menerbitkan secara luring dan memilih **Daftarkan serial**.
 - **Versi skema sinkron** mengikuti `SKEMA_VERSI_MIN` dan `SKEMA_VERSI_MAKS` (bawaan 1 sampai 1000). Pastikan rentang mencakup semua versi kantor yang masih digunakan.
+
+## Uji end-to-end di browser
+
+```bash
+scripts/uji-e2e.sh              # membangun image produksi, menjalankannya di compose sementara (port 3100), lalu menjalankan web/e2e/uji.mjs
+SKIP_BUILD=1 scripts/uji-e2e.sh # memakai image usaha-pusat:production yang sudah ada
+```
+Uji memakai Chromium (Playwright) terhadap database kosong dan membersihkan semuanya setelah selesai (`docker/.env` Anda tidak disentuh). Mencakup login, tenant, kantor dan token, reset sandi lewat drawer, audit log, Landing page (panah, seret mouse, seret sentuh, pindah isi antarpaket), Lihat sebagai, ganti kata sandi, semua tab laporan, dan tampilan ponsel. Gambar Panduan dibuat ulang dengan `pnpm --dir web panduan:gambar` (server dev dengan data contoh).
