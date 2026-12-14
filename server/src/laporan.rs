@@ -182,7 +182,7 @@ const SQL_KAS: &str = concat!(
                    'keluar', COALESCE(sum(jumlah) FILTER (WHERE jenis = 'keluar'), 0),
                    'saldo', COALESCE(sum(jumlah) FILTER (WHERE jenis = 'masuk'), 0) - COALESCE(sum(jumlah) FILTER (WHERE jenis = 'keluar'), 0))
                  FROM f),
-       'per_metode', COALESCE((SELECT json_agg(m ORDER BY m.metode) FROM (
+       'per_metode', COALESCE((SELECT json_agg(m ORDER BY m.masuk DESC, m.metode) FROM (
                         SELECT metode, COALESCE(sum(jumlah) FILTER (WHERE jenis = 'masuk'), 0) AS masuk,
                                COALESCE(sum(jumlah) FILTER (WHERE jenis = 'keluar'), 0) AS keluar
                         FROM f GROUP BY metode) m), '[]'::json),
@@ -194,7 +194,7 @@ const SQL_KAS: &str = concat!(
 
 const SQL_STOK: &str = "WITH produk AS (
        SELECT d.kantor_id, d.row_id AS produk_id, d.data->>'name' AS nama, COALESCE(d.data->>'category', '') AS kategori,
-              COALESCE(angka(d.data->>'min_stock'), 0) AS min_stok
+              COALESCE(angka(d.data->>'min_stock'), 0) AS min_stok, angka(d.data->>'stock') AS stok_kolom
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
        WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'products' AND NOT d.dihapus
          AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true') AND COALESCE(d.data->>'track_stock', '1') NOT IN ('0', 'false')),
@@ -204,8 +204,8 @@ const SQL_STOK: &str = "WITH produk AS (
        WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR m.kantor_id = $2) AND m.tabel = 'stock_moves' AND NOT m.dihapus
        GROUP BY 1, 2),
      hasil AS (
-       SELECT p.kantor_id, p.produk_id, p.nama, p.kategori, COALESCE(s.stok, 0) AS stok, p.min_stok,
-              COALESCE(s.stok, 0) <= p.min_stok AS menipis
+       SELECT p.kantor_id, p.produk_id, p.nama, p.kategori, COALESCE(p.stok_kolom, s.stok, 0) AS stok, p.min_stok,
+              COALESCE(p.stok_kolom, s.stok, 0) <= p.min_stok AS menipis
        FROM produk p LEFT JOIN stok s ON s.kantor_id = p.kantor_id AND s.produk_id = p.produk_id
        ORDER BY 7 DESC, p.nama, p.produk_id LIMIT 500)
      SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'produk_id', produk_id, 'nama', nama,
@@ -501,6 +501,7 @@ const SQL_JENIS_USAHA: &str = concat!(
                                   FROM (SELECT status, count(*) AS n FROM booking GROUP BY 1) x), '[]'::json)))"
 );
 
+mod dasbor;
 mod jenis;
 mod paritas;
 
@@ -515,6 +516,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
         .merge(jenis::routes())
+        .merge(dasbor::routes())
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/pembelian", get(pembelian))
 }
@@ -835,7 +837,7 @@ mod tests {
         );
         assert_eq!(
             d["per_metode"],
-            json!([{ "metode": "qris", "masuk": 3000, "keluar": 0 }, { "metode": "tunai", "masuk": 110_000, "keluar": 3500 }])
+            json!([{ "metode": "tunai", "masuk": 110_000, "keluar": 3500 }, { "metode": "qris", "masuk": 3000, "keluar": 0 }])
         );
         assert_eq!(d["periode"].as_array().unwrap().len(), 2);
     }
@@ -1382,6 +1384,40 @@ mod tests {
             cek(&format!("booking{kunci}: per layanan"), bk["per_layanan"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["selesai"], x["menit"], x["pendapatan"]])).collect(),
                 a["by_service"].as_array().unwrap().iter().map(|x| json!([x["name"], x["done"], x["minutes"], x["revenue"]])).collect());
         }
+
+        // Dasbor (ringkasan aplikasi): angka, pemasukan per modul, barang terlaris, dan stok menipis. Urutan seri tidak dibandingkan.
+        for (kunci, dari, sampai) in [("ringkasan", "2026-12-01", "2026-12-31"), ("ringkasan_kosong", "2027-02-01", "2027-02-28")] {
+            let ds = &data(format!("dasbor?dari={dari}&sampai={sampai}")).await["dasbor"];
+            let a = &e[kunci];
+            cek(&format!("{kunci}: angka"), json!([ds["pemasukan"], ds["pengeluaran"], ds["bersih"], ds["transaksi"], ds["piutang"], ds["laba_kotor"], ds["laundry_berjalan"], ds["tagihan_sewa_belum"]]),
+                json!([a["income"], a["expense"], a["net"], a["tx_count"], a["receivable"], a["gross_profit"], a["laundry_open"], a["unpaid_rent"]]));
+            let urut = |mut v: Vec<Value>| { v.sort_by_key(|x| x.to_string()); Value::Array(v) };
+            cek(&format!("{kunci}: per modul"), urut(ds["per_modul"].as_array().unwrap().iter().map(|x| json!([x["modul"], x["total"]])).collect()),
+                urut(a["by_module"].as_array().unwrap().iter().map(|x| json!([x["module"], x["total"]])).collect()));
+            cek(&format!("{kunci}: terlaris"), urut(ds["terlaris"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["qty"], x["total"]])).collect()),
+                urut(a["top_products"].as_array().unwrap().iter().map(|x| json!([x["name"], x["qty"], x["total"]])).collect()));
+            cek(&format!("{kunci}: stok menipis"), urut(ds["stok_menipis"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["stok"], x["min_stok"]])).collect()),
+                urut(a["low_stock"].as_array().unwrap().iter().map(|x| json!([x["name"], x["stock"], x["min_stock"]])).collect()));
+        }
+        // Stok: daftar barang yang dihitung stoknya sama dengan daftar barang aplikasi (stok, batas minimum, menipis).
+        let stok = data("stok".into()).await["produk"].clone();
+        let mut pusat: Vec<Value> = stok.as_array().unwrap().iter().map(|x| json!([x["produk_id"], x["stok"], x["min_stok"], x["menipis"]])).collect();
+        let mut app: Vec<Value> = e["produk"].as_array().unwrap().iter().filter(|x| x["track_stock"] == true)
+            .map(|x| json!([x["id"], x["stock"], x["min_stock"], x["stock"].as_i64() <= x["min_stock"].as_i64()])).collect();
+        pusat.sort_by_key(|v| v.to_string());
+        app.sort_by_key(|v| v.to_string());
+        cek("stok", Value::Array(pusat), Value::Array(app));
+        // Penjualan per hari dan per kantor, serta buku kas, harus berjumlah sama dengan laporan aplikasi.
+        let jumlah = |v: &Value, k: &str| -> i64 { v.as_array().unwrap().iter().filter_map(|x| x[k].as_i64()).sum() };
+        let r = &e["report"];
+        for per in ["hari", "kantor"] {
+            let p = data(format!("penjualan?{rentang}&per={per}")).await["baris"].clone();
+            cek(&format!("penjualan per {per}: jumlah"), json!([jumlah(&p, "penjualan"), jumlah(&p, "retur")]), json!([r["sales"], r["returns"]]));
+        }
+        let kas = data(format!("kas?{rentang}")).await;
+        let am = &e["report"]["cash_by_method"];
+        cek("kas: masuk dan keluar", json!([kas["total"]["masuk"], kas["total"]["keluar"]]), json!([r["cash_in"], r["cash_out"]]));
+        cek("kas: per metode (masuk)", Value::Array(kas["per_metode"].as_array().unwrap().iter().filter(|x| x["masuk"].as_i64() != Some(0)).map(|x| json!({ "name": x["metode"], "amount": x["masuk"] })).collect()), am.clone());
 
         assert!(beda.is_empty(), "angka Central berbeda dari aplikasi desktop:\n{}", beda.join("\n"));
 

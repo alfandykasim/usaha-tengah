@@ -175,3 +175,10 @@ INSERT INTO bookings (id,customer_id,service,start_at,duration_min,price,status,
  ('b7','c2','Potong','2026-12-31 23:00',60,80000,'selesai',0,NULL),
  ('b8','c1','Potong','2027-01-01 00:00',30,50000,'selesai',0,'br1'),
  ('b9','c1','Potong','2026-11-30 23:59',30,50000,'selesai',0,'br1');
+
+-- Dasbor dan stok (summary, list_products): diskon nota, stok menipis, jasa tanpa stok.
+UPDATE transactions SET discount = 500 WHERE id IN ('t2', 't45');
+UPDATE products SET min_stock = 60 WHERE id = 'p3';
+UPDATE products SET min_stock = 20 WHERE id = 'p5';
+UPDATE products SET stock = 7, min_stock = 10 WHERE id = 'p2';
+INSERT INTO products (id,name,price,cost,category,stock,min_stock,track_stock) VALUES ('p6','Jasa potong',20000,0,'Jasa',0,5,0);

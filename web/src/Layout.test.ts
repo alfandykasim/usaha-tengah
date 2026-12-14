@@ -73,6 +73,27 @@ function serverPemilik(saya: Record<string, unknown> = pemilik) {
           periode: [],
         }),
       )
+    if (url.includes('/laporan/dasbor'))
+      return Promise.resolve(
+        ok({
+          dasbor: {
+            pemasukan: 0,
+            pengeluaran: 0,
+            bersih: 0,
+            transaksi: 3,
+            piutang: 0,
+            laba_kotor: 0,
+            per_modul: [],
+            terlaris: [{ nama: 'Kopi', qty: 3, total: 9000 }],
+            stok_menipis: [
+              { produk_id: '1', nama: 'Gula', stok: 3, min_stok: 10 },
+            ],
+            laundry_berjalan: 0,
+            jadwal_hari_ini: 0,
+            tagihan_sewa_belum: 0,
+          },
+        }),
+      )
     if (url.includes('/laporan/penjualan'))
       return Promise.resolve(
         ok({

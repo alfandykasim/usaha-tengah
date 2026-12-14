@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuStat from './components/KartuStat.vue'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from '@lucide/vue'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Receipt, Shirt, TrendingUp, Wallet } from '@lucide/vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { computed, ref } from 'vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
-import { useLayout } from '@/lib/layout'
-import { filterAwal, kueri, kueriKantor, useMuat } from '@/lib/muat'
+import { filterAwal, kueri, useMuat } from '@/lib/muat'
 
 interface Kantor { kantor_id: string; nama: string; terakhir_sinkron: string | null }
 interface Ringkasan {
@@ -16,64 +15,77 @@ interface Ringkasan {
   total: { omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number }
   periode: { periode: string; omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number }[]
 }
-interface Stok { produk: { kantor_id: string; produk_id: number; nama: string; stok: number; min_stok: number; menipis: boolean }[] }
-interface Penjualan { baris: { kantor_id: string; produk_id: string; nama: string; qty: number; omzet: number; laba: number }[] }
+interface Dasbor {
+  pemasukan: number; pengeluaran: number; bersih: number; transaksi: number; piutang: number; laba_kotor: number
+  per_modul: { modul: string; total: number }[]
+  terlaris: { nama: string; qty: number; total: number }[]
+  stok_menipis: { produk_id: string; nama: string; stok: number; min_stok: number }[]
+  laundry_berjalan: number; jadwal_hari_ini: number; tagihan_sewa_belum: number
+}
 
 const emit = defineEmits<{ keluar: [] }>()
-const { desktop } = useLayout()
 const f = ref(filterAwal())
 const dep = [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId]
 const ringkasan = useMuat<Ringkasan>(() => `/laporan/ringkasan?${kueri(f.value)}`, dep, () => emit('keluar'))
-const barang = useMuat<Penjualan>(() => `/laporan/penjualan?${kueri(f.value, { per: 'barang' })}`, dep, () => emit('keluar'))
-const stok = useMuat<Stok>(() => `/laporan/stok${kueriKantor(f.value)}`, dep, () => emit('keluar'))
+// Angka kartu dan tabel dasbor sama dengan ringkasan di aplikasi desktop (pemasukan = semua pembayaran masuk).
+const dasbor = useMuat<{ dasbor: Dasbor }>(() => `/laporan/dasbor?${kueri(f.value)}`, dep, () => emit('keluar'))
 
-const galat = computed(() => ringkasan.galat.value || barang.galat.value || stok.galat.value)
+const galat = computed(() => ringkasan.galat.value || dasbor.galat.value)
+const d = computed(() => dasbor.data.value?.dasbor)
 const kartu = computed(() => {
-  const t = ringkasan.data.value?.total
-  return t
-    ? [
-        { label: 'Omzet', nilai: rupiah(t.omzet), ikon: Wallet },
-        { label: 'Transaksi', nilai: String(t.jumlah_transaksi), ikon: Receipt },
-        { label: 'Kas masuk', nilai: rupiah(t.kas_masuk), ikon: ArrowDownLeft },
-        { label: 'Kas keluar', nilai: rupiah(t.kas_keluar), ikon: ArrowUpRight },
-      ]
-    : []
+  const x = d.value
+  if (!x) return []
+  const daftar = [
+    { label: 'Pemasukan', nilai: rupiah(x.pemasukan), ikon: ArrowDownLeft, ket: `${x.transaksi} transaksi` },
+    { label: 'Pengeluaran', nilai: rupiah(x.pengeluaran), ikon: ArrowUpRight },
+    { label: 'Laba kotor penjualan', nilai: rupiah(x.laba_kotor), ikon: TrendingUp },
+    { label: 'Piutang pelanggan', nilai: rupiah(x.piutang), ikon: Wallet },
+  ]
+  if (x.laundry_berjalan) daftar.push({ label: 'Laundry belum diambil', nilai: String(x.laundry_berjalan), ikon: Shirt })
+  if (x.jadwal_hari_ini) daftar.push({ label: 'Jadwal booking hari ini', nilai: String(x.jadwal_hari_ini), ikon: CalendarClock })
+  if (x.tagihan_sewa_belum) daftar.push({ label: 'Tagihan sewa belum lunas', nilai: String(x.tagihan_sewa_belum), ikon: Receipt })
+  return daftar
 })
+const NAMA_MODUL: Record<string, string> = { kasir: 'Penjualan kasir', paket: 'Paket & member', laundry: 'Laundry', kos: 'Sewa kos', booking: 'Booking', umum: 'Pemasukan lain', saldo: 'Isi saldo member' }
 const periode = computed(() => ringkasan.data.value?.periode ?? [])
 const tertinggi = computed(() => Math.max(1, ...periode.value.map((p) => p.omzet)))
 const hari = (p: string) => new Date(`${p}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
 const puncak = computed(() => periode.value.find((p) => p.omzet === tertinggi.value))
-const ulangi = () => Promise.all([ringkasan.muat(), barang.muat(), stok.muat()])
-const kantor = computed(() => new Map(ringkasan.data.value?.data_per.map((item) => [item.kantor_id, item.nama])))
-const terlaris = computed(() => (barang.data.value?.baris ?? []).slice(0, 5))
-const menipis = computed(() => (stok.data.value?.produk ?? []).filter((p) => p.menipis).slice(0, 5))
-const bestSellerColumns = [
-  { label: 'Barang', value: (row: Penjualan['baris'][number]) => row.nama },
-  { label: 'Jumlah', value: (row: Penjualan['baris'][number]) => row.qty },
-  { label: 'Omzet', value: (row: Penjualan['baris'][number]) => rupiah(row.omzet) },
+const ulangi = () => Promise.all([ringkasan.muat(), dasbor.muat()])
+const modul = computed(() => d.value?.per_modul ?? [])
+const terlaris = computed(() => d.value?.terlaris ?? [])
+const menipis = computed(() => d.value?.stok_menipis ?? [])
+const kolomModul = [
+  { label: 'Modul', value: (r: Dasbor['per_modul'][number]) => NAMA_MODUL[r.modul] ?? r.modul },
+  { label: 'Pemasukan', value: (r: Dasbor['per_modul'][number]) => rupiah(r.total) },
+]
+const kolomTerlaris = [
+  { label: 'Barang', value: (r: Dasbor['terlaris'][number]) => r.nama },
+  { label: 'Terjual', value: (r: Dasbor['terlaris'][number]) => r.qty },
+  { label: 'Omzet', value: (r: Dasbor['terlaris'][number]) => rupiah(r.total) },
 ]
 const kolomSinkron = [
   { label: 'Kantor', value: (k: Kantor) => k.nama },
   { label: 'Sinkron terakhir', value: (k: Kantor) => (k.terakhir_sinkron ? new Date(k.terakhir_sinkron).toLocaleString('id-ID') : 'Belum pernah sinkron') },
 ]
-const lowStockColumns = [
-  { label: 'Barang', value: (row: Stok['produk'][number]) => row.nama },
-  { label: 'Stok', value: (row: Stok['produk'][number]) => row.stok },
-  { label: 'Minimum', value: (row: Stok['produk'][number]) => row.min_stok },
+const kolomStok = [
+  { label: 'Barang', value: (r: Dasbor['stok_menipis'][number]) => r.nama },
+  { label: 'Stok', value: (r: Dasbor['stok_menipis'][number]) => r.stok },
+  { label: 'Minimum', value: (r: Dasbor['stok_menipis'][number]) => r.min_stok },
 ]
 </script>
 
 <template>
-  <HalamanPanel judul="Dasbor" deskripsi="Pantau omzet, transaksi, dan posisi kas pada periode yang dipilih.">
+  <HalamanPanel judul="Dasbor" deskripsi="Pemasukan, pengeluaran, laba kotor, dan piutang pada periode yang dipilih, sama dengan dasbor aplikasi UsahaKu.">
     <FilterLaporan v-model="f" />
     <div v-if="galat" class="flex flex-wrap items-center gap-3">
       <Alert role="alert" variant="critical" :message="galat" class="flex-1" />
       <Button hierarchy="secondary" @click="ulangi">Coba lagi</Button>
     </div>
-    <p v-else-if="!ringkasan.data.value" role="status" class="text-sm text-muted-foreground">Memuat ringkasan usaha…</p>
+    <p v-else-if="!ringkasan.data.value || !d" role="status" class="text-sm text-muted-foreground">Memuat ringkasan usaha…</p>
 
-    <section v-if="ringkasan.data.value" class="grid gap-3" :class="desktop ? 'grid-cols-2 gap-4 xl:grid-cols-4' : 'grid-cols-2'" data-testid="ringkasan" aria-label="Ringkasan keuangan">
-      <KartuStat v-for="k in kartu" :key="k.label" :label="k.label" :nilai="k.nilai" :ikon="k.ikon" />
+    <section v-if="d" class="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4" data-testid="ringkasan" aria-label="Ringkasan keuangan">
+      <KartuStat v-for="k in kartu" :key="k.label" :label="k.label" :nilai="k.nilai" :ikon="k.ikon" :keterangan="k.ket" />
     </section>
 
     <section v-if="periode.length" class="kartu p-5" aria-labelledby="h-tren" data-testid="tren">
@@ -96,27 +108,22 @@ const lowStockColumns = [
 
     <p v-else-if="ringkasan.data.value" class="kartu p-5 text-sm text-muted-foreground">Belum ada data omzet pada periode ini.</p>
 
-    <!-- Desktop: tabel berdampingan. Mobile: daftar kartu dengan label nilai, tanpa geser mendatar. -->
-    <div v-if="terlaris.length || menipis.length" class="grid gap-5 lg:grid-cols-2">
+    <div v-if="modul.length || terlaris.length || menipis.length" class="grid gap-5 lg:grid-cols-2">
+      <section v-if="modul.length" class="min-w-0" data-testid="per-modul">
+        <TabelRekaman resource="dasbor-modul" label="pemasukan per modul" judul="Pemasukan per modul" :rows="modul" :row-key="(r) => r.modul" :columns="kolomModul" />
+      </section>
       <section v-if="terlaris.length" class="min-w-0" data-testid="terlaris">
-        <TabelRekaman resource="dasbor-terlaris" label="barang terlaris" judul="5 barang terlaris" :rows="terlaris" :columns="bestSellerColumns" :row-key="row => `${row.kantor_id}-${row.produk_id}`">
-          <template #field="{ row, column, value }">
-            {{ value }}
-            <span v-if="column === 'Barang' && !f.kantorId && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>
-          </template>
-        </TabelRekaman>
+        <TabelRekaman resource="dasbor-terlaris" label="barang terlaris" judul="5 barang terlaris" :rows="terlaris" :row-key="(r) => r.nama" :columns="kolomTerlaris" />
       </section>
       <section v-if="menipis.length" class="min-w-0" data-testid="menipis">
-        <TabelRekaman resource="dasbor-stok" label="stok menipis" judul="Stok menipis" :rows="menipis" :columns="lowStockColumns" :row-key="row => `${row.kantor_id}-${row.produk_id}`">
-          <template #field="{ row, column, value }">
+        <TabelRekaman resource="dasbor-stok" label="stok menipis" judul="Stok menipis" :rows="menipis" :row-key="(r) => r.produk_id" :columns="kolomStok">
+          <template #field="{ column, value }">
             <span v-if="column === 'Barang'" class="inline-flex items-center gap-1.5 text-red-700"><AlertTriangle :size="14" aria-hidden="true" />{{ value }}</span>
             <span v-else>{{ value }}</span>
-            <span v-if="column === 'Barang' && !f.kantorId && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>
           </template>
         </TabelRekaman>
       </section>
     </div>
-
 
     <section v-if="ringkasan.data.value?.data_per.length" data-testid="status-kantor">
       <TabelRekaman resource="dasbor-sinkron" label="sinkronisasi kantor" judul="Sinkronisasi kantor" :rows="ringkasan.data.value.data_per" :row-key="(k) => k.kantor_id" :columns="kolomSinkron">
