@@ -153,50 +153,107 @@ test('laporan lanjutan: arus kas, kasir dan kerugian tampil dari data server', a
   expect(w.text()).toContain('belum ada data')
 })
 
-test('tab laundry, kos, booking menampilkan ringkasan tiap modul', async () => {
+test('tab laundry, kos, dan booking menampilkan angka dan tabel masing-masing', async () => {
+  const laporan: Record<string, unknown> = {
+    laundry: {
+      pesanan: 5,
+      omzet: 79000,
+      express: 1,
+      terlambat: 2,
+      kg: 11,
+      hpp_bahan: 4000,
+      diskon: 2500,
+      per_layanan: [
+        {
+          nama: 'Cuci setrika',
+          satuan: 'kg',
+          qty: 3,
+          total: 21000,
+          pesanan: 1,
+        },
+      ],
+      per_hari: [{ tanggal: '2026-12-03', pesanan: 2, omzet: 51000 }],
+      upah: [{ pekerja: 'Sari', tahap: 'cuci', tugas: 1, kg: 3, upah: 3000 }],
+    },
+    kos: {
+      kamar: 3,
+      terisi: 2,
+      diterima: 2650000,
+      ditagih: 2600000,
+      sisa: 400000,
+      proyeksi_bulanan: 1300000,
+      per_kamar: [
+        { kamar: '10', penghuni: '', dibayar: 400000, belum_dibayar: 0 },
+      ],
+    },
+    booking: {
+      total: 7,
+      selesai: 4,
+      batal: 1,
+      tidak_datang: 1,
+      pendapatan: 300000,
+      per_sumber: [
+        {
+          nama: 'Andi',
+          selesai: 2,
+          menit: 60,
+          pendapatan: 100000,
+          komisi: 10000,
+        },
+      ],
+      per_layanan: [
+        { nama: 'Potong', selesai: 3, menit: 120, pendapatan: 180000 },
+      ],
+      per_jam: [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, ...Array(14).fill(0)],
+    },
+  }
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        data: url.includes('/jenis-usaha')
-          ? {
-              ringkasan: {
-                laundry: {
-                  pesanan: 2,
-                  total: 21000,
-                  per_status: [{ status: 'selesai', jumlah: 1 }],
-                },
-                kos: { kamar: 2, terisi: 1, tagihan: 1, total_tagihan: 500000 },
-                booking: { jumlah: 2, pendapatan: 35000, per_status: [] },
+    vi.fn(async (url: string) => {
+      const jenis = ['laundry', 'kos', 'booking'].find((j) =>
+        url.includes(`/laporan/${j}?`),
+      )
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: jenis
+            ? { laporan: laporan[jenis], data_per: [] }
+            : {
+                penjualan: 0,
+                retur: 0,
+                penjualan_bersih: 0,
+                hpp: 0,
+                laba_kotor: 0,
+                pendapatan_lain: 0,
+                biaya: [],
+                biaya_total: 0,
+                pembelian: 0,
+                laba_bersih: 0,
+                data_per: [],
               },
-              data_per: [],
-            }
-          : {
-              penjualan: 0,
-              retur: 0,
-              penjualan_bersih: 0,
-              hpp: 0,
-              laba_kotor: 0,
-              pendapatan_lain: 0,
-              biaya: [],
-              biaya_total: 0,
-              pembelian: 0,
-              laba_bersih: 0,
-              data_per: [],
-            },
-      }),
-    })),
+        }),
+      }
+    }),
   )
   const w = mount(LaporanKeuangan)
   await flushPromises()
-  await w
-    .findAll('button')
-    .find((b) => b.text() === 'Laundry, kos, booking')
-    ?.trigger('click')
-  await flushPromises()
-  expect(w.get('[data-testid=jenis-usaha]').text()).toContain(
-    'Kamar terisi 1 dari 2',
+  const buka = async (nama: string) => {
+    await w
+      .findAll('button')
+      .find((b) => b.text() === nama)
+      ?.trigger('click')
+    await flushPromises()
+  }
+  await buka('Laundry')
+  expect(w.get('[data-testid=ringkas-laundry]').text()).toContain(
+    'Pesanan terlambat2',
   )
+  expect(w.get('[data-testid=laporan-laundry-upah]').text()).toContain('Sari')
+  await buka('Sewa kos')
+  expect(w.get('[data-testid=ringkas-kos]').text()).toContain('Kamar terisi2')
+  expect(w.get('[data-testid=laporan-kos-kamar]').text()).toContain('10')
+  await buka('Booking')
+  expect(w.get('[data-testid=laporan-booking-sumber]').text()).toContain('Andi')
+  expect(w.get('[data-testid=laporan-booking-jam]').text()).toContain('09.00')
 })

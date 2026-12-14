@@ -501,6 +501,7 @@ const SQL_JENIS_USAHA: &str = concat!(
                                   FROM (SELECT status, count(*) AS n FROM booking GROUP BY 1) x), '[]'::json)))"
 );
 
+mod jenis;
 mod paritas;
 
 pub fn routes() -> Router<AppState> {
@@ -513,6 +514,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/tenant/{id}/pratinjau", get(pratinjau))
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
+        .merge(jenis::routes())
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/pembelian", get(pembelian))
 }
@@ -1349,11 +1351,43 @@ mod tests {
             e["utang_supplier"].as_array().unwrap().iter().map(|x| json!([x["supplier_id"], x["name"], x["phone"], x["bank"], x["count"], x["total"], x["oldest"], x["next_due"], x["overdue"]])).collect());
         cek("saldo kas", pasang(&data("saldo-kas".into()).await["baris"], "nama", "jumlah"), e["saldo_kas"].clone());
 
+        // Laundry, kos, dan booking: periode ini dan periode kosong. Angka pecahan (kg) dibandingkan sebagai bilangan.
+        let f = |v: &Value| json!(v.as_f64().unwrap_or(0.0));
+        for (kunci, dari, sampai) in [("", "2026-12-01", "2026-12-31"), ("_kosong", "2027-02-01", "2027-02-28")] {
+            let q = format!("dari={dari}&sampai={sampai}");
+            let l = &data(format!("laundry?{q}")).await["laporan"];
+            let a = &e[format!("laundry{kunci}")];
+            cek(&format!("laundry{kunci}: ringkasan"), json!([l["pesanan"], l["omzet"], l["express"], l["terlambat"], f(&l["kg"]), l["hpp_bahan"], l["diskon"]]),
+                json!([a["orders"], a["revenue"], a["express"], a["late"], f(&a["kg"]), a["material_cost"], a["discount"]]));
+            cek(&format!("laundry{kunci}: per layanan"), l["per_layanan"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["satuan"], f(&x["qty"]), x["total"], x["pesanan"]])).collect(),
+                a["by_service"].as_array().unwrap().iter().map(|x| json!([x["name"], x["unit"], f(&x["qty"]), x["total"], x["orders"]])).collect());
+            cek(&format!("laundry{kunci}: per hari"), l["per_hari"].as_array().unwrap().iter().map(|x| json!([x["tanggal"], x["pesanan"], x["omzet"]])).collect(), a["by_day"].clone());
+            let u = if kunci.is_empty() { e["upah_laundry"].clone() } else { json!([]) };
+            cek(&format!("laundry{kunci}: upah"), l["upah"].as_array().unwrap().iter().map(|x| json!([x["pekerja"], x["tahap"], x["tugas"], f(&x["kg"]), x["upah"]])).collect(),
+                u.as_array().unwrap().iter().map(|x| json!([x["worker"], x["stage"], x["orders"], f(&x["kg"]), x["wage"]])).collect());
+
+            let ks = &data(format!("kos?{q}")).await["laporan"];
+            let a = &e[format!("kos{kunci}")];
+            cek(&format!("kos{kunci}: ringkasan"), json!([ks["kamar"], ks["terisi"], ks["diterima"], ks["ditagih"], ks["sisa"], ks["proyeksi_bulanan"]]),
+                json!([a["rooms"], a["occupied"], a["received"], a["billed"], a["outstanding"], a["monthly_projection"]]));
+            cek(&format!("kos{kunci}: per kamar"), ks["per_kamar"].as_array().unwrap().iter().map(|x| json!([x["kamar"], x["penghuni"], x["dibayar"], x["belum_dibayar"]])).collect(),
+                a["by_room"].as_array().unwrap().iter().map(|x| json!([x["room"], x["tenant"], x["paid"], x["unpaid"]])).collect());
+
+            let bk = &data(format!("booking?{q}")).await["laporan"];
+            let a = &e[format!("booking{kunci}")];
+            cek(&format!("booking{kunci}: ringkasan"), json!([bk["total"], bk["selesai"], bk["batal"], bk["tidak_datang"], bk["pendapatan"], bk["per_jam"]]),
+                json!([a["total"], a["done"], a["cancelled"], a["no_show"], a["revenue"], a["by_hour"]]));
+            cek(&format!("booking{kunci}: per kapster"), bk["per_sumber"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["selesai"], x["menit"], x["pendapatan"], x["komisi"]])).collect(),
+                a["by_resource"].as_array().unwrap().iter().map(|x| json!([x["name"], x["done"], x["minutes"], x["revenue"], x["commission"]])).collect());
+            cek(&format!("booking{kunci}: per layanan"), bk["per_layanan"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["selesai"], x["menit"], x["pendapatan"]])).collect(),
+                a["by_service"].as_array().unwrap().iter().map(|x| json!([x["name"], x["done"], x["minutes"], x["revenue"]])).collect());
+        }
+
         assert!(beda.is_empty(), "angka Central berbeda dari aplikasi desktop:\n{}", beda.join("\n"));
 
         // Tenant lain tidak melihat satu pun data ini; tanpa sesi ditolak.
         let (_, cookie_b) = tenant(&db, "b@x.id", "B").await;
-        for jalur in ["laba-rugi", "arus-kas", "jam-ramai", "kategori", "kasir", "pajak", "kerugian", "penjualan?per=barang"] {
+        for jalur in ["laba-rugi", "arus-kas", "jam-ramai", "kategori", "kasir", "pajak", "kerugian", "penjualan?per=barang", "laundry", "kos", "booking"] {
             let sambung = if jalur.contains('?') { "&" } else { "?" };
             let url = format!("/api/v1/laporan/{jalur}{sambung}{rentang}");
             let (_, b) = ambil(&db, Some(&cookie_b), &url).await;

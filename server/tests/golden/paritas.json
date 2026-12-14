@@ -1,10 +1,117 @@
 {
   "expected": {
+    "booking": {
+      "by_hour": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "by_resource": [
+        {
+          "commission": 0,
+          "done": 1,
+          "minutes": 60,
+          "name": "Budi",
+          "revenue": 120000
+        },
+        {
+          "commission": 10000,
+          "done": 2,
+          "minutes": 60,
+          "name": "Andi",
+          "revenue": 100000
+        },
+        {
+          "commission": 0,
+          "done": 1,
+          "minutes": 60,
+          "name": "Tanpa kapster/tempat",
+          "revenue": 80000
+        }
+      ],
+      "by_service": [
+        {
+          "commission": 0,
+          "done": 3,
+          "minutes": 120,
+          "name": "Potong",
+          "revenue": 180000
+        },
+        {
+          "commission": 0,
+          "done": 1,
+          "minutes": 60,
+          "name": "Creambath",
+          "revenue": 120000
+        }
+      ],
+      "cancelled": 1,
+      "done": 4,
+      "no_show": 1,
+      "revenue": 300000,
+      "total": 7
+    },
+    "booking_kosong": {
+      "by_hour": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_resource": [],
+      "by_service": [],
+      "cancelled": 0,
+      "done": 0,
+      "no_show": 0,
+      "revenue": 0,
+      "total": 0
+    },
     "chart": {
       "by_day": [
         [
           "2026-12-01",
-          9000
+          1309000
         ],
         [
           "2026-12-02",
@@ -12,7 +119,7 @@
         ],
         [
           "2026-12-05",
-          8000
+          58000
         ],
         [
           "2026-12-06",
@@ -56,8 +163,8 @@
         0,
         0,
         0,
-        9000,
-        16500,
+        1309000,
+        66500,
         560000,
         12000,
         0,
@@ -75,6 +182,134 @@
       ]
     },
     "dari": "2026-12-01",
+    "kos": {
+      "billed": 2600000,
+      "by_room": [
+        {
+          "paid": 1250000,
+          "room": "1",
+          "tenant": "Bu Ani",
+          "unpaid": 0
+        },
+        {
+          "paid": 1000000,
+          "room": "2",
+          "tenant": "Pak Joko",
+          "unpaid": 400000
+        },
+        {
+          "paid": 400000,
+          "room": "10",
+          "tenant": "",
+          "unpaid": 0
+        }
+      ],
+      "monthly_projection": 1300000,
+      "occupied": 2,
+      "outstanding": 400000,
+      "received": 2650000,
+      "rooms": 3
+    },
+    "kos_kosong": {
+      "billed": 0,
+      "by_room": [
+        {
+          "paid": 0,
+          "room": "1",
+          "tenant": "Bu Ani",
+          "unpaid": 0
+        },
+        {
+          "paid": 0,
+          "room": "2",
+          "tenant": "Pak Joko",
+          "unpaid": 400000
+        },
+        {
+          "paid": 0,
+          "room": "10",
+          "tenant": "",
+          "unpaid": 0
+        }
+      ],
+      "monthly_projection": 1300000,
+      "occupied": 2,
+      "outstanding": 0,
+      "received": 0,
+      "rooms": 3
+    },
+    "laundry": {
+      "by_day": [
+        [
+          "2026-12-03",
+          2,
+          51000
+        ],
+        [
+          "2026-12-10",
+          1,
+          14000
+        ],
+        [
+          "2026-12-12",
+          1,
+          9000
+        ],
+        [
+          "2026-12-31",
+          1,
+          5000
+        ]
+      ],
+      "by_service": [
+        {
+          "name": "Cuci kering lipat",
+          "orders": 2,
+          "qty": 6.0,
+          "total": 35000,
+          "unit": "kg"
+        },
+        {
+          "name": "Cuci setrika",
+          "orders": 1,
+          "qty": 3.0,
+          "total": 21000,
+          "unit": "kg"
+        },
+        {
+          "name": "Bed cover",
+          "orders": 1,
+          "qty": 1.0,
+          "total": 14000,
+          "unit": "pcs"
+        },
+        {
+          "name": "Setrika saja",
+          "orders": 1,
+          "qty": 2.0,
+          "total": 9000,
+          "unit": "kg"
+        }
+      ],
+      "discount": 2500,
+      "express": 1,
+      "kg": 11.0,
+      "late": 2,
+      "material_cost": 4000,
+      "orders": 5,
+      "revenue": 79000
+    },
+    "laundry_kosong": {
+      "by_day": [],
+      "by_service": [],
+      "discount": 0,
+      "express": 0,
+      "kg": -0.0,
+      "late": 0,
+      "material_cost": 0,
+      "orders": 0,
+      "revenue": 0
+    },
     "opname_o1": [
       {
         "counted_qty": 8,
@@ -285,6 +520,16 @@
     ],
     "piutang": [
       {
+        "customer_id": "c2",
+        "d0_30": 408000,
+        "d31_60": 0,
+        "d60": 0,
+        "name": "Pak Joko",
+        "oldest": "2026-12-01",
+        "phone": "0822",
+        "total": 408000
+      },
+      {
         "customer_id": "c1",
         "d0_30": 8000,
         "d31_60": 0,
@@ -293,16 +538,6 @@
         "oldest": "2026-10-01",
         "phone": "0811",
         "total": 13000
-      },
-      {
-        "customer_id": "c2",
-        "d0_30": 8000,
-        "d31_60": 0,
-        "d60": 0,
-        "name": "Pak Joko",
-        "oldest": "2026-12-01",
-        "phone": "0822",
-        "total": 8000
       }
     ],
     "report": {
@@ -310,7 +545,7 @@
       "balance_total": 48000,
       "cash_by_account": [
         {
-          "amount": 576500,
+          "amount": 1776500,
           "name": "BCA"
         },
         {
@@ -320,11 +555,11 @@
       ],
       "cash_by_method": [
         {
-          "amount": 570000,
+          "amount": 1770000,
           "name": "transfer"
         },
         {
-          "amount": 160500,
+          "amount": 1610500,
           "name": "tunai"
         },
         {
@@ -332,7 +567,7 @@
           "name": "qris"
         }
       ],
-      "cash_in": 825000,
+      "cash_in": 3475000,
       "cash_out": 268000,
       "cogs": 82000,
       "depreciation": 2114730,
@@ -398,7 +633,7 @@
           "value": -6000
         }
       ],
-      "net_profit": -1658230,
+      "net_profit": -408230,
       "net_sales": 66000,
       "opnames": [
         {
@@ -422,7 +657,7 @@
           "name": "Laundry"
         },
         {
-          "amount": 500000,
+          "amount": 1850000,
           "name": "Sewa kos"
         },
         {
@@ -434,7 +669,7 @@
           "name": "Pemasukan lain"
         },
         {
-          "amount": -100000,
+          "amount": -200000,
           "name": "Pengembalian sisa sewa"
         }
       ],
@@ -486,7 +721,7 @@
       ],
       "cash_by_method": [
         {
-          "amount": 22000,
+          "amount": 922000,
           "name": "tunai"
         },
         {
@@ -494,7 +729,7 @@
           "name": "qris"
         }
       ],
-      "cash_in": 32000,
+      "cash_in": 932000,
       "cash_out": 0,
       "cogs": 16000,
       "depreciation": 1348364,
@@ -511,7 +746,7 @@
           "value": -3000
         }
       ],
-      "net_profit": -1337364,
+      "net_profit": 1262636,
       "net_sales": 30000,
       "opnames": [
         {
@@ -525,7 +760,12 @@
           "value_diff": 3000
         }
       ],
-      "other_income": [],
+      "other_income": [
+        {
+          "amount": 2600000,
+          "name": "Sewa kos"
+        }
+      ],
       "owner_in": 0,
       "owner_out": 0,
       "paid_by_balance": 0,
@@ -538,7 +778,7 @@
     },
     "saldo_kas": [
       {
-        "amount": 476500,
+        "amount": 1676500,
         "name": "BCA"
       },
       {
@@ -546,7 +786,7 @@
         "name": "Dana"
       },
       {
-        "amount": 24500,
+        "amount": 2374500,
         "name": "Kas laci (tunai)"
       }
     ],
@@ -640,6 +880,36 @@
         "user_name": "Sari"
       }
     ],
+    "upah_laundry": [
+      {
+        "kg": 5.0,
+        "orders": 1,
+        "stage": "cuci",
+        "wage": 5000,
+        "worker": "Budi"
+      },
+      {
+        "kg": 1.8,
+        "orders": 1,
+        "stage": "setrika",
+        "wage": 900,
+        "worker": "Budi"
+      },
+      {
+        "kg": 3.0,
+        "orders": 1,
+        "stage": "cuci",
+        "wage": 3000,
+        "worker": "Sari"
+      },
+      {
+        "kg": 7.5,
+        "orders": 2,
+        "stage": "setrika",
+        "wage": 3750,
+        "worker": "Sari"
+      }
+    ],
     "utang_supplier": [
       {
         "bank": "BCA 123",
@@ -670,7 +940,7 @@
       "data": {
         "address": "",
         "birthday": "",
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "credit_limit": 0,
         "deleted": 0,
         "email": "",
@@ -692,7 +962,7 @@
       "data": {
         "address": "",
         "birthday": "",
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "credit_limit": 0,
         "deleted": 0,
         "email": "",
@@ -1900,6 +2170,237 @@
     },
     {
       "data": {
+        "amount": 600000,
+        "category": "",
+        "created_at": "2026-12-01 08:00:00",
+        "customer_id": "c1",
+        "description": "Sewa kamar 1 Des",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k1",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0001",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": "tn1",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "k1",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 700000,
+        "category": "",
+        "created_at": "2026-12-01 08:00:00",
+        "customer_id": "c2",
+        "description": "Sewa kamar 2 Des",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k2",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0002",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": "tn2",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "k2",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 500000,
+        "category": "",
+        "created_at": "2026-11-01 08:00:00",
+        "customer_id": "c1",
+        "description": "Sewa kamar 10 Nov",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k3",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0003",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": "tn3",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "k3",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 300000,
+        "category": "",
+        "created_at": "2026-12-01 08:00:00",
+        "customer_id": "c2",
+        "description": "Sewa batal",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k4",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0004",
+        "paid": 0,
+        "paid_at": null,
+        "ref_id": "tn2",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": "2026-12-02 08:00:00"
+      },
+      "dihapus": false,
+      "id": "k4",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 100000,
+        "category": "",
+        "created_at": "2026-12-04 10:00:00",
+        "customer_id": "c1",
+        "description": "Sisa sewa dikembalikan",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k5",
+        "kind": "keluar",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0005",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": "tn3",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "k5",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 50000,
+        "category": "Tagihan tambahan kos",
+        "created_at": "2026-12-05 09:00:00",
+        "customer_id": "c1",
+        "description": "Tagihan tambahan listrik",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k6",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0006",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": "tn1",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "k6",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 2100000,
+        "category": "",
+        "created_at": "2026-11-20 09:00:00",
+        "customer_id": "c2",
+        "description": "Sewa 3 bulan di muka",
+        "discount": 0,
+        "due_date": "",
+        "fees": "",
+        "id": "k7",
+        "kind": "masuk",
+        "method": "tunai",
+        "module": "kos",
+        "note": "",
+        "number": "K-0007",
+        "paid": 1,
+        "paid_at": null,
+        "ref_id": "tn2",
+        "rounding": 0,
+        "service": 0,
+        "tax": 0,
+        "tax_included": 0,
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null,
+        "void_reason": "",
+        "voided_at": null
+      },
+      "dihapus": false,
+      "id": "k7",
+      "tabel": "transactions",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
         "account": "",
         "amount": 10000,
         "created_at": "2026-12-02 09:10:00",
@@ -2478,12 +2979,114 @@
     },
     {
       "data": {
+        "account": "",
+        "amount": 600000,
+        "created_at": "2026-12-02 08:00:00",
+        "id": "ky1",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "k1",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "ky1",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 300000,
+        "created_at": "2026-12-10 09:00:00",
+        "id": "ky2",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "k2",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "ky2",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 500000,
+        "created_at": "2026-12-03 09:00:00",
+        "id": "ky3",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "k3",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "ky3",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 50000,
+        "created_at": "2026-12-05 09:00:00",
+        "id": "ky4",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "k6",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "ky4",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "",
+        "amount": 900000,
+        "created_at": "2026-11-20 09:00:00",
+        "id": "ky5",
+        "method": "tunai",
+        "tendered": 0,
+        "transaction_id": "k7",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "ky5",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "account": "BCA",
+        "amount": 1200000,
+        "created_at": "2026-12-08 09:00:00",
+        "id": "ky6",
+        "method": "transfer",
+        "tendered": 0,
+        "transaction_id": "k7",
+        "updated_at": "2026-12-01 00:00:00",
+        "user_id": null
+      },
+      "dihapus": false,
+      "id": "ky6",
+      "tabel": "payments",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
         "barcode": "",
         "category": "Minuman",
         "consignment": 0,
         "consignor_id": null,
         "cost": 3000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "p1",
         "min_stock": 5,
@@ -2513,7 +3116,7 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 1500,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "p2",
         "min_stock": 5,
@@ -2543,7 +3146,7 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 2000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "p3",
         "min_stock": 5,
@@ -2573,7 +3176,7 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 50000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "p5",
         "min_stock": 5,
@@ -2603,7 +3206,7 @@
         "consignment": 0,
         "consignor_id": null,
         "cost": 1000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 1,
         "id": "p4",
         "min_stock": 5,
@@ -2963,8 +3566,657 @@
     },
     {
       "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2026-12-03 10:00:00",
+        "customer_id": "c1",
+        "discount": 0,
+        "due_date": "2026-12-05",
+        "express_fee": 0,
+        "id": "lo1",
+        "material_cost": 1500,
+        "note": "",
+        "number": "L-0001",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 7000,
+        "promo": "",
+        "rack": "",
+        "ready_at": "2026-12-04 15:00:00",
+        "service": "Cuci setrika",
+        "status": "diambil",
+        "total": 21000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 3000
+      },
+      "dihapus": false,
+      "id": "lo1",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2026-12-03 16:00:00",
+        "customer_id": "c2",
+        "discount": 2000,
+        "due_date": "2026-12-04",
+        "express_fee": 3000,
+        "id": "lo2",
+        "material_cost": 2500,
+        "note": "",
+        "number": "L-0002",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 6000,
+        "promo": "",
+        "rack": "",
+        "ready_at": "2026-12-06 09:00:00",
+        "service": "Cuci kering lipat",
+        "status": "selesai",
+        "total": 30000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 5000
+      },
+      "dihapus": false,
+      "id": "lo2",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2026-12-10 09:00:00",
+        "customer_id": "c1",
+        "discount": 0,
+        "due_date": "2099-01-01",
+        "express_fee": 0,
+        "id": "lo3",
+        "material_cost": 0,
+        "note": "",
+        "number": "L-0003",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 0,
+        "promo": "",
+        "rack": "",
+        "ready_at": "",
+        "service": "Bed cover",
+        "status": "dicuci",
+        "total": 14000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 0
+      },
+      "dihapus": false,
+      "id": "lo3",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2026-12-12 12:00:00",
+        "customer_id": "c2",
+        "discount": 500,
+        "due_date": "2020-01-01",
+        "express_fee": 0,
+        "id": "lo4",
+        "material_cost": 0,
+        "note": "",
+        "number": "L-0004",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 0,
+        "promo": "",
+        "rack": "",
+        "ready_at": "",
+        "service": "Setrika saja",
+        "status": "diterima",
+        "total": 9000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 0
+      },
+      "dihapus": false,
+      "id": "lo4",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2026-12-31 23:30:00",
+        "customer_id": "c1",
+        "discount": 0,
+        "due_date": "",
+        "express_fee": 0,
+        "id": "lo5",
+        "material_cost": 0,
+        "note": "",
+        "number": "L-0005",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 6000,
+        "promo": "",
+        "rack": "",
+        "ready_at": "",
+        "service": "Cuci kering lipat",
+        "status": "diambil",
+        "total": 5000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 1000
+      },
+      "dihapus": false,
+      "id": "lo5",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2027-01-01 00:00:00",
+        "customer_id": "c1",
+        "discount": 0,
+        "due_date": "",
+        "express_fee": 0,
+        "id": "lo6",
+        "material_cost": 0,
+        "note": "",
+        "number": "L-0006",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 6000,
+        "promo": "",
+        "rack": "",
+        "ready_at": "",
+        "service": "Cuci kering lipat",
+        "status": "diambil",
+        "total": 6000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 1000
+      },
+      "dihapus": false,
+      "id": "lo6",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "complaint": "",
+        "complaint_action": "",
+        "complaint_status": "",
+        "created_at": "2026-11-20 10:00:00",
+        "customer_id": "c2",
+        "discount": 0,
+        "due_date": "",
+        "express_fee": 0,
+        "id": "lo7",
+        "material_cost": 0,
+        "note": "",
+        "number": "L-0007",
+        "perfume": "",
+        "pieces": 0,
+        "pieces_out": null,
+        "price_per_kg": 6000,
+        "promo": "",
+        "rack": "",
+        "ready_at": "",
+        "service": "Cuci kering lipat",
+        "status": "diambil",
+        "total": 12000,
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00",
+        "weight_grams": 2000
+      },
+      "dihapus": false,
+      "id": "lo7",
+      "tabel": "laundry_orders",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "block": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "facilities": "",
+        "id": "r1",
+        "inventory": "",
+        "monthly_price": 600000,
+        "number": "1",
+        "property": "",
+        "room_type": "",
+        "status": "",
+        "status_note": "",
+        "tenant_id": "c1",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "r1",
+      "tabel": "rooms",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "block": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "facilities": "",
+        "id": "r2",
+        "inventory": "",
+        "monthly_price": 700000,
+        "number": "2",
+        "property": "",
+        "room_type": "",
+        "status": "",
+        "status_note": "",
+        "tenant_id": "c2",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "r2",
+      "tabel": "rooms",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "block": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "facilities": "",
+        "id": "r3",
+        "inventory": "",
+        "monthly_price": 500000,
+        "number": "10",
+        "property": "",
+        "room_type": "",
+        "status": "",
+        "status_note": "",
+        "tenant_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "r3",
+      "tabel": "rooms",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "block": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 1,
+        "facilities": "",
+        "id": "r4",
+        "inventory": "",
+        "monthly_price": 400000,
+        "number": "3",
+        "property": "",
+        "room_type": "",
+        "status": "",
+        "status_note": "",
+        "tenant_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": true,
+      "id": "r4",
+      "tabel": "rooms",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 600000,
+        "created_at": "2026-12-01 08:00:00",
+        "due_date": "2026-12-05",
+        "id": "rb1",
+        "period": "2026-12",
+        "rent": 600000,
+        "room_id": "r1",
+        "tenancy_id": "tn1",
+        "tenant_id": "c1",
+        "transaction_id": "k1",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "rb1",
+      "tabel": "rent_bills",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 700000,
+        "created_at": "2026-12-01 08:00:00",
+        "due_date": "2026-12-10",
+        "id": "rb2",
+        "period": "2026-12",
+        "rent": 700000,
+        "room_id": "r2",
+        "tenancy_id": "tn2",
+        "tenant_id": "c2",
+        "transaction_id": "k2",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "rb2",
+      "tabel": "rent_bills",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 500000,
+        "created_at": "2026-11-01 08:00:00",
+        "due_date": "2026-11-05",
+        "id": "rb3",
+        "period": "2026-11",
+        "rent": 500000,
+        "room_id": "r3",
+        "tenancy_id": "tn3",
+        "tenant_id": "c1",
+        "transaction_id": "k3",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "rb3",
+      "tabel": "rent_bills",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 300000,
+        "created_at": "2026-12-01 08:00:00",
+        "due_date": "2026-12-20",
+        "id": "rb4",
+        "period": "2026-11",
+        "rent": 300000,
+        "room_id": "r2",
+        "tenancy_id": "tn2",
+        "tenant_id": "c2",
+        "transaction_id": "k4",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "rb4",
+      "tabel": "rent_bills",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 700000,
+        "created_at": "2026-11-20 09:00:00",
+        "due_date": "2026-12-31",
+        "id": "rb5",
+        "period": "2026-10",
+        "rent": 700000,
+        "room_id": "r2",
+        "tenancy_id": "tn2",
+        "tenant_id": "c2",
+        "transaction_id": "k7",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "rb5",
+      "tabel": "rent_bills",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "amount": 600000,
+        "created_at": "2026-11-20 09:00:00",
+        "due_date": "2026-12-15",
+        "id": "rb6",
+        "period": "2026-11",
+        "rent": 600000,
+        "room_id": "r1",
+        "tenancy_id": "tn1",
+        "tenant_id": "c1",
+        "transaction_id": "k7",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "rb6",
+      "tabel": "rent_bills",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c1",
+        "duration_min": 30,
+        "id": "b1",
+        "no_show": 0,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": "br1",
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-12-02 09:00",
+        "status": "selesai",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b1",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c2",
+        "duration_min": 30,
+        "id": "b2",
+        "no_show": 0,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": "br1",
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-12-02 09:30",
+        "status": "selesai",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b2",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c1",
+        "duration_min": 60,
+        "id": "b3",
+        "no_show": 0,
+        "note": "",
+        "price": 120000,
+        "reschedules": 0,
+        "resource_id": "br2",
+        "service": "Creambath",
+        "service_id": null,
+        "start_at": "2026-12-03 14:00",
+        "status": "selesai",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b3",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c1",
+        "duration_min": 30,
+        "id": "b4",
+        "no_show": 0,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": "br1",
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-12-04 10:00",
+        "status": "batal",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b4",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c2",
+        "duration_min": 30,
+        "id": "b5",
+        "no_show": 1,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": "br1",
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-12-05 10:00",
+        "status": "batal",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b5",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c1",
+        "duration_min": 30,
+        "id": "b6",
+        "no_show": 0,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": null,
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-12-06 11:00",
+        "status": "dijadwalkan",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b6",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c2",
+        "duration_min": 60,
+        "id": "b7",
+        "no_show": 0,
+        "note": "",
+        "price": 80000,
+        "reschedules": 0,
+        "resource_id": null,
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-12-31 23:00",
+        "status": "selesai",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b7",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c1",
+        "duration_min": 30,
+        "id": "b8",
+        "no_show": 0,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": "br1",
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2027-01-01 00:00",
+        "status": "selesai",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b8",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "confirmed": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "customer_id": "c1",
+        "duration_min": 30,
+        "id": "b9",
+        "no_show": 0,
+        "note": "",
+        "price": 50000,
+        "reschedules": 0,
+        "resource_id": "br1",
+        "service": "Potong",
+        "service_id": null,
+        "start_at": "2026-11-30 23:59",
+        "status": "selesai",
+        "transaction_id": null,
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "b9",
+      "tabel": "bookings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
         "active": 1,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "id": "u0",
         "name": "Pemilik",
         "pin_hash": "x",
@@ -2979,7 +4231,7 @@
     {
       "data": {
         "active": 1,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "id": "u1",
         "name": "Sari",
         "pin_hash": "x",
@@ -2994,7 +4246,7 @@
     {
       "data": {
         "active": 1,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "id": "u2",
         "name": "Budi",
         "pin_hash": "x",
@@ -3083,7 +4335,7 @@
         "address": "",
         "bank": "BCA 123",
         "contact": "",
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "s1",
         "name": "CV Sumber",
@@ -3370,6 +4622,251 @@
     },
     {
       "data": {
+        "charged_qty": 3000,
+        "id": "li1",
+        "name": "Cuci setrika",
+        "order_id": "lo1",
+        "price": 7000,
+        "product_id": null,
+        "qty": 3000,
+        "service_id": "ls-cuci-setrika",
+        "subtotal": 21000,
+        "unit": "kg"
+      },
+      "dihapus": false,
+      "id": "li1",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "charged_qty": 5000,
+        "id": "li2",
+        "name": "Cuci kering lipat",
+        "order_id": "lo2",
+        "price": 6000,
+        "product_id": null,
+        "qty": 4500,
+        "service_id": "ls-cuci-kering",
+        "subtotal": 30000,
+        "unit": "kg"
+      },
+      "dihapus": false,
+      "id": "li2",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "charged_qty": 1000,
+        "id": "li3",
+        "name": "Bed cover",
+        "order_id": "lo3",
+        "price": 14000,
+        "product_id": null,
+        "qty": 1000,
+        "service_id": "ls-bedcover",
+        "subtotal": 14000,
+        "unit": "pcs"
+      },
+      "dihapus": false,
+      "id": "li3",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "charged_qty": 2000,
+        "id": "li4",
+        "name": "Setrika saja",
+        "order_id": "lo4",
+        "price": 4500,
+        "product_id": null,
+        "qty": 1800,
+        "service_id": "ls-setrika",
+        "subtotal": 9000,
+        "unit": "kg"
+      },
+      "dihapus": false,
+      "id": "li4",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "charged_qty": 1000,
+        "id": "li5",
+        "name": "Cuci kering lipat",
+        "order_id": "lo5",
+        "price": 5000,
+        "product_id": null,
+        "qty": 1000,
+        "service_id": "ls-cuci-kering",
+        "subtotal": 5000,
+        "unit": "kg"
+      },
+      "dihapus": false,
+      "id": "li5",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "charged_qty": 1000,
+        "id": "li6",
+        "name": "Cuci kering lipat",
+        "order_id": "lo6",
+        "price": 6000,
+        "product_id": null,
+        "qty": 1000,
+        "service_id": "ls-cuci-kering",
+        "subtotal": 6000,
+        "unit": "kg"
+      },
+      "dihapus": false,
+      "id": "li6",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "charged_qty": 2000,
+        "id": "li7",
+        "name": "Cuci kering lipat",
+        "order_id": "lo7",
+        "price": 6000,
+        "product_id": null,
+        "qty": 2000,
+        "service_id": "ls-cuci-kering",
+        "subtotal": 12000,
+        "unit": "kg"
+      },
+      "dihapus": false,
+      "id": "li7",
+      "tabel": "laundry_items",
+      "updated_at": "1970-01-01T00:00:00Z"
+    },
+    {
+      "data": {
+        "contract_end": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deposit": 0,
+        "deposit_note": "",
+        "deposit_returned": null,
+        "due_day": 1,
+        "emergency_contact": "",
+        "end_date": null,
+        "id": "tn1",
+        "id_number": "",
+        "note": "",
+        "occupation": "",
+        "period_months": 1,
+        "price": 600000,
+        "prorate": 1,
+        "room_id": "r1",
+        "start_date": "2026-01-01",
+        "stay_days": 0,
+        "tenant_id": "c1",
+        "updated_at": "2026-12-01 00:00:00",
+        "vehicle": ""
+      },
+      "dihapus": false,
+      "id": "tn1",
+      "tabel": "tenancies",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "contract_end": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deposit": 0,
+        "deposit_note": "",
+        "deposit_returned": null,
+        "due_day": 1,
+        "emergency_contact": "",
+        "end_date": null,
+        "id": "tn2",
+        "id_number": "",
+        "note": "",
+        "occupation": "",
+        "period_months": 3,
+        "price": 2100000,
+        "prorate": 1,
+        "room_id": "r2",
+        "start_date": "2026-01-01",
+        "stay_days": 0,
+        "tenant_id": "c2",
+        "updated_at": "2026-12-01 00:00:00",
+        "vehicle": ""
+      },
+      "dihapus": false,
+      "id": "tn2",
+      "tabel": "tenancies",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "contract_end": "",
+        "created_at": "2026-12-15 01:03:22",
+        "deposit": 0,
+        "deposit_note": "",
+        "deposit_returned": null,
+        "due_day": 1,
+        "emergency_contact": "",
+        "end_date": "2026-11-30",
+        "id": "tn3",
+        "id_number": "",
+        "note": "",
+        "occupation": "",
+        "period_months": 1,
+        "price": 500000,
+        "prorate": 1,
+        "room_id": "r3",
+        "start_date": "2026-06-01",
+        "stay_days": 0,
+        "tenant_id": "c1",
+        "updated_at": "2026-12-01 00:00:00",
+        "vehicle": ""
+      },
+      "dihapus": false,
+      "id": "tn3",
+      "tabel": "tenancies",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "commission_pct": 10,
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "id": "br1",
+        "leaves": "",
+        "name": "Andi",
+        "off_days": "",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "br1",
+      "tabel": "booking_resources",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "commission_pct": 0,
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "id": "br2",
+        "leaves": "",
+        "name": "Budi",
+        "off_days": "",
+        "updated_at": "2026-12-01 00:00:00"
+      },
+      "dihapus": false,
+      "id": "br2",
+      "tabel": "booking_resources",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
         "amount": 50000,
         "created_at": "2026-12-12 10:00:00",
         "customer_id": "c1",
@@ -3424,9 +4921,159 @@
     },
     {
       "data": {
+        "id": "laundry_wash_rate",
+        "updated_at": "2026-12-01 00:00:00",
+        "value": "1000"
+      },
+      "dihapus": false,
+      "id": "laundry_wash_rate",
+      "tabel": "shared_settings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "id": "laundry_iron_rate",
+        "updated_at": "2026-12-01 00:00:00",
+        "value": "500"
+      },
+      "dihapus": false,
+      "id": "laundry_iron_rate",
+      "tabel": "shared_settings",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 3000,
+        "id": "lt1",
+        "order_id": "lo1",
+        "stage": "cuci",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Sari"
+      },
+      "dihapus": false,
+      "id": "lt1",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 3000,
+        "id": "lt2",
+        "order_id": "lo1",
+        "stage": "setrika",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Sari"
+      },
+      "dihapus": false,
+      "id": "lt2",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 5000,
+        "id": "lt3",
+        "order_id": "lo2",
+        "stage": "cuci",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Budi"
+      },
+      "dihapus": false,
+      "id": "lt3",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 4500,
+        "id": "lt4",
+        "order_id": "lo2",
+        "stage": "setrika",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Sari"
+      },
+      "dihapus": false,
+      "id": "lt4",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 1800,
+        "id": "lt5",
+        "order_id": "lo4",
+        "stage": "setrika",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Budi"
+      },
+      "dihapus": false,
+      "id": "lt5",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 1,
+        "grams": 900,
+        "id": "lt6",
+        "order_id": "lo2",
+        "stage": "cuci",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Sari"
+      },
+      "dihapus": true,
+      "id": "lt6",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 1000,
+        "id": "lt7",
+        "order_id": "lo6",
+        "stage": "cuci",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Budi"
+      },
+      "dihapus": false,
+      "id": "lt7",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
+        "created_at": "2026-12-15 01:03:22",
+        "deleted": 0,
+        "grams": 2000,
+        "id": "lt8",
+        "order_id": "lo7",
+        "stage": "cuci",
+        "updated_at": "2026-12-01 00:00:00",
+        "worker": "Sari"
+      },
+      "dihapus": false,
+      "id": "lt8",
+      "tabel": "laundry_tasks",
+      "updated_at": "2026-11-30T16:00:00Z"
+    },
+    {
+      "data": {
         "bought": "2026-06-01",
         "cost": 12000000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a1",
         "life_months": 24,
@@ -3444,7 +5091,7 @@
       "data": {
         "bought": "2026-12-20",
         "cost": 3000000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a3",
         "life_months": 12,
@@ -3462,7 +5109,7 @@
       "data": {
         "bought": "2026-01-01",
         "cost": 9999999,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 1,
         "id": "a2",
         "life_months": 12,
@@ -3480,7 +5127,7 @@
       "data": {
         "bought": "2026-01-31",
         "cost": 1000000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a4",
         "life_months": 1,
@@ -3498,7 +5145,7 @@
       "data": {
         "bought": "2026-11-15",
         "cost": 4500000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a5",
         "life_months": 3,
@@ -3516,7 +5163,7 @@
       "data": {
         "bought": "2026-12-31",
         "cost": 777777,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a6",
         "life_months": 7,
@@ -3534,7 +5181,7 @@
       "data": {
         "bought": "2020-01-01",
         "cost": 2400000,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a7",
         "life_months": 12,
@@ -3552,7 +5199,7 @@
       "data": {
         "bought": "2025-12-15",
         "cost": 9876543,
-        "created_at": "2026-12-14 00:37:19",
+        "created_at": "2026-12-15 01:03:22",
         "deleted": 0,
         "id": "a8",
         "life_months": 60,

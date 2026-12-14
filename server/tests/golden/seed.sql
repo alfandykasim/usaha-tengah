@@ -113,3 +113,65 @@ INSERT INTO payments (id,transaction_id,method,amount,account,created_at) VALUES
  ('w1','t42','tunai',1000,'','2026-12-04 08:00:00'),('w2','t44','transfer',10000,'BCA','2026-12-05 08:00:00'),('w3','t45','tunai',2500,'','2026-12-12 21:15:00');
 INSERT INTO sale_items (id,transaction_id,product_id,name,qty,price,cost,discount,factor) VALUES ('i11','t45','p2','Roti',1,2500,1500,0,1),('i12','t42','p5','Beras',3,3000,2000,0,1);
 INSERT INTO shifts (id,device_code,user_id,opened_at,opening_cash,closed_at,expected_cash,counted_cash,note) VALUES ('sh4','B2','u2','2026-12-05 08:00:00',20000,'2026-12-05 20:00:00',NULL,NULL,'tanpa hitung');
+
+-- Laundry (laundry_report, laundry_wages). Upah borongan memakai pengaturan di shared_settings.
+INSERT INTO settings (key,value) VALUES ('laundry_wash_rate','1000'),('laundry_iron_rate','500');
+INSERT INTO shared_settings (id,value) VALUES ('laundry_wash_rate','1000'),('laundry_iron_rate','500');
+INSERT INTO laundry_orders (id,customer_id,service,weight_grams,price_per_kg,total,status,due_date,created_at,number,express_fee,ready_at,material_cost,discount) VALUES
+ ('lo1','c1','Cuci setrika',3000,7000,21000,'diambil','2026-12-05','2026-12-03 10:00:00','L-0001',0,'2026-12-04 15:00:00',1500,0),
+ ('lo2','c2','Cuci kering lipat',5000,6000,30000,'selesai','2026-12-04','2026-12-03 16:00:00','L-0002',3000,'2026-12-06 09:00:00',2500,2000),
+ ('lo3','c1','Bed cover',0,0,14000,'dicuci','2099-01-01','2026-12-10 09:00:00','L-0003',0,'',0,0),
+ ('lo4','c2','Setrika saja',0,0,9000,'diterima','2020-01-01','2026-12-12 12:00:00','L-0004',0,'',0,500),
+ ('lo5','c1','Cuci kering lipat',1000,6000,5000,'diambil','','2026-12-31 23:30:00','L-0005',0,'',0,0),
+ ('lo6','c1','Cuci kering lipat',1000,6000,6000,'diambil','','2027-01-01 00:00:00','L-0006',0,'',0,0),
+ ('lo7','c2','Cuci kering lipat',2000,6000,12000,'diambil','','2026-11-20 10:00:00','L-0007',0,'',0,0);
+INSERT INTO laundry_items (id,order_id,service_id,name,unit,qty,charged_qty,price,subtotal) VALUES
+ ('li1','lo1','ls-cuci-setrika','Cuci setrika','kg',3000,3000,7000,21000),
+ ('li2','lo2','ls-cuci-kering','Cuci kering lipat','kg',4500,5000,6000,30000),
+ ('li3','lo3','ls-bedcover','Bed cover','pcs',1000,1000,14000,14000),
+ ('li4','lo4','ls-setrika','Setrika saja','kg',1800,2000,4500,9000),
+ ('li5','lo5','ls-cuci-kering','Cuci kering lipat','kg',1000,1000,5000,5000),
+ ('li6','lo6','ls-cuci-kering','Cuci kering lipat','kg',1000,1000,6000,6000),
+ ('li7','lo7','ls-cuci-kering','Cuci kering lipat','kg',2000,2000,6000,12000);
+INSERT INTO laundry_tasks (id,order_id,stage,worker,grams,deleted) VALUES
+ ('lt1','lo1','cuci','Sari',3000,0),('lt2','lo1','setrika','Sari',3000,0),('lt3','lo2','cuci','Budi',5000,0),
+ ('lt4','lo2','setrika','Sari',4500,0),('lt5','lo4','setrika','Budi',1800,0),('lt6','lo2','cuci','Sari',900,1),
+ ('lt7','lo6','cuci','Budi',1000,0),('lt8','lo7','cuci','Sari',2000,0);
+
+-- Kos (kos_report): tagihan, pembayaran sebagian, bayar di muka, tagihan batal, pengembalian sisa sewa, tagihan tambahan.
+INSERT INTO rooms (id,number,monthly_price,tenant_id,deleted) VALUES ('r1','1',600000,'c1',0),('r2','2',700000,'c2',0),('r3','10',500000,NULL,0),('r4','3',400000,NULL,1);
+INSERT INTO tenancies (id,room_id,tenant_id,start_date,end_date,period_months,price) VALUES
+ ('tn1','r1','c1','2026-01-01',NULL,1,600000),('tn2','r2','c2','2026-01-01',NULL,3,2100000),('tn3','r3','c1','2026-06-01','2026-11-30',1,500000);
+INSERT INTO transactions (id,kind,module,customer_id,description,amount,method,paid,created_at,number,category,ref_id) VALUES
+ ('k1','masuk','kos','c1','Sewa kamar 1 Des',600000,'tunai',1,'2026-12-01 08:00:00','K-0001','','tn1'),
+ ('k2','masuk','kos','c2','Sewa kamar 2 Des',700000,'tunai',0,'2026-12-01 08:00:00','K-0002','','tn2'),
+ ('k3','masuk','kos','c1','Sewa kamar 10 Nov',500000,'tunai',1,'2026-11-01 08:00:00','K-0003','','tn3'),
+ ('k4','masuk','kos','c2','Sewa batal',300000,'tunai',0,'2026-12-01 08:00:00','K-0004','','tn2'),
+ ('k5','keluar','kos','c1','Sisa sewa dikembalikan',100000,'tunai',1,'2026-12-04 10:00:00','K-0005','','tn3'),
+ ('k6','masuk','kos','c1','Tagihan tambahan listrik',50000,'tunai',1,'2026-12-05 09:00:00','K-0006','Tagihan tambahan kos','tn1'),
+ ('k7','masuk','kos','c2','Sewa 3 bulan di muka',2100000,'tunai',1,'2026-11-20 09:00:00','K-0007','','tn2');
+UPDATE transactions SET voided_at='2026-12-02 08:00:00' WHERE id='k4';
+INSERT INTO rent_bills (id,room_id,tenant_id,tenancy_id,period,amount,rent,due_date,transaction_id,created_at) VALUES
+ ('rb1','r1','c1','tn1','2026-12',600000,600000,'2026-12-05','k1','2026-12-01 08:00:00'),
+ ('rb2','r2','c2','tn2','2026-12',700000,700000,'2026-12-10','k2','2026-12-01 08:00:00'),
+ ('rb3','r3','c1','tn3','2026-11',500000,500000,'2026-11-05','k3','2026-11-01 08:00:00'),
+ ('rb4','r2','c2','tn2','2026-11',300000,300000,'2026-12-20','k4','2026-12-01 08:00:00'),
+ ('rb5','r2','c2','tn2','2026-10',700000,700000,'2026-12-31','k7','2026-11-20 09:00:00'),
+ ('rb6','r1','c1','tn1','2026-11',600000,600000,'2026-12-15','k7','2026-11-20 09:00:00');
+INSERT INTO payments (id,transaction_id,method,amount,account,created_at) VALUES
+ ('ky1','k1','tunai',600000,'','2026-12-02 08:00:00'),('ky2','k2','tunai',300000,'','2026-12-10 09:00:00'),
+ ('ky3','k3','tunai',500000,'','2026-12-03 09:00:00'),('ky4','k6','tunai',50000,'','2026-12-05 09:00:00'),
+ ('ky5','k7','tunai',900000,'','2026-11-20 09:00:00'),('ky6','k7','transfer',1200000,'BCA','2026-12-08 09:00:00');
+
+-- Booking (booking_report): kapster dengan komisi, batal vs tidak datang, di luar periode, tanpa kapster.
+INSERT INTO booking_resources (id,name,commission_pct) VALUES ('br1','Andi',10),('br2','Budi',0);
+INSERT INTO bookings (id,customer_id,service,start_at,duration_min,price,status,no_show,resource_id) VALUES
+ ('b1','c1','Potong','2026-12-02 09:00',30,50000,'selesai',0,'br1'),
+ ('b2','c2','Potong','2026-12-02 09:30',30,50000,'selesai',0,'br1'),
+ ('b3','c1','Creambath','2026-12-03 14:00',60,120000,'selesai',0,'br2'),
+ ('b4','c1','Potong','2026-12-04 10:00',30,50000,'batal',0,'br1'),
+ ('b5','c2','Potong','2026-12-05 10:00',30,50000,'batal',1,'br1'),
+ ('b6','c1','Potong','2026-12-06 11:00',30,50000,'dijadwalkan',0,NULL),
+ ('b7','c2','Potong','2026-12-31 23:00',60,80000,'selesai',0,NULL),
+ ('b8','c1','Potong','2027-01-01 00:00',30,50000,'selesai',0,'br1'),
+ ('b9','c1','Potong','2026-11-30 23:59',30,50000,'selesai',0,'br1');

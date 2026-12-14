@@ -11,6 +11,9 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
 | GET | `/laporan/laba-rugi` | sama | Laba rugi periode, sama dengan laporan aplikasi desktop. `P41`, `P47` |
 | GET | `/laporan/jenis-usaha` | sama | Ringkasan laundry, kos, booking. `P43` |
+| GET | `/laporan/laundry` | sama | Laundry: omzet, express, terlambat, kg, per layanan, per hari, HPP bahan, diskon, upah borongan. Sama dengan aplikasi desktop. `P54` |
+| GET | `/laporan/kos` | sama | Sewa kos: penerimaan, ditagih, sisa, proyeksi bulanan, per kamar. Sama dengan aplikasi desktop. `P54` |
+| GET | `/laporan/booking` | sama | Booking: jadwal, selesai, batal, tidak datang, pendapatan, per kapster/tempat, per layanan, jam ramai. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
 | GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
@@ -142,6 +145,14 @@ Semua memakai `dari`, `sampai`, `kantor_id` dan membungkus hasil di `data.<kunci
 - **`kasir`** → `data.kasir`: `{ kasir: [{user_id,nama,transaksi,penjualan,batal,per_metode}], shift: [{id,kantor,kasir,dibuka,ditutup,modal_awal,seharusnya,dihitung,selisih,catatan}] }`. Nota batal dihitung terpisah dari penjualan.
 - **`pajak`** → `data.baris`: `[{periode,penjualan,ppn,pembulatan,dpp}]`, per hari bila rentang ≤ 31 hari, selain itu per bulan. `dpp = penjualan − ppn − pembulatan`. Biaya layanan dan biaya tambahan belum dipisahkan karena tidak ada kolomnya di data sinkron.
 - **`kerugian`** → `data.kerugian`: `{ rugi, kelebihan, rincian: [{produk,jenis,catatan,qty,nilai,waktu}] (maks 200), opname: [{id,kantor,waktu,pengguna,catatan,dicacah,berubah,selisih_qty,selisih_nilai}] }`. `nilai` = qty × harga modal barang saat ini.
+### Laporan Laundry, Kos, Booking (P54)
+
+Parameter `dari`, `sampai`, `kantor_id`; hasil di `data.laporan`. Angka mengikuti `laundry_report`, `laundry_wages`, `kos_report`, dan `booking_report` aplikasi UsahaKu.
+
+- **`laundry`** (menurut `created_at` pesanan): `{ pesanan, omzet, express, terlambat, kg, hpp_bahan, diskon, per_layanan: [{nama,satuan,qty,total,pesanan}], per_hari: [{tanggal,pesanan,omzet}], upah: [{pekerja,tahap,tugas,kg,upah}] }`. `express` = pesanan berbiaya express; `terlambat` = selesai setelah jatuh tempo, atau belum selesai dan hari ini (WIB) sudah lewat; `kg` = jumlah satuan `kg`. `upah` = gram tugas × tarif per kg (`laundry_wash_rate` untuk tahap `cuci`, selain itu `laundry_iron_rate`), dibulatkan ke rupiah terdekat; tugas yang dihapus tidak dihitung.
+- **`kos`**: `{ kamar, terisi, diterima, ditagih, sisa, proyeksi_bulanan, per_kamar: [{kamar,penghuni,dibayar,belum_dibayar}] }`. `diterima` = bagian tiap tagihan yang dibayar pada periode (paling banyak sebesar tagihan itu) dikurangi pengembalian sisa sewa dan ditambah pembayaran tagihan tambahan. `ditagih` dan `sisa` menurut jatuh tempo tagihan dalam periode; tagihan yang transaksinya dibatalkan tidak dihitung. `kamar` dan `terisi` adalah posisi saat ini; `proyeksi_bulanan` = harga ÷ lama periode kontrak aktif.
+- **`booking`** (menurut `start_at`): `{ total, selesai, batal, tidak_datang, pendapatan, per_sumber: [{nama,selesai,menit,pendapatan,komisi}], per_layanan: [{nama,selesai,menit,pendapatan}], per_jam: [24 angka] }`. `batal` tidak termasuk yang tidak datang; `pendapatan` hanya jadwal selesai; `komisi` = harga × persen komisi kapster; `per_jam` menghitung jadwal yang tidak batal.
+
 ### GET /laporan/jenis-usaha (P43)
 
 Parameter `dari`, `sampai`, `kantor_id`. `data.ringkasan`: `laundry { pesanan, total, per_status[{status,jumlah}] }` (menurut `created_at`), `kos { kamar, terisi, tagihan, total_tagihan }` (kamar = posisi saat ini, tidak termasuk yang dihapus; tagihan sewa menurut `created_at`), `booking { jumlah, pendapatan, per_status[] }` (menurut `start_at`; pendapatan hanya status `selesai`).

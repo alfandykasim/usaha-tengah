@@ -49,14 +49,15 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P25`** — Menu Pengguna superadmin untuk mencari akun tenant dan mereset kata sandi dengan pencabutan sesi serta audit.
 - [x] **`P26`** — Redesain landing, Masuk, dasbor, dan panel dengan komponen INA Digital yang dipakai Layanan.
 - [x] **`P27`** — Kredensial sinkron desktop dan API v2 untuk laporan opsional, pasangan UsahaKu #59.
-- [ ] **`P31`** — Kredensial sinkron dikelola Superadmin dan satu database per kantor (#45).
+- [x] **`P31`** — Kredensial sinkron dikelola Superadmin dan satu database per kantor (#45).
 - [x] **`P28`** — Terapkan layout adaptif desktop dan mobile untuk landing page serta dasbor. Rancangan ditetapkan di [bagian 4.3](dokumen/planning.md#43-rancangan-tampilan-adaptif-p28).
 - [x] **`P29`** — Monitor sinkron superadmin untuk melihat status kantor lintas tenant aktif.
-- [ ] **`P32`** — Template mobile untuk halaman form: Pengguna, Pengaturan usaha, Ganti kata sandi, Konfigurasi landing (#46).
+- [x] **`P32`** — Template mobile untuk halaman form: Pengguna, Pengaturan usaha, Ganti kata sandi, Konfigurasi landing (#46).
 - [x] **`P35`** — Personal Token sinkron punya batas kedaluwarsa (#49).
 - [x] **`P40`** — Menu Pengaturan aplikasi untuk pemilik dan manajer (#55).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P37`** — Seragamkan tombol IDDS dan jarak aksi pada daftar serta formulir (#51).
+- [x] **`P54`** — Laporan Laundry, Sewa kos, dan Booking sama dengan aplikasi desktop (diuji dengan data golden) (#68).
 - [x] **`P53`** — Susun urutan fitur, paket, isi paket, dan FAQ landing dengan seret dan panah (#67).
 - [x] **`P52`** — Filter seragam: isian cepat, tombol Filter berdrawer, chip filter aktif, Bersihkan semua (#66).
 - [x] **`P51`** — Semua daftar jadi tabel berheader 10 baris per halaman; formulir memakai drawer kanan, bukan modal (#65).
