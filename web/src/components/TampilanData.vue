@@ -44,10 +44,11 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
   <div class="flex min-w-0 flex-col gap-3" :data-mode="mode">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 v-if="judul" class="text-lg font-semibold">{{ judul }}<span v-if="jumlah !== undefined" class="ml-2 text-sm font-normal text-muted-foreground">({{ jumlah }})</span></h2>
-      <div class="ml-auto flex min-w-0 gap-1 rounded-lg border bg-card p-1 max-lg:w-full max-lg:*:flex-1" role="group" :aria-label="`Tampilan ${label}`">
+      <div class="ml-auto flex flex-wrap items-center gap-2 max-lg:w-full"><slot name="alat" />
+      <div class="flex min-w-0 gap-1 rounded-lg border bg-card p-1 max-lg:w-full max-lg:*:flex-1" role="group" :aria-label="`Tampilan ${label}`">
         <Button size="sm" :prefix-icon="List" hierarchy="tertiary" :aria-pressed="mode === 'daftar'" @click="choose('daftar')">Daftar</Button>
         <Button size="sm" :prefix-icon="LayoutGrid" hierarchy="tertiary" :aria-pressed="mode === 'kartu'" @click="choose('kartu')">Kartu</Button>
-      </div>
+      </div></div>
     </div>
     <slot :mode="mode" :desktop="desktop" />
   </div>

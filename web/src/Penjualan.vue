@@ -16,7 +16,7 @@ const emit = defineEmits<{ keluar: [] }>()
 const f = useFilterUrl()
 const per = useParam('per', 'hari')
 const kantor = ref(new Map<string, string>())
-const { data, galat } = useMuat<{ baris: Baris[] }>(
+const { data, galat, muat } = useMuat<{ baris: Baris[] }>(
   () => `/laporan/penjualan?${kueri(f.value, { per: per.value })}`,
   [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId, () => per.value],
   () => emit('keluar'),
@@ -43,7 +43,7 @@ const kolom = computed<Column[]>(() =>
   <HalamanPanel judul="Penjualan" deskripsi="Penjualan kasir per hari, barang, atau kantor." :galat="galat">
     <template #aksi><TombolEkspor v-if="data" :nama="`penjualan-${per}`" :kolom="kolom" :baris="data.baris" /></template>
     <template #alat>
-      <FilterLaporan v-model="f" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
+      <FilterLaporan v-model="f" :muat="muat" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
         <template #cari>
           <Bidang label="Tampilkan per">
             <select v-model="per" aria-label="Tampilkan per" class="isian !w-auto">

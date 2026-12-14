@@ -17,7 +17,7 @@ const f = useFilterUrl()
 const kantor = ref(new Map<string, string>())
 const cari = useParam('cari')
 const menipis = useParam('menipis')
-const { data, galat } = useMuat<Stok>(() => `/laporan/stok${kueriKantor(f.value)}`, [() => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
+const { data, galat, muat } = useMuat<Stok>(() => `/laporan/stok${kueriKantor(f.value)}`, [() => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tampil = computed(() => (data.value?.produk ?? []).filter((p) => (!menipis.value || p.menipis) && p.nama.toLowerCase().includes(cari.value.trim().toLowerCase())))
 const hanyaMenipis = computed({ get: () => menipis.value === '1', set: (v) => (menipis.value = v ? '1' : '') })
 const columns = [
@@ -32,7 +32,7 @@ const columns = [
   <HalamanPanel judul="Stok" deskripsi="Stok terakhir yang sudah tersinkron." :galat="galat">
     <template #aksi><TombolEkspor v-if="data" nama="stok" :kolom="columns" :baris="tampil" /></template>
     <template #alat>
-      <FilterLaporan v-model="f" tanpa-tanggal :chip="hanyaMenipis ? [{ kunci: 'menipis', label: 'Hanya yang menipis' }] : []" @hapus="hanyaMenipis = false" @bersihkan="hanyaMenipis = false" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
+      <FilterLaporan v-model="f" :muat="muat" tanpa-tanggal :chip="hanyaMenipis ? [{ kunci: 'menipis', label: 'Hanya yang menipis' }] : []" @hapus="hanyaMenipis = false" @bersihkan="hanyaMenipis = false" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
         <template #cari><Bidang label="Cari barang" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama barang" aria-label="Cari barang" class="isian" /></Bidang></template>
         <label class="flex min-h-11 items-center gap-2 text-sm"><input v-model="hanyaMenipis" type="checkbox" /> Hanya yang menipis</label>
       </FilterLaporan>

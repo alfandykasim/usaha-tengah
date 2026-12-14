@@ -12,6 +12,8 @@ import Lembar from './Lembar.vue'
 import { Alert, Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useParam } from '@/lib/rute'
+import GrafikBatang from './components/GrafikBatang.vue'
+import TabHalaman from './components/TabHalaman.vue'
 
 interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
 interface Catatan {
@@ -55,10 +57,17 @@ const selectedTenant = useParam('tenant', '', true)
 const tenant = ref<Tenant[]>([])
 const audit = ref<Catatan[]>([])
 const filterAksi = useParam('aksi')
+const tabAudit = useParam('tab', 'data', true)
+const TAB_AUDIT = [{ id: 'data', label: 'Data' }, { id: 'grafik', label: 'Grafik' }] as const
+const perAksi = computed(() => {
+  const hitung = new Map<string, number>()
+  for (const c of audit.value) hitung.set(c.aksi, (hitung.get(c.aksi) ?? 0) + 1)
+  return [...hitung].map(([label, nilai]) => ({ label, nilai }))
+})
 const galat = ref('')
 const info = ref('') // konfirmasi aksi yang berhasil
 const tenantBaru = ref({ nama: '', email: '', kata_sandi: '', akun_ada: false })
-const cari = ref('')
+const cari = useParam('cari')
 
 // Panel terpisah khusus mobile. Isian formulir tetap disimpan di atas, jadi tidak hilang bila layout beralih.
 const formulir = ref<'' | 'tenant'>('')
@@ -159,12 +168,13 @@ onMounted(muat)
     :galat="formulir ? '' : galat"
     :info="info"
   >
+    <template v-if="bagian === 'audit'" #tab><TabHalaman v-model="tabAudit" :tabs="TAB_AUDIT" label="Tampilan audit log" /></template>
     <template v-if="bagian === 'utama'" #aksi>
       <Button class="max-lg:w-full" :prefix-icon="Plus" data-testid="buka-tambah-tenant" @click="bukaFormulir">Tambah tenant</Button>
     </template>
 
     <template v-if="bagian === 'utama'">
-      <BilahAlat v-if="tenant.length > 5">
+      <BilahAlat v-if="tenant.length > 5" :muat="muat">
         <template #cari><Bidang label="Cari tenant" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama usaha atau email pemilik" class="isian" /></Bidang></template>
       </BilahAlat>
       <KartuData :kosong="!tenant.length || !tenantTampil.length" :pesan-kosong="tenant.length ? `Tidak ada tenant yang cocok dengan &quot;${cari}&quot;.` : 'Belum ada tenant. Tekan Tambah tenant untuk usaha pertama.'">
@@ -184,7 +194,7 @@ onMounted(muat)
     <AdminLanding v-if="bagian === 'landing'" @keluar="emit('keluar')" />
 
     <template v-if="bagian === 'audit'">
-      <BilahAlat :chip="filterAksi ? [{ kunci: 'aksi', label: `Aksi: ${filterAksi}` }] : []" @hapus="filterAksi = ''" @bersihkan="filterAksi = ''">
+      <BilahAlat :muat="muatAudit" :chip="filterAksi ? [{ kunci: 'aksi', label: `Aksi: ${filterAksi}` }] : []" @hapus="filterAksi = ''" @bersihkan="filterAksi = ''">
         <Bidang label="Jenis aksi">
           <select v-model="filterAksi" aria-label="Filter aksi" class="isian">
             <option value="">Semua aksi</option>
@@ -192,7 +202,8 @@ onMounted(muat)
           </select>
         </Bidang>
       </BilahAlat>
-      <KartuData :kosong="!audit.length" pesan-kosong="Belum ada catatan.">
+      <GrafikBatang v-if="tabAudit === 'grafik'" judul="Catatan audit per jenis aksi" :data="perAksi" />
+      <KartuData v-else :kosong="!audit.length" pesan-kosong="Belum ada catatan.">
         <TabelRekaman data-testid="audit" resource="admin-audit" label="audit log" judul="Catatan audit" :rows="audit" :row-key="(c) => String(c.id)" :columns="kolomAudit" />
       </KartuData>
     </template>

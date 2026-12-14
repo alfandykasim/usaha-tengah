@@ -5,6 +5,9 @@ import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useParam } from '@/lib/rute'
+import GrafikBatang from './components/GrafikBatang.vue'
+import TabHalaman from './components/TabHalaman.vue'
 import BilahAlat from './components/BilahAlat.vue'
 import KartuData from './components/KartuData.vue'
 import TampilanData from './components/TampilanData.vue'
@@ -32,9 +35,11 @@ const emit = defineEmits<{ keluar: [] }>()
 const rows = ref<StatusKantor[] | null>(null)
 const loading = ref(false)
 const error = ref('')
-const tenant = ref('')
-const status = ref('')
-const search = ref('')
+const tabMonitor = useParam('tab', 'data', true)
+const TAB_MONITOR = [{ id: 'data', label: 'Data' }, { id: 'grafik', label: 'Grafik' }] as const
+const tenant = useParam('tenant')
+const status = useParam('status')
+const search = useParam('cari')
 const tenants = computed(() => new Map(rows.value?.map((row) => [row.tenant_id, row.tenant])))
 const results = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -49,6 +54,11 @@ const chipFilter = computed(() => [
   ...(status.value ? [{ kunci: 'status', label: `Status: ${statuses[status.value as keyof typeof statuses]?.label ?? status.value}` }] : []),
 ])
 const hapusChip = (k: string) => (k === 'tenant' ? (tenant.value = '') : (status.value = ''))
+const perStatus = computed(() => {
+  const hitung = new Map<string, number>()
+  for (const r of results.value) hitung.set(statuses[r.status].label, (hitung.get(statuses[r.status].label) ?? 0) + 1)
+  return [...hitung].map(([label, nilai]) => ({ label, nilai }))
+})
 const hal = ref(1)
 watch(() => results.value.length, () => (hal.value = 1))
 const tampil = computed(() => results.value.slice((hal.value - 1) * PER_HALAMAN, hal.value * PER_HALAMAN))
@@ -81,6 +91,8 @@ onMounted(refresh)
       <Button hierarchy="secondary" :prefix-icon="RefreshCw" :disabled="loading" @click="refresh">{{ loading ? 'Memuat…' : 'Muat ulang' }}</Button>
     </template>
 
+    <template #tab><TabHalaman v-model="tabMonitor" :tabs="TAB_MONITOR" label="Tampilan monitor sinkron" /></template>
+
     <Alert v-if="error" role="alert" variant="critical" :message="error" />
     <p v-if="error && rows" class="text-sm text-muted-foreground">Menampilkan data dari pemuatan terakhir.</p>
     
@@ -100,7 +112,8 @@ onMounted(refresh)
           </select>
         </Bidang>
       </BilahAlat>
-      <KartuData :aria-busy="loading" :kosong="!results.length" :pesan-kosong="rows.length ? 'Tidak ada hasil yang cocok dengan filter.' : 'Belum ada tenant aktif.'">
+      <GrafikBatang v-if="tabMonitor === 'grafik'" judul="Kantor per status sinkron" :data="perStatus" />
+      <KartuData v-else :aria-busy="loading" :kosong="!results.length" :pesan-kosong="rows.length ? 'Tidak ada hasil yang cocok dengan filter.' : 'Belum ada tenant aktif.'">
         <TampilanData resource="monitor-sinkron" label="monitor sinkron" judul="Status kantor" :jumlah="results.length" v-slot="{ mode, desktop }">
           <div v-if="mode === 'daftar'" class="kartu overflow-x-auto" data-testid="sinkron-desktop">
             <table class="tabel">
