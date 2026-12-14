@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Landing page admin (#80):** seret baris kini juga bekerja di layar sentuh (pegangan menangkap gerakan jari, baris di bawah jari ditandai, gulir otomatis dekat tepi layar); mouse tetap memakai drag-drop peramban dan panah tetap ada. Perbaikan: memindahkan isi paket ke paket lain kini benar-benar bekerja (keadaan seret sebelumnya terpisah per daftar). Diuji di browser dengan sentuhan dan mouse.
 - **Uji (#79):** tes laporan gabungan dua kantor (gabungan = dua kali satu kantor, kantor terpisah sama) untuk laba rugi, arus kas, dasbor, laundry, kos, booking, kas, penjualan per kantor, dan stok. Dokumentasi zona waktu (waktu perangkat tanpa zona; hanya "hari ini" memakai WIB) di `docs/api/laporan.md`.
 - **Akun banyak usaha (P56, #78):** menu Pengguna dan Pengaturan usaha kini bisa memilih usaha (`?usaha=<id>`, hanya usaha yang menjadi keanggotaan akun; di luar itu `403`). Pemilih Usaha tampil bila akun memegang lebih dari satu usaha.
 - **Perbaikan dari uji compose produksi dan browser (#77):** `PORT` di `docker/.env` hanya mengatur port di host; port di dalam container dipaksa 3000 (sebelumnya `PORT=3100` membuat aplikasi mendengarkan di 3100 sementara compose memetakan ke 3000, sehingga tidak terhubung). Menyeret baris ke baris tepat di bawahnya kini memindahkan baris (sebelumnya tidak berpindah); baris yang diseret menempati posisi baris tujuan.
