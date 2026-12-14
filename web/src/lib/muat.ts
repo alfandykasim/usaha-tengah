@@ -31,7 +31,13 @@ export interface Filter {
   tenantId: string
 }
 export const filterAwal = (): Filter => {
-  const hariIni = new Date().toISOString().slice(0, 10)
+  // Tanggal setempat, bukan UTC: jam 00.00–07.00 WIB tanggal UTC masih kemarin sehingga periode berhenti sehari lebih awal.
+  const sekarang = new Date()
+  const hariIni = new Date(
+    sekarang.getTime() - sekarang.getTimezoneOffset() * 60000,
+  )
+    .toISOString()
+    .slice(0, 10)
   return {
     dari: `${hariIni.slice(0, 8)}01`,
     sampai: hariIni,

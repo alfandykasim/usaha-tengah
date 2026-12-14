@@ -9,7 +9,7 @@ defineProps<{ label: string; nilai: string | number; keterangan?: string; bahaya
       <span v-if="ikon" class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><component :is="ikon" :size="18" aria-hidden="true" /></span>
       {{ label }}
     </p>
-    <p class="text-2xl font-bold tabular-nums" :class="bahaya && 'text-destructive'">{{ nilai }}</p>
+    <p class="text-lg font-bold tabular-nums sm:text-2xl" :class="bahaya && 'text-destructive'">{{ nilai }}</p>
     <p v-if="keterangan || $slots.default" class="text-sm text-muted-foreground"><slot>{{ keterangan }}</slot></p>
   </div>
 </template>
