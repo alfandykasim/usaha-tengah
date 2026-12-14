@@ -1,6 +1,25 @@
-.git
-target
-node_modules
+# Daftar izin: hanya input build yang dipakai Dockerfile (web, server, migrations, Cargo). Selain itu tidak masuk context.
+**
+!Dockerfile
+!Cargo.toml
+!Cargo.lock
+!migrations
+!migrations/**
+!server
+!server/**
+!web
+!web/**
+
+# Pengecualian di dalam yang diizinkan.
 web/node_modules
 web/dist
+web/.vite
+**/node_modules
+**/target
+server/tests/golden
+**/*.test.ts
+**/*.md
 .env
+.env.*
+*.pem
+*.key
