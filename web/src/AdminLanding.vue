@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DaftarUrut from './components/DaftarUrut.vue'
 import { onMounted, ref } from 'vue'
 import { Button } from '@idds/vue'
 import Lembar from './Lembar.vue'
@@ -35,7 +36,7 @@ onMounted(async () => {
 async function simpan() {
   pesan.value = galat.value = ''
   try {
-    k.value = await api<Konten>('/admin/landing', { method: 'PUT', body: JSON.stringify(k.value) })
+    k.value = await api<Konten>('/admin/landing', { method: 'PUT', body: JSON.stringify({ ...k.value, paket: k.value.paket.map((p) => ({ ...p, fitur: p.fitur.map((x) => x.trim()).filter(Boolean) })) }) })
     pesan.value = 'Tersimpan.'
   } catch (e) {
     tangani(e)
@@ -46,7 +47,7 @@ async function simpan() {
 <template>
   <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-landing" data-testid="admin-landing">
     <h2 id="h-landing" class="text-lg font-semibold">Landing page</h2>
-    <p class="text-sm text-gray-500">Bidang kosong memakai teks bawaan (judul, subjudul, fitur, langkah) atau menyembunyikan bagian itu (harga, FAQ, kontak).</p>
+    <p class="text-sm text-muted-foreground">Susun urutan dengan pegangan seret atau panah; urutan baru tersimpan bersama tombol Simpan landing. Bidang kosong memakai teks bawaan (judul, subjudul, fitur, langkah) atau menyembunyikan bagian itu (harga, FAQ, kontak).</p>
     <form class="flex flex-col gap-3" @submit.prevent="simpan">
       <input v-model="k.judul" maxlength="120" placeholder="Judul" aria-label="Judul" class="isian" />
       <textarea v-model="k.subjudul" maxlength="300" rows="2" placeholder="Subjudul" aria-label="Subjudul" class="isian"></textarea>
@@ -58,36 +59,54 @@ async function simpan() {
       <textarea :value="baris(k.langkah)" rows="3" placeholder="Langkah cara kerja (satu per baris)" aria-label="Langkah" class="isian" @input="k.langkah = keBaris(($event.target as HTMLTextAreaElement).value)"></textarea>
 
       <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'fitur'" v-bind="panel('fitur', 'Fitur')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Fitur</legend>
-        <div v-for="(f, i) in k.fitur" :key="i" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
-          <input v-model="f.judul" maxlength="80" placeholder="Judul fitur" aria-label="Judul fitur" class="isian" />
-          <input v-model="f.isi" maxlength="300" placeholder="Isi" aria-label="Isi fitur" class="isian" />
-          <Button type="button" hierarchy="secondary" @click="k.fitur.splice(i, 1)">Hapus</Button>
-        </div>
+        <DaftarUrut :items="k.fitur" label="fitur">
+          <template #default="{ item: f, i }">
+            <div class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
+              <input v-model="f.judul" maxlength="80" placeholder="Judul fitur" aria-label="Judul fitur" class="isian" />
+              <input v-model="f.isi" maxlength="300" placeholder="Isi" aria-label="Isi fitur" class="isian" />
+              <Button type="button" hierarchy="secondary" @click="k.fitur.splice(i, 1)">Hapus</Button>
+            </div>
+          </template>
+        </DaftarUrut>
         <div><Button type="button" hierarchy="secondary" :disabled="k.fitur.length >= 12" @click="k.fitur.push({ judul: '', isi: '' })">Tambah fitur</Button></div>
       </fieldset></component>
 
       <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'paket'" v-bind="panel('paket', 'Paket harga')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Paket harga</legend>
-        <div v-for="(p, i) in k.paket" :key="i" class="flex flex-col gap-2 rounded border p-3" data-testid="paket">
-          <div class="grid gap-2 sm:grid-cols-3">
-            <input v-model="p.nama" required maxlength="40" placeholder="Nama paket" aria-label="Nama paket" class="isian" />
-            <input v-model="p.harga" required maxlength="40" placeholder="Harga (mis. Rp 150.000)" aria-label="Harga" class="isian" />
-            <input v-model="p.periode" maxlength="40" placeholder="per tahun" aria-label="Periode" class="isian" />
-          </div>
-          <textarea :value="baris(p.fitur)" rows="3" placeholder="Isi paket (satu per baris)" aria-label="Isi paket" class="isian" @input="p.fitur = keBaris(($event.target as HTMLTextAreaElement).value)"></textarea>
-          <div class="flex items-center justify-between">
-            <label class="flex items-center gap-2 text-sm"><input v-model="p.sorot" type="checkbox" /> Sorot sebagai paling dipilih</label>
-            <Button type="button" hierarchy="secondary" @click="k.paket.splice(i, 1)">Hapus paket</Button>
-          </div>
-        </div>
+        <DaftarUrut :items="k.paket" label="paket">
+          <template #default="{ item: p, i }">
+            <div class="flex flex-col gap-2" data-testid="paket">
+              <div class="grid gap-2 sm:grid-cols-3">
+                <input v-model="p.nama" required maxlength="40" placeholder="Nama paket" aria-label="Nama paket" class="isian" />
+                <input v-model="p.harga" required maxlength="40" placeholder="Harga (mis. Rp 150.000)" aria-label="Harga" class="isian" />
+                <input v-model="p.periode" maxlength="40" placeholder="per tahun" aria-label="Periode" class="isian" />
+              </div>
+              <p class="text-sm font-medium">Isi paket <span class="font-normal text-muted-foreground">(seret ke paket lain untuk memindahkan)</span></p>
+              <DaftarUrut :items="p.fitur" grup="isi-paket" label="isi paket">
+                <template #default="{ i: n }">
+                  <input v-model="p.fitur[n]" maxlength="120" placeholder="Isi paket" aria-label="Isi paket" class="isian" />
+                </template>
+              </DaftarUrut>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <Button type="button" hierarchy="secondary" size="sm" :disabled="p.fitur.length >= 15" @click="p.fitur.push('')">Tambah isi</Button>
+                <label class="flex items-center gap-2 text-sm"><input v-model="p.sorot" type="checkbox" /> Sorot sebagai paling dipilih</label>
+                <Button type="button" hierarchy="secondary" @click="k.paket.splice(i, 1)">Hapus paket</Button>
+              </div>
+            </div>
+          </template>
+        </DaftarUrut>
         <div><Button type="button" hierarchy="secondary" :disabled="k.paket.length >= 6" @click="k.paket.push({ nama: '', harga: '', periode: '', fitur: [], sorot: false })">Tambah paket</Button></div>
       </fieldset></component>
 
       <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'faq'" v-bind="panel('faq', 'Pertanyaan umum')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Pertanyaan umum</legend>
-        <div v-for="(f, i) in k.faq" :key="i" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
-          <input v-model="f.tanya" required maxlength="150" placeholder="Pertanyaan" aria-label="Pertanyaan" class="isian" />
-          <input v-model="f.jawab" required maxlength="600" placeholder="Jawaban" aria-label="Jawaban" class="isian" />
-          <Button type="button" hierarchy="secondary" @click="k.faq.splice(i, 1)">Hapus</Button>
-        </div>
+        <DaftarUrut :items="k.faq" label="pertanyaan">
+          <template #default="{ item: f, i }">
+            <div class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
+              <input v-model="f.tanya" required maxlength="150" placeholder="Pertanyaan" aria-label="Pertanyaan" class="isian" />
+              <input v-model="f.jawab" required maxlength="600" placeholder="Jawaban" aria-label="Jawaban" class="isian" />
+              <Button type="button" hierarchy="secondary" @click="k.faq.splice(i, 1)">Hapus</Button>
+            </div>
+          </template>
+        </DaftarUrut>
         <div><Button type="button" hierarchy="secondary" :disabled="k.faq.length >= 20" @click="k.faq.push({ tanya: '', jawab: '' })">Tambah pertanyaan</Button></div>
       </fieldset></component>
 
