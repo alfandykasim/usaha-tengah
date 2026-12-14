@@ -22,12 +22,17 @@ test('panah menukar urutan dan tombol batas dinonaktifkan', async () => {
   expect([...items]).toEqual(['b', 'a', 'c'])
 })
 
-test('seret pegangan ke baris lain memindahkan baris', async () => {
+test('seret pegangan ke baris lain: baris menempati posisi baris tujuan', async () => {
   const items = reactive(['a', 'b', 'c'])
   const w = pasang(items)
   await w
     .get('[aria-label="Seret untuk memindahkan butir 1"]')
     .trigger('dragstart')
-  await w.findAll('li')[2].trigger('drop')
+  await w.findAll('li')[1].trigger('drop')
   expect([...items]).toEqual(['b', 'a', 'c'])
+  await w
+    .get('[aria-label="Seret untuk memindahkan butir 3"]')
+    .trigger('dragstart')
+  await w.findAll('li')[0].trigger('drop')
+  expect([...items]).toEqual(['c', 'b', 'a'])
 })

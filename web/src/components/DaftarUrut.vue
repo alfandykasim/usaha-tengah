@@ -72,7 +72,7 @@ function lepas(ke: number) {
   selesai()
   if (!boleh() || !asal) return
   if (asal.items === props.items) {
-    geser(asal.dari, asal.dari < ke ? ke - 1 : ke)
+    geser(asal.dari, ke) // baris yang diseret menempati posisi baris tujuan (turun maupun naik)
     asal = null
     return
   }
