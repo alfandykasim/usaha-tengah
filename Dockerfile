@@ -1,8 +1,12 @@
+# syntax=docker/dockerfile:1
+# Image produksi satu-satunya: web (Vite) dibangun di stage Node, server (Rust) di stage Rust, runtime hanya berisi
+# biner + hasil build web. Dibangun lewat `docker/build.sh` (butuh ssh-agent untuk repo privat usahaku-protocol).
+
 FROM node:22-slim AS web
 RUN corepack enable
 WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build
 
@@ -16,12 +20,22 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY server/ server/
 COPY migrations/ migrations/
-RUN --mount=type=ssh cargo build --release --locked
+RUN --mount=type=ssh \
+    --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked \
+    && cp target/release/usaha-pusat /usr/local/bin/usaha-pusat
 
 FROM debian:stable-slim
+# ca-certificates: koneksi TLS ke database terkelola (mis. Neon, sslmode=require). Berjalan sebagai pengguna biasa.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --no-create-home --uid 10001 usaha
 WORKDIR /app
-COPY --from=server /src/target/release/usaha-pusat /app/usaha-pusat
+COPY --from=server /usr/local/bin/usaha-pusat /app/usaha-pusat
 COPY --from=web /web/dist /app/web
 ENV WEB_DIR=/app/web PORT=3000
 EXPOSE 3000
+USER usaha
 CMD ["/app/usaha-pusat"]

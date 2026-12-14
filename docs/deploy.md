@@ -7,6 +7,14 @@ Satu image Docker, konfigurasi lewat variabel lingkungan ([.env.example](../.env
 2. **Image dibangun di CI**, bukan di hosting. Aktifkan CI dulu: ganti nama `.gitlab-ci.yml.nonaktif` menjadi `.gitlab-ci.yml`, dan beri CI akses SSH ke repo UsahaKu (deploy key) karena `usahaku-protocol` ada di repo privat. Image masuk ke GitLab Container Registry: `registry.gitlab.com/alfandy/usaha-tengah:<sha>`.
 3. Buat akun superadmin pertama: `usaha-pusat buat-superadmin` (jalankan di dalam container).
 
+## 0b. Membangun image sendiri (tanpa CI)
+```bash
+ssh-add                      # kunci dengan akses ke repo UsahaKu (usahaku-protocol privat)
+docker/build.sh              # membangun usaha-pusat:production lalu memeriksa isinya
+docker/build.sh registry.gitlab.com/alfandy/usaha-tengah:v1   # tag lain, lalu: docker push <tag>
+```
+Image dibangun bertahap: web (Vite, `pnpm build`) → server (Rust, `cargo build --release --locked`) → runtime `debian:stable-slim` berisi hanya biner dan `web/dist`, berjalan sebagai pengguna biasa (`usaha`, uid 10001). `.dockerignore` memakai daftar izin sehingga `.env`, `target`, `node_modules`, dan dokumen tidak ikut masuk context. Skrip memeriksa: biner dan aset web ada, tidak ada `.env` atau `node_modules`, bukan root. Ukuran sekitar 150 MB. Percobaan cepat: `docker run --rm --network host --env-file .env -e PORT=3999 usaha-pusat:production` lalu `curl localhost:3999/health`.
+
 ## 1. Hosting gratis (database Neon + app di Cloud Run/Render)
 1. **Neon:** buat proyek, salin connection string → `DATABASE_URL` (tambah `?sslmode=require`).
 2. **Cloud Run / Render:** buat layanan dari image di Registry (Registry privat: pakai deploy token GitLab dengan izin `read_registry`).
