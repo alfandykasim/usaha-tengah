@@ -27,19 +27,20 @@ const bersihkan = () => {
 
 <template>
   <div class="bilah-alat">
-    <div class="flex flex-wrap items-end gap-4">
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
       <slot name="cari" />
-      <Button v-if="$slots.default" hierarchy="secondary" class="ml-auto" :prefix-icon="SlidersHorizontal" :aria-expanded="terbuka" data-testid="buka-filter" @click="buka">
+      <ul v-if="chip?.length" class="flex min-w-0 flex-1 flex-wrap items-center gap-2 self-center" aria-label="Filter aktif" data-testid="chip-filter">
+        <li v-for="c in chip" :key="c.kunci" class="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-sm text-accent-foreground">
+          {{ c.label }}
+          <button v-if="!c.tetap" type="button" class="grid size-5 place-items-center rounded-full hover:bg-background/60" :aria-label="`Hapus filter ${c.label}`" @click="emit('hapus', c.kunci)"><X :size="14" aria-hidden="true" /></button>
+        </li>
+        <li v-if="chip.some((c) => !c.tetap)"><button type="button" class="text-sm font-medium text-primary underline-offset-2 hover:underline" @click="emit('bersihkan')">Bersihkan semua</button></li>
+      </ul>
+      <p v-else-if="$slots.default && !$slots.cari" class="self-center text-sm text-muted-foreground">Tidak ada filter aktif.</p>
+      <Button v-if="$slots.default" hierarchy="secondary" class="ml-auto shrink-0" :prefix-icon="SlidersHorizontal" :aria-expanded="terbuka" data-testid="buka-filter" @click="buka">
         Filter<span v-if="chip?.some((c) => !c.tetap)" class="ml-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground" data-testid="jumlah-filter">{{ chip.filter((c) => !c.tetap).length }}</span>
       </Button>
     </div>
-    <ul v-if="chip?.length" class="flex flex-wrap items-center gap-2" aria-label="Filter aktif" data-testid="chip-filter">
-      <li v-for="c in chip" :key="c.kunci" class="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-sm text-accent-foreground">
-        {{ c.label }}
-        <button v-if="!c.tetap" type="button" class="grid size-5 place-items-center rounded-full hover:bg-background/60" :aria-label="`Hapus filter ${c.label}`" @click="emit('hapus', c.kunci)"><X :size="14" aria-hidden="true" /></button>
-      </li>
-      <li v-if="chip.some((c) => !c.tetap)"><button type="button" class="text-sm font-medium text-primary underline-offset-2 hover:underline" @click="emit('bersihkan')">Bersihkan semua</button></li>
-    </ul>
   </div>
   <Lembar v-if="terbuka" judul="Filter" cadangan="[data-testid=buka-filter]" @tutup="terbuka = false">
     <form id="form-filter" class="flex flex-col gap-4 [&_.isian]:!w-full" @submit.prevent="terapkan"><slot /></form>

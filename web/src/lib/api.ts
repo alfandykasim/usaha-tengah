@@ -26,4 +26,5 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data as T
 }
 
-export const rupiah = (n: number) => `Rp ${n.toLocaleString('id-ID')}`
+// `n || 0` mengubah -0 (hasil negasi nol) menjadi 0 supaya tidak tampil "Rp -0".
+export const rupiah = (n: number) => `Rp ${(n || 0).toLocaleString('id-ID')}`
