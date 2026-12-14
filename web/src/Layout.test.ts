@@ -155,27 +155,24 @@ test('dasbor mobile memakai kartu untuk barang terlaris, stok menipis, dan statu
   expect(w.get('[data-testid=status-kantor]').text()).toContain('Pusat')
 })
 
-test('filter mobile: Batal membuang draf, Terapkan memuat ulang, dan filter bertahan saat beralih layout', async () => {
+test('filter: menutup tanpa Terapkan membuang draf, Terapkan memuat ulang, chip menampilkan filter aktif', async () => {
   const ubah = layar('mobile')
   const fetchMock = serverPemilik()
   const w = pasang(App)
   await flushPromises()
-  const ringkas = () => w.get('[data-testid=filter-ringkas]').text()
+  const ringkas = () => w.get('[data-testid=chip-filter]').text()
   const urlRingkasan = () =>
     fetchMock.mock.calls
       .map(([url]) => url)
       .filter((url) => url.includes('/laporan/ringkasan'))
-  expect(ringkas()).toContain('Semua kantor')
+  expect(ringkas()).not.toContain('Kantor:')
 
   await w.get('[data-testid=buka-filter]').trigger('click')
   await w.get('[data-testid=lembar] select[aria-label=Kantor]').setValue('k2')
-  const batal = w
-    .findAll('[data-testid=lembar] button')
-    .find((b) => b.text() === 'Batal')
-  await batal?.trigger('click')
+  await w.get('[aria-label="Tutup panel"]').trigger('click')
   await flushPromises()
   expect(w.find('[data-testid=lembar]').exists()).toBe(false)
-  expect(ringkas()).toContain('Semua kantor')
+  expect(ringkas()).not.toContain('Kantor:')
   expect(urlRingkasan().some((url) => url.includes('k2'))).toBe(false)
 
   await w.get('[data-testid=buka-filter]').trigger('click')
@@ -185,12 +182,8 @@ test('filter mobile: Batal membuang draf, Terapkan memuat ulang, dan filter bert
   expect(ringkas()).toContain('Cabang')
   expect(urlRingkasan().at(-1)).toContain('k2')
 
-  await w.get('[data-testid=buka-filter]').trigger('click')
   await ubah('desktop')
-  expect(w.find('[data-testid=lembar]').exists()).toBe(false)
-  expect(
-    (w.get('select[aria-label=Kantor]').element as HTMLSelectElement).value,
-  ).toBe('k2')
+  expect(ringkas()).toContain('Cabang')
   expect(
     fetchMock.mock.calls.filter(([url]) => url.endsWith('/kantor')),
   ).toHaveLength(1)

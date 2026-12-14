@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { Button } from '@idds/vue'
-import { SlidersHorizontal } from '@lucide/vue'
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
-import Lembar from './Lembar.vue'
+import BilahAlat, { type ChipFilter } from './components/BilahAlat.vue'
 import { api } from '@/lib/api'
-import { useLayout } from '@/lib/layout'
-import type { Filter } from '@/lib/muat'
+import { filterAwal, type Filter } from '@/lib/muat'
 
 interface Kantor { kantor_id: string; nama: string; tenant_id?: string; tenant?: string }
-defineProps<{ tanpaTanggal?: boolean }>()
-const emit = defineEmits<{ kantor: [Kantor[]] }>()
+const props = defineProps<{ tanpaTanggal?: boolean; chip?: ChipFilter[] }>()
+const emit = defineEmits<{ kantor: [Kantor[]]; hapus: [kunci: string]; bersihkan: [] }>()
 const f = defineModel<Filter>({ required: true })
 const kantor = ref<Kantor[]>([])
-const { desktop } = useLayout()
-const idDesktop = useId()
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 // Pintasan periode: pemilik usaha kecil berpikir "hari ini / minggu ini / bulan ini", bukan tanggal.
 const PERIODE = [
@@ -25,21 +21,20 @@ const PERIODE = [
 const pilih = (target: Filter, p: (typeof PERIODE)[number]) => ({ ...target, dari: iso(p.dari()), sampai: iso(new Date()) })
 const aktif = (target: Filter, p: (typeof PERIODE)[number]) => target.dari === iso(p.dari()) && target.sampai === iso(new Date())
 
-// Mobile: filter dibuka di panel terpisah dan baru berlaku setelah Terapkan.
-// Draf dibuang bila panel ditutup (Batal, Escape) atau layout beralih ke desktop; filter yang sudah diterapkan tetap.
-const bukaFilter = ref(false)
+// Filter dibuka di drawer dan baru berlaku setelah Terapkan; draf dibuang bila drawer ditutup tanpa Terapkan.
 const draf = ref<Filter>({ ...f.value })
-function buka() {
-  draf.value = { ...f.value }
-  bukaFilter.value = true
+const buka = () => (draf.value = { ...f.value })
+const terapkan = () => Object.assign(f.value, draf.value)
+function bersihkan() {
+  f.value = filterAwal()
+  emit('bersihkan')
 }
-function terapkan() {
-  f.value = { ...draf.value }
-  bukaFilter.value = false
+function hapus(kunci: string) {
+  if (kunci === 'periode') f.value = { ...f.value, dari: filterAwal().dari, sampai: filterAwal().sampai }
+  else if (kunci === 'kantor') f.value = { ...f.value, kantorId: '' }
+  else if (kunci === 'usaha') f.value = { ...f.value, tenantId: '', kantorId: '' }
+  else emit('hapus', kunci)
 }
-watch(desktop, (d) => {
-  if (d) bukaFilter.value = false
-})
 
 const tanggal = (s: string) => new Date(`${s}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 const labelPeriode = computed(() => {
@@ -61,6 +56,15 @@ const labelKantor = computed(() => {
   return k ? namaKantor(k) : u ? `Semua kantor (${u})` : usaha.value.length > 1 ? 'Semua usaha' : 'Semua kantor'
 })
 
+const chipLaporan = computed<ChipFilter[]>(() => {
+  const awal = filterAwal()
+  const daftar: ChipFilter[] = []
+  if (!props.tanpaTanggal) daftar.push({ kunci: 'periode', label: `Periode: ${labelPeriode.value}`, tetap: f.value.dari === awal.dari && f.value.sampai === awal.sampai })
+  if (f.value.tenantId) daftar.push({ kunci: 'usaha', label: `Usaha: ${usaha.value.find(([id]) => id === f.value.tenantId)?.[1] ?? '—'}` })
+  if (f.value.kantorId) daftar.push({ kunci: 'kantor', label: `Kantor: ${labelKantor.value}` })
+  return [...daftar, ...(props.chip ?? [])]
+})
+
 onMounted(async () => {
   const daftar = await api<Kantor[]>('/kantor').catch(() => [])
   kantor.value = Array.isArray(daftar) ? daftar : []
@@ -69,78 +73,36 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="desktop" :id="idDesktop" class="contents">
+  <BilahAlat :chip="chipLaporan" @buka="buka" @terapkan="terapkan" @bersihkan="bersihkan" @hapus="hapus">
+    <template v-if="$slots.cari" #cari><slot name="cari" /></template>
     <template v-if="!tanpaTanggal">
-      <div class="flex flex-wrap gap-1 self-end rounded-lg bg-muted p-1" role="group" aria-label="Periode cepat">
+      <div class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Periode cepat">
         <Button
           v-for="p in PERIODE"
           :key="p.label"
-          size="sm"
-          :hierarchy="aktif(f, p) ? 'primary' : 'tertiary'"
-          :aria-pressed="aktif(f, p)"
-          @click="f = pilih(f, p)"
+          type="button"
+          :hierarchy="aktif(draf, p) ? 'primary' : 'tertiary'"
+          :aria-pressed="aktif(draf, p)"
+          @click="draf = pilih(draf, p)"
         >{{ p.label }}</Button>
       </div>
-      <Bidang label="Dari"><input v-model="f.dari" type="date" aria-label="Dari" class="isian !w-auto" /></Bidang>
-      <Bidang label="Sampai"><input v-model="f.sampai" type="date" aria-label="Sampai" class="isian !w-auto" /></Bidang>
+      <div class="grid grid-cols-2 gap-3">
+        <Bidang label="Dari"><input v-model="draf.dari" type="date" aria-label="Dari" class="isian" /></Bidang>
+        <Bidang label="Sampai"><input v-model="draf.sampai" type="date" aria-label="Sampai" class="isian" /></Bidang>
+      </div>
     </template>
     <Bidang v-if="usaha.length > 1" label="Usaha">
-      <select v-model="f.tenantId" aria-label="Usaha" class="isian !w-auto" @change="ubahUsaha(f)">
+      <select v-model="draf.tenantId" aria-label="Usaha" class="isian" @change="ubahUsaha(draf)">
         <option value="">Semua usaha (gabungan)</option>
         <option v-for="[id, nama] in usaha" :key="id" :value="id">{{ nama }}</option>
       </select>
     </Bidang>
     <Bidang label="Kantor">
-      <select v-model="f.kantorId" aria-label="Kantor" class="isian !w-auto">
+      <select v-model="draf.kantorId" aria-label="Kantor" class="isian">
         <option value="">Semua kantor (gabungan)</option>
-        <option v-for="k in kantorDari(f.tenantId)" :key="k.kantor_id" :value="k.kantor_id">{{ namaKantor(k) }}</option>
+        <option v-for="k in kantorDari(draf.tenantId)" :key="k.kantor_id" :value="k.kantor_id">{{ namaKantor(k) }}</option>
       </select>
     </Bidang>
-  </div>
-
-  <div v-else class="flex w-full items-center gap-3" data-testid="filter-ringkas">
-    <dl class="min-w-0 flex-1 text-sm">
-      <div v-if="!tanpaTanggal" class="flex gap-1"><dt class="text-muted-foreground">Periode:</dt><dd class="truncate font-medium">{{ labelPeriode }}</dd></div>
-      <div class="flex gap-1"><dt class="text-muted-foreground">Kantor:</dt><dd class="truncate font-medium">{{ labelKantor }}</dd></div>
-    </dl>
-    <Button hierarchy="secondary" class="shrink-0" :prefix-icon="SlidersHorizontal" :aria-expanded="bukaFilter" data-testid="buka-filter" @click="buka">Filter</Button>
-  </div>
-
-  <Lembar v-if="!desktop && bukaFilter" judul="Filter laporan" :cadangan="`#${idDesktop} button, #${idDesktop} select, [data-testid=buka-filter]`" @tutup="bukaFilter = false">
-    <form class="flex flex-col gap-4" @submit.prevent="terapkan">
-      <template v-if="!tanpaTanggal">
-        <div class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Periode cepat">
-          <Button
-            v-for="p in PERIODE"
-            :key="p.label"
-            type="button"
-            :hierarchy="aktif(draf, p) ? 'primary' : 'tertiary'"
-            :aria-pressed="aktif(draf, p)"
-            class="min-h-11"
-            @click="draf = pilih(draf, p)"
-          >{{ p.label }}</Button>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <Bidang label="Dari"><input v-model="draf.dari" type="date" aria-label="Dari" class="isian min-h-11" /></Bidang>
-          <Bidang label="Sampai"><input v-model="draf.sampai" type="date" aria-label="Sampai" class="isian min-h-11" /></Bidang>
-        </div>
-      </template>
-      <Bidang v-if="usaha.length > 1" label="Usaha">
-        <select v-model="draf.tenantId" aria-label="Usaha" class="isian min-h-11" @change="ubahUsaha(draf)">
-          <option value="">Semua usaha (gabungan)</option>
-          <option v-for="[id, nama] in usaha" :key="id" :value="id">{{ nama }}</option>
-        </select>
-      </Bidang>
-      <Bidang label="Kantor">
-        <select v-model="draf.kantorId" aria-label="Kantor" class="isian min-h-11">
-          <option value="">Semua kantor (gabungan)</option>
-          <option v-for="k in kantorDari(draf.tenantId)" :key="k.kantor_id" :value="k.kantor_id">{{ namaKantor(k) }}</option>
-        </select>
-      </Bidang>
-    </form>
-    <template #aksi>
-      <Button type="button" hierarchy="secondary" @click="bukaFilter = false">Batal</Button>
-      <Button type="button" data-testid="terapkan-filter" @click="terapkan">Terapkan</Button>
-    </template>
-  </Lembar>
+    <slot />
+  </BilahAlat>
 </template>

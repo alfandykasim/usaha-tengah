@@ -125,6 +125,7 @@ test('menu Kas dan Stok menampilkan data masing-masing; stok bisa disaring', asy
   await w.get('[data-testid=buka-stok]').trigger('click')
   await flushPromises()
   expect(w.get('[data-testid=tabel-stok]').text()).toContain('Beras')
+  await w.get('[data-testid=buka-filter]').trigger('click')
   await w.get('input[type=checkbox]').setValue(true)
   expect(w.get('[data-testid=tabel-stok]').text()).not.toContain('Beras')
   expect(w.get('[data-testid=tabel-stok]').text()).toContain('Gula')

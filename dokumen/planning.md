@@ -189,6 +189,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 - **Data:** `TampilanData` menampilkan judul dan jumlah di kiri dan pilihan Daftar/Kartu di kanan. Mode daftar = satu kartu berbingkai dengan baris berpembatas (`DaftarRekaman`; item `<li>` polos tanpa border sendiri) atau tabel `.tabel` di dalam `.kartu` (`TabelRekaman`). Mode kartu = grid kartu `p-5`.
 - **Angka ringkasan:** selalu `KartuStat` dengan ikon. Status memuat/kosong lewat `KartuData`. Padding kartu seragam `p-5`.
 - **Daftar = tabel (P51):** semua daftar desktop berupa tabel berheader (`TabelRekaman`) dengan kolom **Aksi** di kanan (slot `#aksi`); ponsel/mode Kartu menampilkan kartu berisi semua kolom. Paginasi seragam **10 baris** (`PER_HALAMAN` di `lib/paginasi.ts`). **Formulir, filter, konfirmasi memakai drawer kanan (`Lembar`)** seperti PeekDrawer aplikasi Layanan, bukan modal.
+- **Filter seragam (P52, pola admin-crud):** `BilahAlat` = isian cepat (slot `cari`) + tombol **Filter** berlencana jumlah yang membuka drawer (isian lanjutan; footer **Bersihkan semua** / **Terapkan**) + chip filter aktif yang bisa dilepas satu per satu. `FilterLaporan` memasang periode, usaha, dan kantor di drawer yang sama; halaman menambah chip lewat prop `chip`.
 - Halaman baru wajib memakai komponen ini; jangan membuat border, padding, atau judul sendiri.
 
 ## 5. Skema database (Postgres) — rencana `P2`

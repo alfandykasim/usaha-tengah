@@ -113,10 +113,10 @@ onMounted(muat)
       <Button v-if="!siap" hierarchy="secondary" @click="muat">Coba lagi</Button>
     </div>
 
-    <BilahAlat v-if="siap">
-      <Bidang label="Cari email atau nama usaha" class="min-w-0 flex-1"><input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" /></Bidang>
+    <BilahAlat v-if="siap" :chip="peran ? [{ kunci: 'peran', label: `Peran: ${peran === 'owner' ? 'Pemilik' : 'Manajer'}` }] : []" @hapus="peran = ''" @bersihkan="peran = ''">
+      <template #cari><Bidang label="Cari email atau nama usaha" class="min-w-0 flex-1"><input v-model="pencarian" :disabled="menyimpan" type="search" class="isian" /></Bidang></template>
       <Bidang label="Peran">
-        <select v-model="peran" :disabled="menyimpan" class="isian !w-auto">
+        <select v-model="peran" :disabled="menyimpan" class="isian">
           <option value="">Semua peran</option>
           <option value="owner">Pemilik</option>
           <option value="manajer">Manajer</option>

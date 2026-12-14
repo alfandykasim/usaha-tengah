@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuStat from './components/KartuStat.vue'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from '@lucide/vue'
@@ -66,7 +65,7 @@ const lowStockColumns = [
 
 <template>
   <HalamanPanel judul="Dasbor" deskripsi="Pantau omzet, transaksi, dan posisi kas pada periode yang dipilih.">
-    <BilahAlat><FilterLaporan v-model="f" /></BilahAlat>
+    <FilterLaporan v-model="f" />
     <div v-if="galat" class="flex flex-wrap items-center gap-3">
       <Alert role="alert" variant="critical" :message="galat" class="flex-1" />
       <Button hierarchy="secondary" @click="ulangi">Coba lagi</Button>

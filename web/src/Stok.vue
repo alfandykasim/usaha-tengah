@@ -2,7 +2,6 @@
 import { Badge } from '@idds/vue'
 import { computed, ref } from 'vue'
 import Bidang from './Bidang.vue'
-import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
@@ -33,11 +32,10 @@ const columns = [
   <HalamanPanel judul="Stok" deskripsi="Stok terakhir yang sudah tersinkron." :galat="galat">
     <template #aksi><TombolEkspor v-if="data" nama="stok" :kolom="columns" :baris="tampil" /></template>
     <template #alat>
-      <BilahAlat>
-        <FilterLaporan v-model="f" tanpa-tanggal @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))" />
-        <Bidang label="Cari barang"><input v-model="cari" type="search" placeholder="Nama barang" aria-label="Cari barang" class="isian !w-auto" /></Bidang>
+      <FilterLaporan v-model="f" tanpa-tanggal :chip="hanyaMenipis ? [{ kunci: 'menipis', label: 'Hanya yang menipis' }] : []" @hapus="hanyaMenipis = false" @bersihkan="hanyaMenipis = false" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
+        <template #cari><Bidang label="Cari barang" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama barang" aria-label="Cari barang" class="isian" /></Bidang></template>
         <label class="flex min-h-11 items-center gap-2 text-sm"><input v-model="hanyaMenipis" type="checkbox" /> Hanya yang menipis</label>
-      </BilahAlat>
+      </FilterLaporan>
     </template>
     <KartuData datax="tabel-stok" :memuat="!data && !galat" :kosong="!!data && !tampil.length" pesan-kosong="Tidak ada barang yang cocok.">
       <TabelRekaman v-if="data" resource="stok" label="stok" judul="Stok barang" :rows="tampil" :columns="columns" :row-key="(row) => `${row.kantor_id}-${row.produk_id}`">

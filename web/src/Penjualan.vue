@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Bidang from './Bidang.vue'
-import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
@@ -44,14 +43,15 @@ const kolom = computed<Column[]>(() =>
   <HalamanPanel judul="Penjualan" deskripsi="Penjualan kasir per hari, barang, atau kantor." :galat="galat">
     <template #aksi><TombolEkspor v-if="data" :nama="`penjualan-${per}`" :kolom="kolom" :baris="data.baris" /></template>
     <template #alat>
-      <BilahAlat>
-        <FilterLaporan v-model="f" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))" />
-        <Bidang label="Tampilkan per">
-          <select v-model="per" aria-label="Tampilkan per" class="isian !w-auto">
-            <option value="hari">Per hari</option><option value="barang">Per barang</option><option value="kantor">Per kantor</option>
-          </select>
-        </Bidang>
-      </BilahAlat>
+      <FilterLaporan v-model="f" @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
+        <template #cari>
+          <Bidang label="Tampilkan per">
+            <select v-model="per" aria-label="Tampilkan per" class="isian !w-auto">
+              <option value="hari">Per hari</option><option value="barang">Per barang</option><option value="kantor">Per kantor</option>
+            </select>
+          </Bidang>
+        </template>
+      </FilterLaporan>
     </template>
     <KartuData datax="tabel-penjualan" :memuat="!data && !galat" :kosong="!!data && !data.baris.length" pesan-kosong="Belum ada penjualan pada rentang ini.">
       <TabelRekaman v-if="data" resource="penjualan" label="penjualan" judul="Rincian penjualan" :rows="data.baris" :columns="kolom">

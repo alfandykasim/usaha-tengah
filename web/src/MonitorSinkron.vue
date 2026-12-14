@@ -44,6 +44,11 @@ const results = computed(() => {
     && (row.tenant.toLowerCase().includes(query) || row.kantor?.toLowerCase().includes(query)),
   )
 })
+const chipFilter = computed(() => [
+  ...(tenant.value ? [{ kunci: 'tenant', label: `Tenant: ${tenants.value.get(tenant.value) ?? '—'}` }] : []),
+  ...(status.value ? [{ kunci: 'status', label: `Status: ${statuses[status.value as keyof typeof statuses]?.label ?? status.value}` }] : []),
+])
+const hapusChip = (k: string) => (k === 'tenant' ? (tenant.value = '') : (status.value = ''))
 const hal = ref(1)
 watch(() => results.value.length, () => (hal.value = 1))
 const tampil = computed(() => results.value.slice((hal.value - 1) * PER_HALAMAN, hal.value * PER_HALAMAN))
@@ -80,16 +85,16 @@ onMounted(refresh)
     <p v-if="error && rows" class="text-sm text-muted-foreground">Menampilkan data dari pemuatan terakhir.</p>
     
     <template v-if="rows">
-      <BilahAlat>
-        <Bidang label="Cari usaha atau kantor" class="min-w-0 flex-1"><input v-model="search" type="search" class="isian" /></Bidang>
+      <BilahAlat :chip="chipFilter" @hapus="hapusChip" @bersihkan="tenant = status = ''">
+        <template #cari><Bidang label="Cari usaha atau kantor" class="min-w-0 flex-1"><input v-model="search" type="search" class="isian" /></Bidang></template>
         <Bidang label="Tenant">
-          <select v-model="tenant" aria-label="Tenant" class="isian !w-auto">
+          <select v-model="tenant" aria-label="Tenant" class="isian">
             <option value="">Semua tenant</option>
             <option v-for="[id, name] in tenants" :key="id" :value="id">{{ name }}</option>
           </select>
         </Bidang>
         <Bidang label="Status">
-          <select v-model="status" aria-label="Status" class="isian !w-auto">
+          <select v-model="status" aria-label="Status" class="isian">
             <option value="">Semua status</option>
             <option v-for="[id, item] in Object.entries(statuses)" :key="id" :value="id">{{ item.label }}</option>
           </select>
