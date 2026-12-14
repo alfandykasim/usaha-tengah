@@ -2,13 +2,12 @@
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
-import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
-import { useLayout } from '@/lib/layout'
 
 interface Akun {
   id: string
@@ -19,7 +18,6 @@ interface Akun {
 }
 
 const emit = defineEmits<{ keluar: [] }>()
-const { desktop } = useLayout()
 const akun = ref<Akun[]>([])
 const pencarian = ref('')
 const peran = ref('')
@@ -62,6 +60,12 @@ async function muat() {
   }
 }
 
+const kolom = [
+  { label: 'Email', value: (a: Akun) => a.email },
+  { label: 'Peran', value: (a: Akun) => namaPeran[a.role] },
+  { label: 'Status', value: (a: Akun) => (a.aktif ? 'Aktif' : 'Nonaktif') },
+  { label: 'Tenant', value: (a: Akun) => a.tenants.map((t) => t.nama).join(', ') },
+]
 async function buka(item: Akun) {
   sasaran.value = item
   sandi.value = galat.value = info.value = ''
@@ -96,12 +100,6 @@ async function simpan() {
 watch(hasil, (items) => {
   if (sasaran.value && !items.includes(sasaran.value) && !menyimpan.value) tutup()
 })
-// Saat layout berganti, formulir reset pindah antara baris (desktop) dan panel (mobile); isiannya tetap.
-watch(desktop, async () => {
-  if (!sasaran.value) return
-  await nextTick()
-  inputSandi.value?.focus()
-})
 onMounted(muat)
 </script>
 
@@ -127,32 +125,19 @@ onMounted(muat)
     </BilahAlat>
     <template v-if="siap">
       <KartuData :kosong="!hasil.length" :pesan-kosong="akun.length ? 'Tidak ada pengguna yang cocok dengan filter.' : 'Belum ada pengguna tenant.'">
-      <DaftarRekaman data-testid="akun-tenant" resource="admin-pengguna" label="pengguna tenant" judul="Daftar pengguna" :jumlah="hasil.length">
-        <li v-for="item in hasil" :key="item.id" class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="break-all font-medium">{{ item.email }}</p>
-              <p class="text-sm text-muted-foreground">{{ namaPeran[item.role] }} · {{ item.aktif ? 'Aktif' : 'Nonaktif' }} · {{ item.tenants.map(t => t.nama).join(', ') }}</p>
-            </div>
-            <Button :disabled="menyimpan" hierarchy="secondary" size="sm" @click="buka(item)">Reset kata sandi</Button>
-          </div>
-          <form v-if="sasaran?.id === item.id" class="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3" @submit.prevent="simpan">
-            <p class="text-sm">Sesi aktif pengguna ini akan diakhiri. Sampaikan kata sandi sementara secara pribadi.</p>
-            <p v-if="galat" role="alert" class="text-sm text-destructive">{{ galat }}</p>
-            <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter.">
-              <input :ref="(el) => { inputSandi = el as HTMLInputElement | null }" v-model="sandi" :disabled="menyimpan" required minlength="8" maxlength="1024" type="password" autocomplete="new-password" class="isian" />
-            </Bidang>
-            <div class="flex flex-wrap gap-2">
-              <Button :disabled="menyimpan" type="submit">{{ menyimpan ? 'Mereset…' : 'Reset dan akhiri sesi' }}</Button>
-              <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="tutup">Batal</Button>
-            </div>
-          </form>
-        </li>
-      </DaftarRekaman>
+      <TabelRekaman data-testid="akun-tenant" resource="admin-pengguna" label="pengguna tenant" judul="Daftar pengguna" :rows="hasil" :row-key="(a) => a.id" :columns="kolom">
+        <template #field="{ column, value }">
+          <span v-if="column === 'Email'" class="break-all font-medium">{{ value }}</span>
+          <template v-else>{{ value }}</template>
+        </template>
+        <template #aksi="{ row: item }">
+          <Button :disabled="menyimpan" hierarchy="secondary" size="sm" @click="buka(item)">Reset kata sandi</Button>
+        </template>
+      </TabelRekaman>
       </KartuData>
     </template>
 
-    <Lembar v-if="!desktop && sasaran" judul="Reset kata sandi" @tutup="tutup">
+    <Lembar v-if="sasaran" judul="Reset kata sandi" @tutup="tutup">
       <form class="flex flex-col gap-3" @submit.prevent="simpan">
         <p class="break-all text-sm font-medium">{{ sasaran.email }}</p>
         <p class="text-sm">Sesi aktif pengguna ini akan diakhiri. Sampaikan kata sandi sementara secara pribadi.</p>

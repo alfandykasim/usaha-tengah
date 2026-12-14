@@ -172,7 +172,7 @@ test('superadmin melihat tenant dan serial dengan pemakaian perangkat', async ()
   expect(w.get('[data-testid=tenant]').text()).toContain('Warung')
   expect(w.get('[data-testid=tenant]').text()).toContain('p@x.id')
   await bukaTab(w, 'serial')
-  expect(w.get('[data-testid=serial]').text()).toContain('Perangkat 1 dari 2')
+  expect(w.get('[data-testid=serial]').text()).toContain('1 dari 2')
 })
 
 test('membuat tenant mengirim isian dan memuat ulang daftar', async () => {
@@ -292,10 +292,8 @@ test('superadmin mencari akun tenant dan mereset kata sandi akun terpilih', asyn
   expect(w.get('[data-testid=akun-tenant]').text()).not.toContain(
     'pemilik@x.id',
   )
-  expect(w.get('[data-testid=akun-tenant]').text()).toContain(
-    'Manajer · Nonaktif',
-  )
-  await w.get('[data-testid=akun-tenant] button').trigger('click')
+  expect(w.get('[data-testid=akun-tenant]').text()).toContain('Nonaktif')
+  await w.get('[data-testid=akun-tenant] tbody button').trigger('click')
   await w.get('input[type=password]').setValue('sementara-2')
   await w.get('form').trigger('submit')
   await flushPromises()

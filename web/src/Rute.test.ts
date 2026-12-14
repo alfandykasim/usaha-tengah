@@ -124,7 +124,7 @@ test('login punya alamat sendiri', async () => {
   expect(w.text()).toContain('Masuk dengan akun usaha Anda')
 })
 
-test('tabel memecah daftar panjang per 20 baris dengan pengatur halaman seragam', async () => {
+test('tabel memecah daftar panjang per 10 baris dengan pengatur halaman seragam', async () => {
   const rows = Array.from({ length: 45 }, (_, i) => ({ n: `Baris ${i + 1}` }))
   const w = mount(TabelRekaman, {
     props: {
@@ -137,10 +137,10 @@ test('tabel memecah daftar panjang per 20 baris dengan pengatur halaman seragam'
   })
   await flushPromises()
   const hitung = () => w.findAll('tbody tr, li.kartu').length
-  expect(hitung()).toBe(20)
-  expect(w.get('[data-testid=paginasi]').text()).toContain('1–20 dari 45')
-  await w.get('[aria-label="Halaman berikutnya"]').trigger('click')
-  await w.get('[aria-label="Halaman berikutnya"]').trigger('click')
+  expect(hitung()).toBe(10)
+  expect(w.get('[data-testid=paginasi]').text()).toContain('1–10 dari 45')
+  for (let i = 0; i < 4; i++)
+    await w.get('[aria-label="Halaman berikutnya"]').trigger('click')
   expect(hitung()).toBe(5)
   expect(w.get('[data-testid=paginasi]').text()).toContain('41–45 dari 45')
 })

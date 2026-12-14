@@ -48,7 +48,7 @@ test('Pengguna desktop: tambah pengguna dibuka di panel dan matriks berupa tabel
   expect(w.find('form').exists()).toBe(false)
   expect(w.find('table').exists()).toBe(true)
   await w.get('[data-testid=buka-tambah-pengguna]').trigger('click')
-  expect(w.get('[data-testid=lembar] form').exists()).toBe(true)
+  expect(w.find('[data-testid=lembar] form').exists()).toBe(true)
 })
 
 test('Pengaturan aplikasi: akun tampil dan pilihan tampilan bisa diatur ulang', async () => {
