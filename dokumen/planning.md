@@ -41,7 +41,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | Web | **Vue 3 + Vite + Tailwind CSS v4 + INA Digital Design System (@idds/vue)** | Memakai tema ungu dan komponen yang dipakai Layanan. Disajikan Axum (`ServeDir`, fallback ke `index.html`). |
 | Repo | Satu repo (monolit): `server/` (Cargo) dan `web/` (pnpm) | Kontrak dan tipe di satu tempat. |
 | Tes & mutu | `cargo test`, `cargo clippy`, `cargo fmt`; web: Vitest + Biome | Web: pnpm, Vitest, Biome (hanya berkas `.ts`). |
-| Kemasan | **Docker** multi-stage: satu image (biner + berkas web) dan `docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
+| Kemasan | **Docker** multi-stage: satu image (biner + berkas web) dan `docker/docker-compose.yml` (app + Postgres) | Jalan di hosting mana pun dan di server sendiri. |
 | Remote | GitLab `alfandy/usaha-tengah` | Sama seperti UsahaKu. |
 
 **Riwayat keputusan** (agar tidak diperdebatkan ulang):
@@ -100,7 +100,7 @@ server/        crate Axum
 web/           Vue 3 + Vite + IDDS (@idds/vue)
 migrations/    migrasi SQL (SQLx)
 .sqlx/         metadata kueri (di-commit)
-Dockerfile, docker-compose.yml
+docker/ (Dockerfile, docker-compose.yml, docker-compose.prod.yml, build.sh, README.md)
 docs/api/      kontrak per modul
 dokumen/       rencana
 ```

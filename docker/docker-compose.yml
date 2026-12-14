@@ -1,10 +1,12 @@
+# Pengembangan: build lokal (butuh ssh-agent). Jalankan dari mana saja: docker compose -f docker/docker-compose.yml up --build
 services:
   app:
     build:
-      context: .
+      context: ..
+      dockerfile: docker/Dockerfile
       ssh: [default]
     ports: ["3000:3000"]
-    env_file: .env
+    env_file: ../.env
     environment:
       DATABASE_URL: postgresql://usaha:usaha@db:5432/usaha
     depends_on:

@@ -13,7 +13,7 @@ ssh-add                      # kunci dengan akses ke repo UsahaKu (usahaku-proto
 docker/build.sh              # membangun usaha-pusat:production lalu memeriksa isinya
 docker/build.sh registry.gitlab.com/alfandy/usaha-tengah:v1   # tag lain, lalu: docker push <tag>
 ```
-Image dibangun bertahap: web (Vite, `pnpm build`) → server (Rust, `cargo build --release --locked`) → runtime `debian:stable-slim` berisi hanya biner dan `web/dist`, berjalan sebagai pengguna biasa (`usaha`, uid 10001). `.dockerignore` memakai daftar izin sehingga `.env`, `target`, `node_modules`, dan dokumen tidak ikut masuk context. Skrip memeriksa: biner dan aset web ada, tidak ada `.env` atau `node_modules`, bukan root. Ukuran sekitar 150 MB. Percobaan cepat: `docker run --rm --network host --env-file .env -e PORT=3999 usaha-pusat:production` lalu `curl localhost:3999/health`.
+Image dibangun bertahap: web (Vite, `pnpm build`) → server (Rust, `cargo build --release --locked`) → runtime `debian:stable-slim` berisi hanya biner dan `web/dist`, berjalan sebagai pengguna biasa (`usaha`, uid 10001). `docker/Dockerfile.dockerignore` memakai daftar izin sehingga `.env`, `target`, `node_modules`, dan dokumen tidak ikut masuk context. Skrip memeriksa: biner dan aset web ada, tidak ada `.env` atau `node_modules`, bukan root. Ukuran sekitar 150 MB. Percobaan cepat: `docker run --rm --network host --env-file .env -e PORT=3999 usaha-pusat:production` lalu `curl localhost:3999/health`.
 
 ## 1. Hosting gratis (database Neon + app di Cloud Run/Render)
 1. **Neon:** buat proyek, salin connection string → `DATABASE_URL` (tambah `?sslmode=require`).
@@ -27,7 +27,7 @@ Batas: hosting yang tidur saat sepi membuat permintaan pertama lambat; aplikasi 
 
 ## 2. Server sendiri (mini PC, VPS, Raspberry Pi)
 ```bash
-cp .env.example .env     # isi PUBLIC_URL, IMAGE, POSTGRES_PASSWORD
+cd docker && cp .env.example .env    # isi PUBLIC_URL, IMAGE, POSTGRES_PASSWORD
 docker compose -f docker-compose.prod.yml up -d
 curl localhost:3000/health
 ```
@@ -35,13 +35,13 @@ Domain: arahkan DNS ke IP server (atau pakai tunnel seperti Cloudflare Tunnel bi
 
 ## 3. Pindah dari hosting gratis ke server sendiri
 1. Cadangkan data dari Neon: `pg_dump "$DATABASE_URL" -Fc -f usaha.dump`.
-2. Jalankan compose produksi di server baru (bagian 2), tunggu `db` sehat, lalu pulihkan: `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U usaha -d usaha --clean --if-exists < usaha.dump`.
+2. Jalankan compose produksi di server baru (bagian 2), tunggu `db` sehat, lalu pulihkan: `docker compose -f docker/docker-compose.prod.yml exec -T db pg_restore -U usaha -d usaha --clean --if-exists < usaha.dump`.
 3. Cek `GET /health` di alamat server baru.
 4. Pindahkan DNS domain ke server baru. Perangkat UsahaKu tidak perlu diubah; sinkron yang tertunda terkirim otomatis (idempoten).
 5. Matikan layanan lama setelah beberapa hari tanpa lalu lintas.
 
 ## 4. Pembaruan
-Ganti `IMAGE` ke tag baru, lalu `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`. Cadangkan database sebelum rilis yang membawa migrasi baru.
+Ganti `IMAGE` ke tag baru, lalu `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d`. Cadangkan database sebelum rilis yang membawa migrasi baru.
 
 ## Alamat klien dan batas permintaan
 
