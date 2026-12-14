@@ -9,7 +9,7 @@ TAG="${1:-usaha-pusat:production}"
 ssh-add -l >/dev/null 2>&1 || { echo "ssh-agent tidak aktif atau tanpa kunci: jalankan 'ssh-add' dulu." >&2; exit 1; }
 
 echo "==> Membangun $TAG"
-DOCKER_BUILDKIT=1 docker build --ssh default -t "$TAG" .
+DOCKER_BUILDKIT=1 docker build --ssh default -f docker/Dockerfile -t "$TAG" .
 
 echo "==> Memeriksa isi image (tanpa mount apa pun)"
 docker run --rm --entrypoint sh "$TAG" -c '
@@ -23,4 +23,4 @@ docker run --rm --entrypoint sh "$TAG" -c '
   echo "isi image OK (pengguna: $(id -un))"'
 
 echo "==> Selesai: $TAG ($(docker image inspect "$TAG" --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1048576}'))"
-echo "Jalankan: docker compose -f docker-compose.prod.yml up -d  (IMAGE=$TAG di .env)"
+echo "Jalankan: cd docker && docker compose -f docker-compose.prod.yml up -d  (IMAGE=$TAG di docker/.env)"
