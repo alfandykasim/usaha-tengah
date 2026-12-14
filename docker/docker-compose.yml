@@ -8,6 +8,7 @@ services:
     ports: ["3000:3000"]
     env_file: ../.env
     environment:
+      PORT: "3000"   # port di dalam container; PORT di .env hanya mengatur port di host
       DATABASE_URL: postgresql://usaha:usaha@db:5432/usaha
     depends_on:
       db:
