@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
-import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import { Check, Minus, Plus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
@@ -22,6 +22,11 @@ const info = ref('')
 const menyimpan = ref(false)
 const memuat = ref(true)
 const baru = ref({ email: '', kata_sandi: '', role: 'manajer' })
+const kolom = [
+  { label: 'Email', value: (p: Pengguna) => p.email },
+  { label: 'Peran', value: (p: Pengguna) => NAMA[p.role] },
+  { label: 'Status', value: (p: Pengguna) => (p.aktif ? 'Aktif' : 'Nonaktif') },
+]
 const reset = ref<{ id: string; sandi: string } | null>(null)
 
 const NAMA = { owner: 'Pemilik', manajer: 'Manajer' } as const
@@ -100,29 +105,22 @@ onMounted(muat)
     <template #aksi><Button :prefix-icon="Plus" data-testid="buka-tambah-pengguna" @click="formulir = true">Tambah pengguna</Button></template>
 
     <KartuData :memuat="memuat" :kosong="!memuat && !daftar.length" pesan-kosong="Belum ada pengguna.">
-      <DaftarRekaman data-testid="pengguna" resource="pengguna-tenant" label="pengguna" judul="Daftar pengguna" :jumlah="daftar.length">
-        <li v-for="p in daftar" :key="p.id" class="flex flex-col gap-3" :class="!p.aktif && 'opacity-70'">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <span class="flex flex-col">
-              <span class="font-semibold">{{ p.email }}<span v-if="p.email === props.saya" class="ml-2 text-xs font-normal text-muted-foreground">(Anda)</span></span>
-              <span class="text-sm text-muted-foreground">{{ NAMA[p.role] }} · {{ p.aktif ? 'Aktif' : 'Nonaktif' }}</span>
-            </span>
-            <span v-if="p.email !== props.saya" class="action-group">
-              <select :disabled="menyimpan" :value="p.role" :aria-label="`Peran ${p.email}`" class="isian !w-auto" @change="gantiPeran(p, $event)">
-                <option value="owner">Pemilik</option>
-                <option value="manajer">Manajer</option>
-              </select>
-              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
-              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
-            </span>
-          </div>
-          <form v-if="desktop && reset?.id === p.id" class="flex flex-wrap items-end gap-3" @submit.prevent="simpanSandi(p)">
-            <Bidang label="Kata sandi sementara baru" hint="Minimal 8 karakter."><input v-model="reset.sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
-            <Button :disabled="menyimpan" type="submit">Simpan</Button>
-            <Button :disabled="menyimpan" type="button" hierarchy="secondary" @click="reset = null">Batal</Button>
-          </form>
-        </li>
-      </DaftarRekaman>
+      <TabelRekaman data-testid="pengguna" resource="pengguna-tenant" label="pengguna" judul="Daftar pengguna" :rows="daftar" :row-key="(p) => p.id" :columns="kolom">
+        <template #field="{ row: p, column, value }">
+          <span v-if="column === 'Email'" class="font-semibold">{{ value }}<span v-if="p.email === props.saya" class="ml-2 text-xs font-normal text-muted-foreground">(Anda)</span></span>
+          <template v-else>{{ value }}</template>
+        </template>
+        <template #aksi="{ row: p }">
+          <template v-if="p.email !== props.saya">
+            <select :disabled="menyimpan" :value="p.role" :aria-label="`Peran ${p.email}`" class="isian !w-auto" @change="gantiPeran(p, $event)">
+              <option value="owner">Pemilik</option>
+              <option value="manajer">Manajer</option>
+            </select>
+            <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
+            <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+          </template>
+        </template>
+      </TabelRekaman>
     </KartuData>
 
     <Lembar v-if="formulir" judul="Tambah pengguna" cadangan="[data-testid=buka-tambah-pengguna]" @tutup="formulir = false">
@@ -139,7 +137,7 @@ onMounted(muat)
       </form>
     </Lembar>
 
-    <Lembar v-if="!desktop && reset" judul="Reset kata sandi" @tutup="reset = null">
+    <Lembar v-if="reset" judul="Reset kata sandi" @tutup="reset = null">
       <form class="flex flex-col gap-4" @submit.prevent="simpanSandi(daftar.find((x) => x.id === reset?.id)!)">
         <Bidang label="Kata sandi sementara baru" hint="Minimal 8 karakter."><input v-model="reset.sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
         <Button :disabled="menyimpan" type="submit" size="lg">Simpan</Button>

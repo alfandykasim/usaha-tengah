@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import { nextTick, onMounted, ref } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
@@ -157,23 +157,18 @@ async function buatUlangKunci() {
           <h3 id="h-kantor-sinkron" class="text-lg font-semibold">Kantor dan database terhubung</h3>
           <p class="text-sm text-muted-foreground">Satu kantor hanya menerima satu database. Lepas ikatan bila komputer diganti atau rusak.</p>
         </div>
-        <ul class="grid gap-2" aria-label="Ikatan database per kantor">
-          <li v-for="k in daftar.kantor" :key="k.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-4 py-3">
-            <span class="flex min-w-0 flex-col">
-              <span class="font-medium">{{ k.nama }}</span>
-              <span v-if="k.ikatan" class="text-sm text-muted-foreground">Terikat ke {{ k.ikatan.mesin }}, sinkron terakhir {{ waktu(k.ikatan.terakhir_pada) }}</span>
-              <span v-else class="text-sm text-muted-foreground">Belum ada database terhubung</span>
-            </span>
+        <TabelRekaman resource="ikatan-kantor" label="ikatan database per kantor" judul="Ikatan database per kantor" :rows="daftar.kantor" :row-key="(k) => k.id" :columns="[{ label: 'Kantor', value: (k) => k.nama }, { label: 'Database terhubung', value: (k) => (k.ikatan ? `${k.ikatan.mesin}, sinkron terakhir ${waktu(k.ikatan.terakhir_pada)}` : 'Belum ada database terhubung') }]">
+          <template #aksi="{ row: k }">
             <template v-if="k.ikatan">
               <Button v-if="lepasId !== k.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = k.id">Lepas ikatan</Button>
-              <span v-else class="flex flex-wrap items-center gap-2 text-sm">
-                <span>Database yang terikat berhenti dan database lain bisa menyambung.</span>
+              <template v-else>
+                <span class="text-sm">Database yang terikat berhenti dan database lain bisa menyambung.</span>
                 <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = ''">Batal</Button>
                 <Button type="button" size="sm" :disabled="sibuk" @click="lepas(k.id)">Lepas ikatan</Button>
-              </span>
+              </template>
             </template>
-          </li>
-        </ul>
+          </template>
+        </TabelRekaman>
         <p v-if="!daftar.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor. Tambahkan kantor pertama di bawah.</p>
         <form class="grid gap-2 border-t pt-4 lg:flex lg:items-end" @submit.prevent="buatKantor">
           <Bidang label="Nama kantor baru" class="min-w-0 flex-1"><input v-model="kantorBaru" class="isian" required maxlength="120" /></Bidang>
@@ -202,20 +197,20 @@ async function buatUlangKunci() {
           </div>
         </div>
 
-        <DaftarRekaman v-if="daftar.token.length" resource="token-sinkron" label="token sinkron">
-          <li v-for="t in daftar.token" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-4 py-3">
-            <span class="flex min-w-0 flex-col"><span class="font-medium">{{ t.nama }}</span><span class="text-sm text-muted-foreground">{{ t.kantor }}</span></span>
-            <span class="flex flex-wrap items-center gap-2">
-              <Badge :variant="masaToken(t.berakhir).variant" size="sm">{{ masaToken(t.berakhir).teks }}</Badge>
-              <Button v-if="cabutId !== t.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = t.id">Cabut</Button>
-              <template v-else>
-                <span class="text-sm">Semua perangkat dengan token ini berhenti mengirim.</span>
-                <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = ''">Batal</Button>
-                <Button type="button" size="sm" :disabled="sibuk" @click="cabut(t.id)">Cabut token</Button>
-              </template>
-            </span>
-          </li>
-        </DaftarRekaman>
+        <TabelRekaman v-if="daftar.token.length" resource="token-sinkron" label="token sinkron" judul="Token sinkron" :rows="daftar.token" :row-key="(t) => t.id" :columns="[{ label: 'Nama', value: (t) => t.nama }, { label: 'Kantor', value: (t) => t.kantor }, { label: 'Masa berlaku', value: (t) => masaToken(t.berakhir).teks }]">
+          <template #field="{ row: t, column, value }">
+            <Badge v-if="column === 'Masa berlaku'" :variant="masaToken(t.berakhir).variant" size="sm">{{ value }}</Badge>
+            <template v-else>{{ value }}</template>
+          </template>
+          <template #aksi="{ row: t }">
+            <Button v-if="cabutId !== t.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = t.id">Cabut</Button>
+            <template v-else>
+              <span class="text-sm">Semua perangkat dengan token ini berhenti mengirim.</span>
+              <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = ''">Batal</Button>
+              <Button type="button" size="sm" :disabled="sibuk" @click="cabut(t.id)">Cabut token</Button>
+            </template>
+          </template>
+        </TabelRekaman>
         <p v-else class="text-sm text-muted-foreground">Belum ada Personal Token aktif.</p>
       </section>
     </template>

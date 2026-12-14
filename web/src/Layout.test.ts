@@ -385,7 +385,7 @@ test('superadmin mobile: mencabut serial lewat panel konfirmasi, bukan dialog pe
   expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')
 })
 
-test('superadmin mobile: audit log hanya menampilkan waktu dan aksi, rincian di panel', async () => {
+test('superadmin mobile: audit log tampil sebagai kartu lengkap', async () => {
   layar('mobile')
   serverAdmin()
   const w = pasang(App)
@@ -394,12 +394,8 @@ test('superadmin mobile: audit log hanya menampilkan waktu dan aksi, rincian di 
   await flushPromises()
   const daftar = w.get('[data-testid=audit]').text()
   expect(daftar).toContain('tenant.buat')
-  expect(daftar).not.toContain('1.2.3.4')
-  await w.get('[data-testid=audit] button').trigger('click')
-  const rincian = w.get('[data-testid=rincian-audit]').text()
-  expect(rincian).toContain('a@x.id')
-  expect(rincian).toContain('t1')
-  expect(rincian).toContain('1.2.3.4')
+  expect(daftar).toContain('a@x.id')
+  expect(daftar).toContain('1.2.3.4')
 })
 
 test('superadmin mobile: reset kata sandi dibuka di panel terpisah', async () => {
@@ -410,7 +406,7 @@ test('superadmin mobile: reset kata sandi dibuka di panel terpisah', async () =>
   await w.get('[data-testid=buka-admin-pengguna]').trigger('click')
   await flushPromises()
   expect(w.find('input[type=password]').exists()).toBe(false)
-  await w.get('[data-testid=akun-tenant] button').trigger('click')
+  await w.get('[data-testid=akun-tenant] li button').trigger('click')
   await flushPromises()
   expect(w.get('[data-testid=lembar]').text()).toContain('manajer@x.id')
   expect(document.activeElement).toBe(

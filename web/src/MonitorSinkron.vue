@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import Paginasi from './components/Paginasi.vue'
+import { PER_HALAMAN } from '@/lib/paginasi'
 import HalamanPanel from './components/HalamanPanel.vue'
 import { Alert, Badge, Button } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import BilahAlat from './components/BilahAlat.vue'
 import KartuData from './components/KartuData.vue'
 import TampilanData from './components/TampilanData.vue'
@@ -42,6 +44,9 @@ const results = computed(() => {
     && (row.tenant.toLowerCase().includes(query) || row.kantor?.toLowerCase().includes(query)),
   )
 })
+const hal = ref(1)
+watch(() => results.value.length, () => (hal.value = 1))
+const tampil = computed(() => results.value.slice((hal.value - 1) * PER_HALAMAN, hal.value * PER_HALAMAN))
 const formatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
 const dateLabel = (row: StatusKantor) => row.terakhir_sinkron
   ? formatter.format(new Date(row.terakhir_sinkron))
@@ -98,7 +103,7 @@ onMounted(refresh)
                 <tr><th scope="col">Tenant</th><th scope="col">Kantor</th><th scope="col">Status</th><th scope="col">Sinkron terakhir</th><th scope="col">Versi skema</th></tr>
               </thead>
               <tbody>
-                <tr v-for="row in results" :key="row.kantor_id ?? row.tenant_id">
+                <tr v-for="row in tampil" :key="row.kantor_id ?? row.tenant_id">
                   <td class="font-medium">{{ row.tenant }}</td>
                   <td>{{ row.kantor ?? '—' }}</td>
                   <td><Badge :variant="statuses[row.status].variant" size="sm">{{ statuses[row.status].label }}</Badge></td>
@@ -110,7 +115,7 @@ onMounted(refresh)
           </div>
 
           <ul v-else class="grid gap-3" :class="desktop && 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'" data-testid="sinkron-mobile">
-            <li v-for="row in results" :key="row.kantor_id ?? row.tenant_id" class="kartu flex flex-col gap-3 p-5">
+            <li v-for="row in tampil" :key="row.kantor_id ?? row.tenant_id" class="kartu flex flex-col gap-3 p-5">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0 wrap-anywhere">
                   <p class="font-semibold">{{ row.tenant }}</p>
@@ -124,6 +129,7 @@ onMounted(refresh)
               </dl>
             </li>
           </ul>
+          <Paginasi v-model="hal" :total="results.length" :per-halaman="PER_HALAMAN" />
         </TampilanData>
       </KartuData>
     </template>

@@ -4,7 +4,7 @@ import { Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
-import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import { api } from '@/lib/api'
 
 export interface SerialTenant { id: string; nama: string; berakhir: string | null; status: string; maks_perangkat: number; perangkat_terpakai: number }
@@ -124,19 +124,15 @@ const cabut = async () => {
     </div>
 
     <p v-if="!serial.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tenant ini belum punya serial. Tekan <strong>Buat serial</strong> untuk menerbitkan serial baru.</p>
-    <DaftarRekaman data-testid="serial" resource="tenant-serial" label="serial">
-      <li v-for="s in serial" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 px-4 py-3">
-        <span class="flex min-w-0 flex-col gap-0.5">
-          <span class="font-medium wrap-anywhere">{{ s.nama }}</span>
-          <span class="text-sm text-muted-foreground">Berlaku sampai {{ tanggal(s.berakhir) }}</span>
-          <span class="text-sm text-muted-foreground">Perangkat {{ s.perangkat_terpakai }} dari {{ s.maks_perangkat }}</span>
-        </span>
-        <span class="flex items-center justify-between gap-3">
-          <Badge :variant="status(s).variant" size="sm">{{ status(s).teks }}</Badge>
-          <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" :aria-label="`Cabut serial ${s.nama}`" @click="akanDicabut = s">Cabut</Button>
-        </span>
-      </li>
-    </DaftarRekaman>
+    <TabelRekaman v-if="serial.length" data-testid="serial" resource="tenant-serial" label="serial" judul="Serial" :rows="serial" :row-key="(s) => s.id" :columns="[{ label: 'Nama', value: (s) => s.nama }, { label: 'Berlaku sampai', value: (s) => tanggal(s.berakhir) }, { label: 'Perangkat', value: (s) => `${s.perangkat_terpakai} dari ${s.maks_perangkat}` }, { label: 'Status', value: (s) => status(s).teks }]">
+      <template #field="{ row: s, column, value }">
+        <Badge v-if="column === 'Status'" :variant="status(s).variant" size="sm">{{ value }}</Badge>
+        <template v-else>{{ value }}</template>
+      </template>
+      <template #aksi="{ row: s }">
+        <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" :aria-label="`Cabut serial ${s.nama}`" @click="akanDicabut = s">Cabut</Button>
+      </template>
+    </TabelRekaman>
 
     <Lembar v-if="formulir === 'buat'" judul="Buat serial baru" @tutup="formulir = ''">
       <form class="flex flex-col gap-4" @submit.prevent="kirimBuat">

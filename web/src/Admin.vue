@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ChevronRight, Plus } from '@lucide/vue'
-import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
-import Paginasi from './components/Paginasi.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
@@ -12,8 +11,6 @@ import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import { Alert, Button } from '@idds/vue'
 import { api } from '@/lib/api'
-import { useLayout } from '@/lib/layout'
-import { usePaginasi } from '@/lib/paginasi'
 import { useParam } from '@/lib/rute'
 
 interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
@@ -53,7 +50,6 @@ const AKSI = [
 const props = defineProps<{ bagian: 'utama' | 'audit' | 'landing' }>()
 const JUDUL = { utama: 'Tenant', audit: 'Audit log', landing: 'Landing page' }
 const emit = defineEmits<{ keluar: []; lihat: [] }>()
-const { desktop } = useLayout()
 // Tenant yang dibuka dan filter audit ada di URL (?tenant=, ?aksi=) agar bisa dibagikan dan tahan dimuat ulang.
 const selectedTenant = useParam('tenant', '', true)
 const tenant = ref<Tenant[]>([])
@@ -66,15 +62,22 @@ const cari = ref('')
 
 // Panel terpisah khusus mobile. Isian formulir tetap disimpan di atas, jadi tidak hilang bila layout beralih.
 const formulir = ref<'' | 'tenant'>('')
-const rincian = ref<Catatan | null>(null)
-watch(desktop, (d) => {
-  if (d) rincian.value = null
-})
 
 const tenantTampil = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return q ? tenant.value.filter((t) => t.nama.toLowerCase().includes(q) || t.pemilik.some((p) => p.email.toLowerCase().includes(q))) : tenant.value
 })
+const kolomTenant = [
+  { label: 'Tenant', value: (t: Tenant) => t.nama },
+  { label: 'Pemilik', value: (t: Tenant) => t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' },
+]
+const kolomAudit = [
+  { label: 'Waktu', value: (c: Catatan) => waktu(c) },
+  { label: 'Aksi', value: (c: Catatan) => c.aksi },
+  { label: 'Aktor', value: (c: Catatan) => c.aktor?.email ?? '—' },
+  { label: 'Target', value: (c: Catatan) => c.target },
+  { label: 'Alamat IP', value: (c: Catatan) => c.ip },
+]
 const waktu = (c: Catatan) => c.waktu.replace('T', ' ').replace('Z', ' UTC')
 
 function tangani(e: unknown) {
@@ -141,8 +144,6 @@ async function muatAudit() {
 }
 
 watch(filterAksi, muatAudit)
-const { tampil: tenantHal, halaman: halTenant, total: totalTenant } = usePaginasi(tenantTampil, 10)
-const { tampil: auditHal, halaman: halAudit, total: totalAudit } = usePaginasi(audit, 25)
 onMounted(muat)
 </script>
 
@@ -167,16 +168,16 @@ onMounted(muat)
         <Bidang label="Cari tenant" class="min-w-0 flex-1"><input v-model="cari" type="search" placeholder="Nama usaha atau email pemilik" class="isian" /></Bidang>
       </BilahAlat>
       <KartuData :kosong="!tenant.length || !tenantTampil.length" :pesan-kosong="tenant.length ? `Tidak ada tenant yang cocok dengan &quot;${cari}&quot;.` : 'Belum ada tenant. Tekan Tambah tenant untuk usaha pertama.'">
-        <DaftarRekaman data-testid="tenant" resource="admin-tenant" label="tenant" judul="Daftar tenant" :jumlah="tenant.length">
-          <li v-for="t in tenantHal" :key="t.id" class="flex flex-wrap items-center justify-between gap-3">
-            <span class="flex min-w-0 flex-col"><span class="font-semibold wrap-anywhere">{{ t.nama }}</span><span class="text-sm text-muted-foreground wrap-anywhere">{{ t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' }}</span></span>
-            <span class="action-group">
-              <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
-              <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
-            </span>
-          </li>
-        </DaftarRekaman>
-        <Paginasi v-model="halTenant" :total="totalTenant" :per-halaman="10" />
+        <TabelRekaman data-testid="tenant" resource="admin-tenant" label="tenant" judul="Daftar tenant" :rows="tenantTampil" :row-key="(t) => t.id" :columns="kolomTenant">
+          <template #field="{ column, value }">
+            <span v-if="column === 'Tenant'" class="font-semibold wrap-anywhere">{{ value }}</span>
+            <template v-else>{{ value }}</template>
+          </template>
+          <template #aksi="{ row: t }">
+            <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
+            <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
+          </template>
+        </TabelRekaman>
       </KartuData>
     </template>
 
@@ -192,26 +193,7 @@ onMounted(muat)
         </Bidang>
       </BilahAlat>
       <KartuData :kosong="!audit.length" pesan-kosong="Belum ada catatan.">
-        <DaftarRekaman data-testid="audit" resource="admin-audit" label="audit log" judul="Catatan audit" :jumlah="totalAudit">
-          <!-- Desktop: satu baris lengkap. Mobile: waktu dan aksi saja; aktor, target, dan IP ada di rincian. -->
-          <li v-for="c in auditHal" :key="c.id" class="text-sm">
-            <div v-if="desktop" class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <time :datetime="c.waktu" class="text-muted-foreground">{{ waktu(c) }}</time>
-              <strong>{{ c.aksi }}</strong>
-              <span>{{ c.aktor?.email ?? '—' }}</span>
-              <span v-if="c.target" class="text-muted-foreground">{{ c.target }}</span>
-              <span v-if="c.ip" class="text-muted-foreground">{{ c.ip }}</span>
-            </div>
-            <button v-else type="button" class="flex min-h-11 w-full items-center justify-between gap-2 text-left" :aria-label="`Rincian ${c.aksi} ${waktu(c)}`" @click="rincian = c">
-              <span class="min-w-0">
-                <strong class="block wrap-anywhere">{{ c.aksi }}</strong>
-                <time :datetime="c.waktu" class="text-muted-foreground">{{ waktu(c) }}</time>
-              </span>
-              <ChevronRight :size="18" class="shrink-0 text-muted-foreground" aria-hidden="true" />
-            </button>
-          </li>
-        </DaftarRekaman>
-        <Paginasi v-model="halAudit" :total="totalAudit" :per-halaman="25" />
+        <TabelRekaman data-testid="audit" resource="admin-audit" label="audit log" judul="Catatan audit" :rows="audit" :row-key="(c) => String(c.id)" :columns="kolomAudit" />
       </KartuData>
     </template>
 
@@ -229,14 +211,5 @@ onMounted(muat)
       </form>
     </Lembar>
 
-    <Lembar v-if="!desktop && rincian" judul="Rincian audit" @tutup="rincian = null">
-      <dl class="grid gap-3 text-sm" data-testid="rincian-audit">
-        <div><dt class="text-muted-foreground">Waktu</dt><dd><time :datetime="rincian.waktu">{{ waktu(rincian) }}</time></dd></div>
-        <div><dt class="text-muted-foreground">Aksi</dt><dd class="font-medium wrap-anywhere">{{ rincian.aksi }}</dd></div>
-        <div><dt class="text-muted-foreground">Aktor</dt><dd class="wrap-anywhere">{{ rincian.aktor?.email ?? '—' }}</dd></div>
-        <div><dt class="text-muted-foreground">Target</dt><dd class="wrap-anywhere">{{ rincian.target ?? '—' }}</dd></div>
-        <div><dt class="text-muted-foreground">Alamat IP</dt><dd>{{ rincian.ip ?? '—' }}</dd></div>
-      </dl>
-    </Lembar>
   </HalamanPanel>
 </template>

@@ -1,10 +1,13 @@
 import { computed, type MaybeRefOrGetter, toValue, watch } from 'vue'
 import { useParam } from './rute'
 
+/** Jumlah baris per halaman di semua daftar dan tabel. */
+export const PER_HALAMAN = 10
+
 /** Paginasi sisi klien untuk daftar yang sudah dimuat. Nomor halaman ada di URL (`?<nama>=`), mulai dari 1. */
 export function usePaginasi<T>(
   baris: MaybeRefOrGetter<T[]>,
-  perHalaman = 20,
+  perHalaman = PER_HALAMAN,
   nama = 'hal',
 ) {
   const param = useParam(nama, '1')

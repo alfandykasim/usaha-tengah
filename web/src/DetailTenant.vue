@@ -2,7 +2,7 @@
 import { Badge, Button } from '@idds/vue'
 import { ArrowLeft, Building2, KeyRound, LayoutDashboard, RefreshCw, Users } from '@lucide/vue'
 import { ref, watch } from 'vue'
-import DaftarRekaman from './components/DaftarRekaman.vue'
+import TabelRekaman from './components/TabelRekaman.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuStat from './components/KartuStat.vue'
 import TabHalaman from './components/TabHalaman.vue'
@@ -114,15 +114,11 @@ watch(() => props.tenantId, load, { immediate: true })
         <section v-else-if="tab === 'pengguna'" class="kartu flex flex-col gap-3 p-5" aria-labelledby="detail-pengguna">
           <h2 id="detail-pengguna" class="text-lg font-semibold">Pengguna</h2>
           <p v-if="!data.pengguna.length" class="text-sm text-muted-foreground">Belum ada pengguna tenant.</p>
-          <DaftarRekaman v-else resource="detail-tenant-pengguna" label="pengguna tenant">
-            <li v-for="user in data.pengguna" :key="user.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 px-4 py-3">
-              <div>
-                <p class="font-medium">{{ user.email }}</p>
-                <p class="text-sm text-muted-foreground">{{ user.role === 'owner' ? 'Pemilik' : 'Manajer' }} · {{ user.aktif ? 'Aktif' : 'Nonaktif' }}</p>
-              </div>
+          <TabelRekaman v-else resource="detail-tenant-pengguna" label="pengguna tenant" :rows="data.pengguna" :row-key="(u) => u.id" :columns="[{ label: 'Email', value: (u) => u.email }, { label: 'Peran', value: (u) => (u.role === 'owner' ? 'Pemilik' : 'Manajer') }, { label: 'Status', value: (u) => (u.aktif ? 'Aktif' : 'Nonaktif') }]">
+            <template #aksi="{ row: user }">
               <Button v-if="data.aktif && user.aktif && user.role === 'owner'" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai</Button>
-            </li>
-          </DaftarRekaman>
+            </template>
+          </TabelRekaman>
           <form class="grid gap-2 border-t pt-3 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="tambahPemilik">
             <div class="grid gap-1">
               <label for="email-pemilik-ada" class="text-sm font-medium">Hubungkan akun pemilik yang sudah ada</label>
@@ -137,12 +133,7 @@ watch(() => props.tenantId, load, { immediate: true })
         <section v-else-if="tab === 'kantor'" class="kartu flex flex-col gap-3 p-5" aria-labelledby="detail-kantor">
           <h2 id="detail-kantor" class="text-lg font-semibold">Kantor</h2>
           <p v-if="!data.kantor.length" class="text-sm text-muted-foreground">Belum ada kantor. Tambahkan di tab Sinkron.</p>
-          <DaftarRekaman v-else resource="detail-tenant-kantor" label="kantor tenant">
-            <li v-for="office in data.kantor" :key="office.id" class="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/50 px-4 py-3">
-              <p class="font-medium">{{ office.nama }}</p>
-              <p class="text-sm text-muted-foreground">{{ office.terakhir_sinkron ? dateTime.format(new Date(office.terakhir_sinkron)) : 'Belum pernah sinkron' }}</p>
-            </li>
-          </DaftarRekaman>
+          <TabelRekaman v-else resource="detail-tenant-kantor" label="kantor tenant" :rows="data.kantor" :row-key="(o) => o.id" :columns="[{ label: 'Kantor', value: (o) => o.nama }, { label: 'Sinkron terakhir', value: (o) => (o.terakhir_sinkron ? dateTime.format(new Date(o.terakhir_sinkron)) : 'Belum pernah sinkron') }]" />
         </section>
 
         <SerialTenant v-else-if="tab === 'serial'" :tenant="{ id: data.id, nama: data.nama }" :serial="data.serial" @berubah="load" @keluar="emit('keluar')" />

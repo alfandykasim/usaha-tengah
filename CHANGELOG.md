@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P51, #65):** semua daftar (tenant, pengguna, kantor, perangkat, audit, serial, token, dll.) memakai tabel berheader yang sama dengan kolom Aksi dan paginasi 10 baris; ponsel menampilkan kartu. Formulir dan konfirmasi memakai drawer kanan yang bisa diseret lebarnya (seperti aplikasi Layanan), bukan modal.
 - **Web (P50, #64):** tampilan semua menu diseragamkan: header dengan aksi di kanan, satu kartu filter, daftar berpembatas dalam satu kartu atau tabel seragam, kartu statistik berikon, padding kartu sama. Standar tercatat di `dokumen/planning.md` §4.6.
 - **Web (P49, #63):** semua menu memakai kerangka dan komponen yang sama (HalamanPanel, TabHalaman, BilahAlat, KartuStat, KartuData, Paginasi). Setiap halaman punya URL sendiri (`/panel/<halaman>`, `/masuk`), tab dan filter ada di query (`?tab=`, `?dari=&sampai=&kantor=`, `?tenant=`), dan daftar panjang dipaginasi 20 baris. Tombol Kembali dan muat ulang memulihkan halaman.
 - **Akun banyak usaha (P48, #62):** satu akun pemilik bisa memegang beberapa usaha. Laporan menggabungkan semua usaha atau memilih satu lewat filter **Usaha** (`tenant_id`). Serial, sambungan sinkron, dan konfigurasi tetap per usaha. Superadmin menghubungkan akun yang sudah ada saat membuat tenant atau lewat Detail Tenant → Pengguna. `/auth/saya` menambah `usaha`. Menu Pengguna dan Pengaturan usaha masih memakai usaha pertama akun.
