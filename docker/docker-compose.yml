@@ -1,4 +1,4 @@
-# Pengembangan: build lokal (butuh ssh-agent). Jalankan dari mana saja: docker compose -f docker/docker-compose.yml up --build
+# Pengembangan: build lokal (butuh ssh-agent). Jalankan dari mana saja: docker compose -p container-usahaku -f docker/docker-compose.yml up --build
 services:
   app:
     build:

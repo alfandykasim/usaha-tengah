@@ -28,20 +28,20 @@ Batas: hosting yang tidur saat sepi membuat permintaan pertama lambat; aplikasi 
 ## 2. Server sendiri (mini PC, VPS, Raspberry Pi)
 ```bash
 cd docker && cp .env.example .env    # isi PUBLIC_URL, IMAGE, POSTGRES_PASSWORD
-docker compose -f docker-compose.prod.yml up -d
+docker compose -p container-usahaku -f docker-compose.prod.yml up -d
 curl localhost:3000/health
 ```
 Domain: arahkan DNS ke IP server (atau pakai tunnel seperti Cloudflare Tunnel bila tanpa IP publik) dan pasang reverse proxy HTTPS (Caddy/nginx) ke port 3000.
 
 ## 3. Pindah dari hosting gratis ke server sendiri
 1. Cadangkan data dari Neon: `pg_dump "$DATABASE_URL" -Fc -f usaha.dump`.
-2. Jalankan compose produksi di server baru (bagian 2), tunggu `db` sehat, lalu pulihkan: `docker compose -f docker/docker-compose.prod.yml exec -T db pg_restore -U usaha -d usaha --clean --if-exists < usaha.dump`.
+2. Jalankan compose produksi di server baru (bagian 2), tunggu `db` sehat, lalu pulihkan: `docker compose -p container-usahaku -f docker/docker-compose.prod.yml exec -T db pg_restore -U usaha -d usaha --clean --if-exists < usaha.dump`.
 3. Cek `GET /health` di alamat server baru.
 4. Pindahkan DNS domain ke server baru. Perangkat UsahaKu tidak perlu diubah; sinkron yang tertunda terkirim otomatis (idempoten).
 5. Matikan layanan lama setelah beberapa hari tanpa lalu lintas.
 
 ## 4. Pembaruan
-Ganti `IMAGE` ke tag baru, lalu `docker compose -f docker/docker-compose.prod.yml pull && docker compose -f docker/docker-compose.prod.yml up -d`. Cadangkan database sebelum rilis yang membawa migrasi baru.
+Ganti `IMAGE` ke tag baru, lalu `docker compose -p container-usahaku -f docker/docker-compose.prod.yml pull && docker compose -p container-usahaku -f docker/docker-compose.prod.yml up -d`. Cadangkan database sebelum rilis yang membawa migrasi baru.
 
 ## Alamat klien dan batas permintaan
 

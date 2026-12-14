@@ -73,7 +73,7 @@ Tes server memakai `#[sqlx::test]`: tiap tes membuat database sementara sendiri,
 
 ## Docker
 ```bash
-docker compose -f docker/docker-compose.yml up --build   # pengembangan: build lokal, butuh ssh-agent
+docker compose -p container-usahaku -f docker/docker-compose.yml up --build   # pengembangan: build lokal, butuh ssh-agent
 docker/build.sh                                          # membangun image produksi (lihat docker/README.md)
 ```
 Panduan deploy dan pindah hosting: [docs/deploy.md](docs/deploy.md).

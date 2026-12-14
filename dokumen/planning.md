@@ -66,7 +66,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 | **Render** | Web service gratis | Tidur setelah ±15 menit sepi, bangun lambat. Mudah dipakai. |
 | **Koyeb** | Satu layanan kecil (512 MB) | Laporan tentang perilaku tidur berbeda-beda; cek. |
 | **Oracle Cloud (VM Always Free)** | VM selalu hidup | Daftar ketat; dikelola sendiri. |
-| **Server sendiri** (mini PC, VPS, Raspberry Pi) | Biaya listrik/sewa | `docker compose up -d` + domain/tunnel. |
+| **Server sendiri** (mini PC, VPS, Raspberry Pi) | Biaya listrik/sewa | `docker compose -p container-usahaku up -d` + domain/tunnel. |
 | ~~Vercel Hobby~~ | **Tidak boleh** | Syarat Hobby hanya untuk pemakaian non-komersial; aplikasi ini komersial (jual lisensi). Vercel juga tidak cocok untuk biner Rust yang berjalan terus. |
 | Fly.io, Railway | Tidak lagi gratis penuh | Hanya kredit/uji coba. |
 
@@ -76,7 +76,7 @@ Bukan tujuan tahap ini: sinkron dua arah dari pusat ke kantor, pembayaran/langga
 
 1. Siapkan mesin dengan Docker.
 2. `pg_dump` dari database lama, lalu pulihkan ke Postgres di `docker-compose`.
-3. Salin `.env` (ubah `DATABASE_URL` dan `PUBLIC_URL`), jalankan `docker compose up -d`.
+3. Salin `.env` (ubah `DATABASE_URL` dan `PUBLIC_URL`), jalankan `docker compose -p container-usahaku up -d`.
 4. Arahkan domain ke server (A record atau tunnel); HTTPS lewat reverse proxy (dipilih saat `P10`).
 5. Domain sama → aplikasi pelanggan tidak perlu diubah.
 
