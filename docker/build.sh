@@ -23,4 +23,4 @@ docker run --rm --entrypoint sh "$TAG" -c '
   echo "isi image OK (pengguna: $(id -un))"'
 
 echo "==> Selesai: $TAG ($(docker image inspect "$TAG" --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1048576}'))"
-echo "Jalankan: cd docker && docker compose -f docker-compose.prod.yml up -d  (IMAGE=$TAG di docker/.env)"
+echo "Jalankan: cd docker && docker compose -p container-usahaku -f docker-compose.prod.yml up -d  (IMAGE=$TAG di docker/.env)"

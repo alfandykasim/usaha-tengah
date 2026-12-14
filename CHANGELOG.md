@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Docker (#76):** semua perintah `docker compose` di panduan memakai `-p container-usahaku` (nama proyek tetap). Catatan di `docker/README.md`: volume data bernama `container-usahaku_pgdata`, jadi data dari proyek lama dipindah lewat `pg_dump`.
 - **Docker (#75):** semua konfigurasi Docker dipindah ke folder `docker/`: `Dockerfile`, `Dockerfile.dockerignore`, `docker-compose.yml`, `docker-compose.prod.yml`, `.env.example`, `build.sh`, dan `README.md`. Konteks build tetap root repo. Perintah compose kini `docker compose -f docker/docker-compose.yml ...`; compose produksi membaca `docker/.env`.
 - **Docker (#74):** image produksi diperketat: cache build (pnpm, cargo), runtime berjalan sebagai pengguna biasa dengan `ca-certificates`, `.dockerignore` berupa daftar izin, dan skrip `docker/build.sh` yang membangun lalu memeriksa isi image (tanpa `.env`/`node_modules`, bukan root). Panduan di `docs/deploy.md` §0b.
 - **Web (#73):** form Landing page admin dirapikan: tiap isian punya label dan petunjuk (bukan hanya placeholder), bagian dikelompokkan menjadi kartu Teks utama, Kontak, Fitur, Paket harga, dan Pertanyaan umum, judul ganda dihapus, dan tombol Simpan landing menempel di bawah layar.

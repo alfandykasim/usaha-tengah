@@ -6,7 +6,7 @@ DATABASE_URL=postgresql://... scripts/backup.sh /var/cadangan   # simpan 14 hari
 ```
 Jadwalkan harian dengan cron, mis. `0 2 * * * cd /opt/usaha && DATABASE_URL=... scripts/backup.sh /var/cadangan`.
 
-- Server sendiri dengan compose produksi: `docker compose -f docker/docker-compose.prod.yml exec -T db pg_dump -U usaha -Fc usaha > cadangan.dump`.
+- Server sendiri dengan compose produksi: `docker compose -p container-usahaku -f docker/docker-compose.prod.yml exec -T db pg_dump -U usaha -Fc usaha > cadangan.dump`.
 - **Salinan di server yang sama bukan cadangan sungguhan.** Salin folder cadangan ke tempat lain (disk luar, penyimpanan awan) secara berkala.
 - Neon/Supabase: tetap buat cadangan sendiri; fitur bawaan paket gratis terbatas.
 
@@ -18,6 +18,6 @@ pg_restore -d "$DATABASE_URL" --clean --if-exists usaha-YYYYMMDD-HHMMSS.dump
 
 ## Pemantauan
 - **Hidup/mati:** pantau `GET /health` dari luar (UptimeRobot, Better Stack, atau cron `curl -fsS`). `200` = sehat; `503` = database tidak terjangkau. Pemantau berkala juga mencegah hosting gratis tidur.
-- **Log:** server menulis ke stdout; tingkat diatur `RUST_LOG` (`info` bawaan). `docker compose -f docker/docker-compose.prod.yml logs -f app`.
+- **Log:** server menulis ke stdout; tingkat diatur `RUST_LOG` (`info` bawaan). `docker compose -p container-usahaku -f docker/docker-compose.prod.yml logs -f app`.
 - **Disk database:** pantau ukuran (`SELECT pg_size_pretty(pg_database_size('usaha'))`); batas gratis Neon sekitar 1 GB.
 - Pelacak galat (mis. Sentry) belum dipasang; tambahkan bila pelanggan sudah banyak.

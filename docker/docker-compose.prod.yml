@@ -1,5 +1,5 @@
 # Produksi / server sendiri: menjalankan image jadi dari CI (tanpa build di server).
-# Pakai: cd docker && cp .env.example .env (isi nilainya) && docker compose -f docker-compose.prod.yml up -d
+# Pakai: cd docker && cp .env.example .env (isi nilainya) && docker compose -p container-usahaku -f docker-compose.prod.yml up -d
 services:
   app:
     image: ${IMAGE:?isi IMAGE di .env (mis. registry.gitlab.com/alfandy/usaha-tengah:<tag>)}
