@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import HalamanPanel from './components/HalamanPanel.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import PilihUsaha from './components/PilihUsaha.vue'
+import { denganUsaha } from '@/lib/usaha'
+import { useParam } from '@/lib/rute'
 import Bidang from './Bidang.vue'
 import { useLayout } from '@/lib/layout'
 import { Button } from '@idds/vue'
@@ -12,6 +15,8 @@ interface Profil {
   telepon: string | null
 }
 
+const props = defineProps<{ usaha?: { id: string; nama: string }[] }>()
+const pilihan = useParam('usaha')
 const { desktop } = useLayout()
 const emit = defineEmits<{ keluar: []; tersimpan: [nama: string] }>()
 const profil = ref<Profil | null>(null)
@@ -48,7 +53,7 @@ async function muat() {
   memuat.value = true
   galat.value = ''
   try {
-    isi(await api<Profil>('/tenant/profil'))
+    isi(await api<Profil>(denganUsaha('/tenant/profil', pilihan.value)))
   } catch (error) {
     tangani(error)
   } finally {
@@ -62,12 +67,13 @@ async function simpan() {
   galat.value = ''
   berhasil.value = false
   try {
-    const data = await api<Profil>('/tenant/profil', {
+    const data = await api<Profil>(denganUsaha('/tenant/profil', pilihan.value), {
       method: 'PUT',
       body: JSON.stringify({ nama: nama.value, email_kontak: email.value, telepon: telepon.value }),
     })
     isi(data)
-    emit('tersimpan', data.nama)
+    // Nama di sidebar adalah usaha pertama akun; hanya itu yang ikut berubah.
+    if (!pilihan.value) emit('tersimpan', data.nama)
     berhasil.value = true
   } catch (error) {
     tangani(error)
@@ -76,12 +82,14 @@ async function simpan() {
   }
 }
 
+watch(pilihan, muat)
 onMounted(muat)
 </script>
 
 <template>
   <HalamanPanel judul="Pengaturan usaha" deskripsi="Ubah nama usaha yang tampil di dasbor dan simpan informasi kontaknya." lebar="sempit">
 
+    <PilihUsaha v-model="pilihan" :usaha="props.usaha ?? []" />
     <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat profil usaha…</p>
     <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
     <Button v-if="galat && !profil && !memuat" hierarchy="secondary" class="self-start" @click="muat">Coba lagi</Button>

@@ -1,6 +1,6 @@
 # Pengguna tenant (P23)
 
-Endpoint internal web di bawah `/api/v1`. Semua operasi membutuhkan cookie sesi pemilik (**`owner`**) yang masuk langsung. Server memilih tenant aktif dari keanggotaan pemilik seperti saat membuka laporan. Manajer, superadmin, dan sesi **Lihat sebagai** mendapat `403` `DILARANG`. Sesi yang hilang, kedaluwarsa, atau dicabut mendapat `401`.
+Endpoint internal web di bawah `/api/v1`. Semua operasi membutuhkan cookie sesi pemilik (**`owner`**) yang masuk langsung. Server memilih tenant aktif dari keanggotaan pemilik: usaha pertama (urut id), atau usaha yang dipilih lewat query `?usaha=<id>` (`P56`). `usaha` yang bukan keanggotaan akun atau bukan UUID mendapat `403` `DILARANG`; tidak pernah jatuh ke usaha lain. Berlaku untuk semua path di bawah. Manajer, superadmin, dan sesi **Lihat sebagai** mendapat `403` `DILARANG`. Sesi yang hilang, kedaluwarsa, atau dicabut mendapat `401`.
 
 | Metode | Path | Hasil |
 | :--- | :--- | :--- |

@@ -43,7 +43,7 @@ Satu akun pemilik bisa menjadi anggota beberapa tenant. Semua endpoint `/laporan
 - **Dengan `tenant_id`**: hanya usaha itu. Bukan anggota atau tidak aktif → `404 TIDAK_DITEMUKAN` (sama dengan usaha yang tidak ada); format salah → `422`.
 - `kantor_id` harus milik salah satu usaha yang boleh dibaca; selain itu `404`.
 - `/kantor` dan `data_per` memuat `tenant_id` dan `tenant` (nama usaha) agar tampilan gabungan bisa membedakan kantor.
-- Serial, kredensial sinkron, dan konfigurasi tetap per tenant (dikelola Superadmin). Menu Pengguna dan Pengaturan usaha pemilik memakai usaha pertama (urut id) akun itu.
+- Serial, kredensial sinkron, dan konfigurasi tetap per tenant (dikelola Superadmin). Menu Pengguna dan Pengaturan usaha pemilik memilih usaha lewat `?usaha=<id>` (`P56`); tanpa itu dipakai usaha pertama (urut id) akun.
 
 ## Aturan
 
