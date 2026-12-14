@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Toolbar data seragam: filter di kiri (slot bawaan), ekspor di kanan.
+// Satu bilah filter di atas data: kartu dengan isian berlabel. Ekspor (CSV/PDF) ada di aksi header halaman, bukan di sini.
 </script>
 
 <template>
-  <div class="flex flex-wrap items-start justify-between gap-3">
-    <div class="flex min-w-0 flex-wrap gap-3"><slot /></div>
-    <div v-if="$slots.ekspor" class="shrink-0"><slot name="ekspor" /></div>
-  </div>
+  <div class="bilah-alat"><slot /></div>
 </template>

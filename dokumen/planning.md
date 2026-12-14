@@ -183,6 +183,13 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 - **Keadaan halaman ada di query string:** `?tab=` (tab, ditulis dengan push sehingga Kembali berfungsi), `?dari=&sampai=&kantor=` (filter laporan, `useFilterUrl`), `?tenant=` (detail tenant), `?per=`, `?aksi=`, `?cari=`, `?hal=` (halaman daftar). Nilai sama dengan bawaan tidak ditulis.
 - **Kerangka tiap menu** memakai komponen yang sama: `HalamanPanel` (judul, deskripsi, aksi utama, pesan galat/info, lebar seragam), `TabHalaman` (tab dengan keyboard), `BilahAlat` (filter di kiri, ekspor di kanan) + `FilterLaporan` + `TombolEkspor`, `KartuStat` (angka ringkasan), `KartuData` (wadah tabel dengan status memuat/kosong), `TabelRekaman`/`DaftarRekaman` + `TampilanData` (Daftar/Kartu), dan `Paginasi` (bawaan 20 baris per halaman di `TabelRekaman`, `usePaginasi` untuk daftar lain). Menu baru wajib memakainya; jangan membuat varian per halaman.
 
+### 4.6 Standar tampilan seragam (P50)
+
+- **Urutan tiap halaman:** `HalamanPanel` (judul + deskripsi di kiri, aksi utama dan ekspor di slot `#aksi` di kanan) → `TabHalaman` bila ada → satu kartu filter `BilahAlat` berisi isian berlabel (`Bidang` + `.isian`) → data.
+- **Data:** `TampilanData` menampilkan judul dan jumlah di kiri dan pilihan Daftar/Kartu di kanan. Mode daftar = satu kartu berbingkai dengan baris berpembatas (`DaftarRekaman`; item `<li>` polos tanpa border sendiri) atau tabel `.tabel` di dalam `.kartu` (`TabelRekaman`). Mode kartu = grid kartu `p-5`.
+- **Angka ringkasan:** selalu `KartuStat` dengan ikon. Status memuat/kosong lewat `KartuData`. Padding kartu seragam `p-5`.
+- Halaman baru wajib memakai komponen ini; jangan membuat border, padding, atau judul sendiri.
+
 ## 5. Skema database (Postgres) — rencana `P2`
 
 Pengaturan sistem (P38, migrasi 0011) memakai satu baris `pengaturan_sistem`. Pasangan `skema_min` dan `skema_maks` dapat dikosongkan bersama. Kolom `penerbit` menyimpan kunci privat terenkripsi AES-256-GCM dengan konteks khusus penerbit. Nilai NULL mengikuti lingkungan. Koneksi, port, URL publik, kepercayaan proksi, mode login dev dan kunci enkripsi tetap dikelola di server. Menu desktop tersedia di sidebar, ponsel melalui Lainnya. Setiap bagian memiliki aksi simpan dan konfirmasi kembali ke bawaan.

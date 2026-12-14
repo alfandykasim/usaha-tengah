@@ -98,6 +98,10 @@
   .kartu {
     @apply rounded-xl border bg-card text-card-foreground;
   }
+  /* Bilah alat/filter: satu kartu di atas data, isian berlabel sejajar di dasar. */
+  .bilah-alat {
+    @apply flex flex-wrap items-end gap-4 rounded-xl border bg-card p-4 text-card-foreground;
+  }
   .panel-halaman > main,
   .panel-halaman > article {
     @apply max-w-7xl;
@@ -108,14 +112,24 @@
   .panel-halaman main > header p {
     @apply mt-1 leading-relaxed;
   }
-  .panel-halaman table thead {
-    @apply bg-muted/70;
+  /* Tabel data: satu gaya untuk semua laporan dan daftar (kartu pembungkus: kelas .kartu). */
+  .tabel {
+    @apply w-full border-collapse text-left text-sm;
   }
-  .panel-halaman table :is(th, td) {
-    @apply px-3 first:pl-3 last:pr-3;
+  .tabel thead {
+    @apply bg-muted/60;
   }
-  .panel-halaman table tbody tr {
-    @apply border-b last:border-b-0 hover:bg-accent/60;
+  .tabel th {
+    @apply px-5 py-3 text-xs font-semibold tracking-wide whitespace-nowrap text-muted-foreground;
+  }
+  .tabel td {
+    @apply px-5 py-3 align-top;
+  }
+  .tabel tbody tr + tr {
+    @apply border-t;
+  }
+  .tabel tbody tr:hover {
+    @apply bg-accent/40;
   }
 }
 

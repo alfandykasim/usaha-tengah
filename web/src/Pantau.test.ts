@@ -70,7 +70,10 @@ test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => 
   const w = mount(PerangkatSinkron)
   await flushPromises()
   expect(w.text()).toContain('Kasir 1')
-  await w.get('button').trigger('click')
+  await w
+    .findAll('button')
+    .find((b) => b.text() === 'Lepas ikatan')
+    ?.trigger('click')
   expect(w.text()).toContain('berhenti mengirim')
 })
 

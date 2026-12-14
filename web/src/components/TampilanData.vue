@@ -3,8 +3,9 @@ import { Button } from '@idds/vue'
 import { LayoutGrid, List } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
+// Kepala seragam setiap daftar: judul (dan jumlah) di kiri, pemilih Daftar/Kartu di kanan. Isi daftar/tabel di bawahnya.
 type Mode = 'daftar' | 'kartu'
-const props = defineProps<{ resource: string; label: string }>()
+const props = defineProps<{ resource: string; label: string; judul?: string; jumlah?: number }>()
 const preferred = ref<Mode | null>(null)
 const desktop = ref(false)
 const mode = computed(() => preferred.value ?? (desktop.value ? 'daftar' : 'kartu'))
@@ -41,9 +42,9 @@ onUnmounted(() => breakpoint?.removeEventListener('change', updateLayout))
 
 <template>
   <div class="flex min-w-0 flex-col gap-3" :data-mode="mode">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <slot name="toolbar" />
-      <div class="ml-auto flex min-w-0 flex-wrap gap-1 rounded-lg border bg-card p-1 max-lg:w-full max-lg:*:flex-1" role="group" :aria-label="`Tampilan ${label}`">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 v-if="judul" class="text-lg font-semibold">{{ judul }}<span v-if="jumlah !== undefined" class="ml-2 text-sm font-normal text-muted-foreground">({{ jumlah }})</span></h2>
+      <div class="ml-auto flex min-w-0 gap-1 rounded-lg border bg-card p-1 max-lg:w-full max-lg:*:flex-1" role="group" :aria-label="`Tampilan ${label}`">
         <Button size="sm" :prefix-icon="List" hierarchy="tertiary" :aria-pressed="mode === 'daftar'" @click="choose('daftar')">Daftar</Button>
         <Button size="sm" :prefix-icon="LayoutGrid" hierarchy="tertiary" :aria-pressed="mode === 'kartu'" @click="choose('kartu')">Kartu</Button>
       </div>

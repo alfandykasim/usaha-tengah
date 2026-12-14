@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// Wadah seragam untuk tabel/daftar: judul opsional, status memuat dan kosong yang sama di semua menu.
-defineProps<{ judul?: string; memuat?: boolean; kosong?: boolean; pesanKosong?: string; datax?: string }>()
+// Status memuat dan kosong yang sama untuk semua data. Isi (tabel/daftar) membawa kartunya sendiri.
+defineProps<{ memuat?: boolean; kosong?: boolean; pesanKosong?: string; datax?: string }>()
 </script>
 
 <template>
-  <section class="kartu overflow-x-auto p-4" :aria-busy="memuat || undefined" :data-testid="datax">
-    <h2 v-if="judul" class="mb-3 font-semibold">{{ judul }}</h2>
-    <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat…</p>
-    <p v-else-if="kosong" class="text-sm text-muted-foreground">{{ pesanKosong ?? 'Belum ada data pada periode atau kantor ini.' }}</p>
+  <div class="min-w-0" :aria-busy="memuat || undefined" :data-testid="datax">
+    <p v-if="memuat" role="status" class="kartu p-5 text-center text-sm text-muted-foreground">Memuat…</p>
+    <p v-else-if="kosong" class="kartu border-dashed p-6 text-center text-sm text-muted-foreground">{{ pesanKosong ?? 'Belum ada data pada periode atau kantor ini.' }}</p>
     <slot v-else />
-  </section>
+  </div>
 </template>

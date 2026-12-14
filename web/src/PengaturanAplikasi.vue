@@ -23,7 +23,7 @@ function aturUlangTampilan() {
   <HalamanPanel judul="Pengaturan aplikasi" deskripsi="Akun Anda, tampilan, dan informasi aplikasi." lebar="sempit">
     <Alert v-if="info" role="status" variant="success" :message="info" />
 
-    <section class="kartu flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="h-akun">
+    <section class="kartu flex flex-col gap-4 p-5" aria-labelledby="h-akun">
       <h2 id="h-akun" class="text-lg font-semibold">Akun</h2>
       <dl class="grid gap-3 text-sm wrap-anywhere sm:grid-cols-3">
         <div><dt class="text-muted-foreground">Email masuk</dt><dd class="font-medium">{{ email }}</dd></div>
@@ -36,13 +36,13 @@ function aturUlangTampilan() {
       </div>
     </section>
 
-    <section class="kartu flex flex-col gap-3 p-4 sm:p-6" aria-labelledby="h-tampilan">
+    <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-tampilan">
       <h2 id="h-tampilan" class="text-lg font-semibold">Tampilan</h2>
       <p class="text-sm text-muted-foreground">Daftar penjualan, kas, stok, dan lainnya mengingat pilihan Daftar atau Kartu Anda di peramban ini. Atur ulang untuk memakai bawaan: Daftar di layar lebar, Kartu di ponsel.</p>
       <div class="action-group lg:justify-start"><Button hierarchy="secondary" data-testid="atur-ulang-tampilan" @click="aturUlangTampilan">Atur ulang pilihan tampilan</Button></div>
     </section>
 
-    <section class="kartu flex flex-col gap-2 p-4 text-sm sm:p-6" aria-labelledby="h-tentang">
+    <section class="kartu flex flex-col gap-2 p-5 text-sm" aria-labelledby="h-tentang">
       <h2 id="h-tentang" class="text-lg font-semibold">Tentang aplikasi</h2>
       <p>UsahaCentrall: laporan online untuk aplikasi kasir UsahaKu. Kasir tetap berjalan tanpa internet dan mengirim data ke sini saat tersambung.</p>
       <p class="text-muted-foreground">Butuh bantuan? Buka menu Panduan.</p>

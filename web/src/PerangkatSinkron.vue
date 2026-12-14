@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import DaftarRekaman from './components/DaftarRekaman.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
+import KartuData from './components/KartuData.vue'
 import { Alert, Button } from '@idds/vue'
 import { ref } from 'vue'
 import { api } from '@/lib/api'
@@ -27,22 +29,23 @@ async function lepas(p: Perangkat) {
 <template>
   <HalamanPanel judul="Perangkat sinkron" deskripsi="Database desktop yang terikat ke tiap kantor. Lepas ikatan bila komputer diganti atau rusak.">
     <Alert v-if="galat || pesan" role="alert" variant="critical" :message="galat || pesan" />
-    <p v-if="data && !data.length" class="kartu p-4 text-sm text-muted-foreground">Belum ada desktop yang tersambung.</p>
-    <ul class="grid gap-3" data-testid="perangkat">
-      <li v-for="p in data" :key="p.kantor_id" class="kartu flex flex-wrap items-center justify-between gap-3 p-4">
-        <div class="min-w-0 wrap-anywhere">
-          <p class="font-semibold">{{ p.tenant }} · {{ p.kantor }}</p>
-          <p class="text-sm text-muted-foreground">{{ p.mesin }} · terhubung {{ waktu(p.terhubung_pada) }} · sinkron terakhir {{ waktu(p.terakhir_pada) }}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button v-if="lepasId !== p.kantor_id" hierarchy="secondary" class="min-h-11" @click="lepasId = p.kantor_id">Lepas ikatan</Button>
-          <template v-else>
-            <p class="text-sm">Desktop ini berhenti mengirim; database lain bisa menyambung.</p>
-            <Button hierarchy="secondary" class="min-h-11" @click="lepasId = ''">Batal</Button>
-            <Button class="min-h-11" @click="lepas(p)">Lepas ikatan</Button>
-          </template>
-        </div>
-      </li>
-    </ul>
+    <KartuData :memuat="!data && !galat" :kosong="!!data && !data.length" pesan-kosong="Belum ada desktop yang tersambung.">
+      <DaftarRekaman data-testid="perangkat" resource="perangkat-sinkron" label="perangkat sinkron" judul="Daftar perangkat" :jumlah="data?.length ?? 0">
+        <li v-for="p in data" :key="p.kantor_id" class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0 wrap-anywhere">
+            <p class="font-semibold">{{ p.tenant }} · {{ p.kantor }}</p>
+            <p class="text-sm text-muted-foreground">{{ p.mesin }} · terhubung {{ waktu(p.terhubung_pada) }} · sinkron terakhir {{ waktu(p.terakhir_pada) }}</p>
+          </div>
+          <div class="action-group">
+            <Button v-if="lepasId !== p.kantor_id" hierarchy="secondary" @click="lepasId = p.kantor_id">Lepas ikatan</Button>
+            <template v-else>
+              <p class="text-sm">Desktop ini berhenti mengirim; database lain bisa menyambung.</p>
+              <Button hierarchy="secondary" @click="lepasId = ''">Batal</Button>
+              <Button @click="lepas(p)">Lepas ikatan</Button>
+            </template>
+          </div>
+        </li>
+      </DaftarRekaman>
+    </KartuData>
   </HalamanPanel>
 </template>

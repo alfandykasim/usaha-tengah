@@ -132,7 +132,7 @@ async function buatUlangKunci() {
     <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
     <p v-if="sibuk" role="status" class="text-sm text-muted-foreground">Memproses…</p>
     <template v-if="daftar">
-      <section class="kartu grid gap-3 p-4 sm:p-5" aria-labelledby="h-secret">
+      <section class="kartu grid gap-3 p-5" aria-labelledby="h-secret">
         <div>
           <h3 id="h-secret" class="text-lg font-semibold">Secret Key usaha</h3>
           <p class="text-sm text-muted-foreground">Kunci tetap milik usaha ini. Berikan bersama Personal Token ke aplikasi UsahaKu desktop.</p>
@@ -152,13 +152,13 @@ async function buatUlangKunci() {
         </div>
       </section>
 
-      <section class="kartu grid gap-3 p-4 sm:p-5" aria-labelledby="h-kantor-sinkron">
+      <section class="kartu grid gap-3 p-5" aria-labelledby="h-kantor-sinkron">
         <div>
           <h3 id="h-kantor-sinkron" class="text-lg font-semibold">Kantor dan database terhubung</h3>
           <p class="text-sm text-muted-foreground">Satu kantor hanya menerima satu database. Lepas ikatan bila komputer diganti atau rusak.</p>
         </div>
         <ul class="grid gap-2" aria-label="Ikatan database per kantor">
-          <li v-for="k in daftar.kantor" :key="k.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+          <li v-for="k in daftar.kantor" :key="k.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-4 py-3">
             <span class="flex min-w-0 flex-col">
               <span class="font-medium">{{ k.nama }}</span>
               <span v-if="k.ikatan" class="text-sm text-muted-foreground">Terikat ke {{ k.ikatan.mesin }}, sinkron terakhir {{ waktu(k.ikatan.terakhir_pada) }}</span>
@@ -181,7 +181,7 @@ async function buatUlangKunci() {
         </form>
       </section>
 
-      <section class="kartu grid gap-3 p-4 sm:p-5" aria-labelledby="h-token">
+      <section class="kartu grid gap-3 p-5" aria-labelledby="h-token">
         <div>
           <h3 id="h-token" class="text-lg font-semibold">Personal Token</h3>
           <p class="text-sm text-muted-foreground">Satu token untuk satu kantor dan punya masa berlaku. Nilainya hanya tampil sekali saat dibuat.</p>
@@ -203,7 +203,7 @@ async function buatUlangKunci() {
         </div>
 
         <DaftarRekaman v-if="daftar.token.length" resource="token-sinkron" label="token sinkron">
-          <li v-for="t in daftar.token" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+          <li v-for="t in daftar.token" :key="t.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-4 py-3">
             <span class="flex min-w-0 flex-col"><span class="font-medium">{{ t.nama }}</span><span class="text-sm text-muted-foreground">{{ t.kantor }}</span></span>
             <span class="flex flex-wrap items-center gap-2">
               <Badge :variant="masaToken(t.berakhir).variant" size="sm">{{ masaToken(t.berakhir).teks }}</Badge>

@@ -13,20 +13,20 @@ defineEmits<{ tutup: [] }>()
       <Button hierarchy="secondary" @click="$emit('tutup')">Kembali</Button>
     </header>
 
-    <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-masuk">
+    <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-masuk">
       <h2 id="p-masuk" class="text-lg font-semibold">1. Masuk</h2>
       <p>Buka alamat server pusat di peramban, isi <strong>email</strong> dan <strong>kata sandi</strong>, lalu tekan <strong>Masuk</strong>. Akun pemilik dibuatkan oleh penjual aplikasi dengan kata sandi sementara; ganti segera setelah masuk pertama kali.</p>
       <figure><img src="/panduan/masuk.png" alt="Halaman Masuk dengan isian email dan kata sandi" class="rounded border" /></figure>
       <p class="text-sm text-gray-600">Bila muncul "Terlalu banyak percobaan", tunggu beberapa menit lalu coba lagi. Lupa kata sandi? Hubungi pemilik usaha atau superadmin untuk mereset kata sandi.</p>
     </section>
 
-    <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-sandi">
+    <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sandi">
       <h2 id="p-sandi" class="text-lg font-semibold">2. Ganti kata sandi</h2>
       <p>Tekan <strong>Ganti kata sandi</strong> di sidebar, isi kata sandi lama, kata sandi baru (minimal 8 karakter, harus berbeda), dan ulangi kata sandi baru, lalu <strong>Simpan</strong>. Setelah diganti, perangkat lain yang masih masuk dengan akun ini otomatis keluar.</p>
       <figure><img src="/panduan/ganti-sandi.png" alt="Formulir ganti kata sandi" class="rounded border" /></figure>
     </section>
 
-    <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-laporan">
+    <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-laporan">
       <h2 id="p-laporan" class="text-lg font-semibold">3. Membaca laporan (pemilik)</h2>
       <p>Setelah masuk, pemilik langsung melihat laporan usahanya. Atur <strong>tanggal</strong> (rentang maksimal setahun) dan pilih <strong>kantor</strong>, atau biarkan "semua kantor" untuk laporan gabungan.</p>
       <ul class="list-disc pl-6">
@@ -41,7 +41,7 @@ defineEmits<{ tutup: [] }>()
     </section>
 
     <template v-if="role === 'superadmin' && !impersonasi">
-      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-tenant">
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-tenant">
         <h2 id="p-tenant" class="text-lg font-semibold">4. Superadmin: tenant dan serial</h2>
         <p>Buka <strong>Tenant &amp; serial</strong> di sidebar untuk mengelola usaha dan lisensinya. Cari pemilik atau manajer dan reset kata sandinya di menu <strong>Pengguna</strong>. Satu akun pemilik bisa memegang beberapa usaha: centang <strong>Pemilik sudah punya akun</strong> saat membuat tenant, atau pakai <strong>Hubungkan akun pemilik yang sudah ada</strong> di Detail tenant → Pengguna. Serial dan kredensial sinkron tetap diatur per tenant. Tab <strong>Ringkasan</strong> pada Detail tenant menampilkan omzet, transaksi, dan kas bulan ini sebagai pratinjau cepat.</p>
         <ol class="list-decimal pl-6">
@@ -53,13 +53,13 @@ defineEmits<{ tutup: [] }>()
         <figure><img src="/panduan/superadmin.png" alt="Halaman superadmin: daftar tenant dan form serial" class="rounded border" /></figure>
       </section>
 
-      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-lihat">
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-lihat">
         <h2 id="p-lihat" class="text-lg font-semibold">5. Superadmin: Lihat sebagai pemilik</h2>
         <p>Tekan <strong>Lihat sebagai</strong> di samping pemilik untuk membuka laporan tenant itu selama 1 jam. Di atas halaman muncul spanduk kuning; tekan <strong>Berhenti</strong> untuk kembali ke akun superadmin. Setiap kali dimulai, kejadiannya tercatat di audit log, dan selama mode ini kata sandi pemilik tidak bisa diubah.</p>
         <figure><img src="/panduan/lihat-sebagai.png" alt="Spanduk 'Anda melihat sebagai' di atas laporan tenant" class="rounded border" /></figure>
       </section>
 
-      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-sinkron">
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sinkron">
         <h2 id="p-sinkron" class="text-lg font-semibold">6. Superadmin: sinkron laporan UsahaKu</h2>
         <p>Buka <strong>Tenant &amp; serial</strong>, tekan <strong>Detail</strong> pada tenant, lalu lihat bagian <strong>Sinkron laporan UsahaKu</strong>. Bila kartu menampilkan "belum diaktifkan", isi <code>KUNCI_ENKRIPSI_SINKRON</code> di server (<code>openssl rand -hex 32</code>) dan jalankan ulang server.</p>
         <ol class="list-decimal pl-6">
@@ -70,7 +70,7 @@ defineEmits<{ tutup: [] }>()
         </ol>
       </section>
 
-      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-pantau">
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-pantau">
         <h2 id="p-pantau" class="text-lg font-semibold">Superadmin: dasbor, riwayat, dan perangkat sinkron</h2>
         <ul class="list-disc pl-6">
           <li><strong>Dasbor</strong>: kartu <strong>Perlu perhatian</strong> menampilkan serial kedaluwarsa atau segera berakhir, kantor yang tidak sinkron lebih dari 24 jam, dan token yang segera berakhir. Di bawahnya jumlah tenant, serial aktif atau hampir habis, kantor terhubung, serta sinkron yang terlambat lebih dari 24 jam. Daftar serial yang segera berakhir ada di bawahnya.</li>
@@ -79,13 +79,13 @@ defineEmits<{ tutup: [] }>()
         </ul>
       </section>
 
-      <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-audit">
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-audit">
         <h2 id="p-audit" class="text-lg font-semibold">7. Superadmin: audit log</h2>
         <p>Menu <strong>Audit log</strong> di sidebar superadmin mencatat siapa melakukan apa dan kapan (login, ganti kata sandi, tenant, serial, impersonate, aktivasi perangkat). Pilih aksi di filter untuk menyaring. Kata sandi dan teks serial tidak pernah dicatat.</p>
       </section>
     </template>
 
-    <section class="kartu flex flex-col gap-3 p-4 text-sm leading-relaxed sm:p-6" aria-labelledby="p-aplikasi">
+    <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-aplikasi">
       <h2 id="p-aplikasi" class="text-lg font-semibold">Menghubungkan aplikasi UsahaKu (sinkron laporan)</h2>
       <p>Sinkron bersifat opsional. Kasir tetap berjalan penuh tanpa internet dan tanpa sambungan ke server ini. Bila disambungkan, UsahaKu mengirim data di latar belakang saat ada internet sehingga laporan bisa dibuka di sini.</p>
       <h3 class="font-medium">Yang Anda butuhkan</h3>

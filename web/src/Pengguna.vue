@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import HalamanPanel from './components/HalamanPanel.vue'
+import KartuData from './components/KartuData.vue'
 import DaftarRekaman from './components/DaftarRekaman.vue'
-import { Check, Minus } from '@lucide/vue'
+import { Check, Minus, Plus } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
@@ -95,27 +96,24 @@ onMounted(muat)
 </script>
 
 <template>
-  <HalamanPanel judul="Pengguna" deskripsi="Atur siapa yang boleh masuk ke laporan usaha Anda dan apa yang boleh mereka lakukan.">
-    <p v-if="galat" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ galat }}</p>
-    <p v-if="info" role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ info }}</p>
+  <HalamanPanel judul="Pengguna" deskripsi="Atur siapa yang boleh masuk ke laporan usaha Anda dan apa yang boleh mereka lakukan." :galat="galat" :info="info">
+    <template #aksi><Button :prefix-icon="Plus" data-testid="buka-tambah-pengguna" @click="formulir = true">Tambah pengguna</Button></template>
 
-    <section class="kartu flex flex-col gap-3 p-4" aria-labelledby="h-pengguna">
-      <h2 id="h-pengguna" class="text-lg font-semibold">Daftar pengguna</h2>
-      <p v-if="memuat" role="status" class="text-sm text-muted-foreground">Memuat pengguna…</p>
-      <DaftarRekaman data-testid="pengguna" resource="pengguna-tenant" label="pengguna">
-        <li v-for="p in daftar" :key="p.id" class="flex flex-col gap-3 rounded-lg border px-4 py-3" :class="!p.aktif && 'opacity-70'">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+    <KartuData :memuat="memuat" :kosong="!memuat && !daftar.length" pesan-kosong="Belum ada pengguna.">
+      <DaftarRekaman data-testid="pengguna" resource="pengguna-tenant" label="pengguna" judul="Daftar pengguna" :jumlah="daftar.length">
+        <li v-for="p in daftar" :key="p.id" class="flex flex-col gap-3" :class="!p.aktif && 'opacity-70'">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="flex flex-col">
-              <span class="font-medium">{{ p.email }}<span v-if="p.email === props.saya" class="ml-2 text-xs font-normal text-muted-foreground">(Anda)</span></span>
+              <span class="font-semibold">{{ p.email }}<span v-if="p.email === props.saya" class="ml-2 text-xs font-normal text-muted-foreground">(Anda)</span></span>
               <span class="text-sm text-muted-foreground">{{ NAMA[p.role] }} · {{ p.aktif ? 'Aktif' : 'Nonaktif' }}</span>
             </span>
-            <span v-if="p.email !== props.saya" class="flex flex-wrap items-center gap-2">
+            <span v-if="p.email !== props.saya" class="action-group">
               <select :disabled="menyimpan" :value="p.role" :aria-label="`Peran ${p.email}`" class="isian !w-auto" @change="gantiPeran(p, $event)">
                 <option value="owner">Pemilik</option>
                 <option value="manajer">Manajer</option>
               </select>
-              <Button :disabled="menyimpan" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
-              <Button :disabled="menyimpan" :size="desktop ? 'sm' : 'md'" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
+              <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
             </span>
           </div>
           <form v-if="desktop && reset?.id === p.id" class="flex flex-wrap items-end gap-3" @submit.prevent="simpanSandi(p)">
@@ -125,23 +123,9 @@ onMounted(muat)
           </form>
         </li>
       </DaftarRekaman>
+    </KartuData>
 
-      <form v-if="desktop" class="grid gap-3 border-t pt-4 sm:grid-cols-3" @submit.prevent="tambah">
-        <h3 class="font-medium sm:col-span-3">Tambah pengguna</h3>
-        <Bidang label="Email" hint="Dipakai untuk masuk."><input v-model="baru.email" type="email" required aria-label="Email pengguna" class="isian" /></Bidang>
-        <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter."><input v-model="baru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi pengguna" class="isian" /></Bidang>
-        <Bidang label="Peran">
-          <select v-model="baru.role" aria-label="Peran pengguna baru" class="isian">
-            <option value="manajer">Manajer (hanya lihat laporan)</option>
-            <option value="owner">Pemilik (laporan dan pengguna)</option>
-          </select>
-        </Bidang>
-        <div class="sm:col-span-3"><Button :disabled="menyimpan" type="submit">Tambah pengguna</Button></div>
-      </form>
-      <Button v-if="!desktop" data-testid="buka-tambah-pengguna" class="w-full" @click="formulir = true">Tambah pengguna</Button>
-    </section>
-
-    <Lembar v-if="!desktop && formulir" judul="Tambah pengguna" cadangan="[data-testid=buka-tambah-pengguna]" @tutup="formulir = false">
+    <Lembar v-if="formulir" judul="Tambah pengguna" cadangan="[data-testid=buka-tambah-pengguna]" @tutup="formulir = false">
       <form class="flex flex-col gap-4" @submit.prevent="tambah">
         <Bidang label="Email" hint="Dipakai untuk masuk."><input v-model="baru.email" type="email" required class="isian" /></Bidang>
         <Bidang label="Kata sandi sementara" hint="Minimal 8 karakter."><input v-model="baru.kata_sandi" type="password" required minlength="8" autocomplete="new-password" class="isian" /></Bidang>
@@ -162,25 +146,27 @@ onMounted(muat)
       </form>
     </Lembar>
 
-    <section class="kartu overflow-x-auto p-4" aria-labelledby="h-hak" data-testid="matriks">
-      <h2 id="h-hak" class="mb-1 text-lg font-semibold">Hak akses per peran</h2>
-      <p class="mb-3 text-sm text-muted-foreground">Superadmin melihat laporan melalui menu Lihat sebagai. Akses kasir diatur di aplikasi UsahaKu.</p>
-      <table v-if="desktop" class="w-full min-w-[32rem] text-sm [&_td]:py-2 [&_th]:py-2">
-        <thead>
-          <tr class="border-b text-left"><th class="font-medium">Hak</th><th v-for="[k, n] in KOLOM" :key="k" class="text-center font-medium">{{ n }}</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="h in HAK" :key="h.nama" class="border-b last:border-0">
-            <td>{{ h.nama }}</td>
-            <td v-for="[k] in KOLOM" :key="k" class="text-center">
-              <Check v-if="h[k]" :size="16" class="mx-auto text-emerald-700" aria-label="Boleh" />
-              <Minus v-else :size="16" class="mx-auto text-muted-foreground" aria-label="Tidak boleh" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <ul v-else class="flex flex-col gap-2">
-        <li v-for="h in HAK" :key="h.nama" class="flex flex-col gap-1 rounded-lg border px-3 py-2 text-sm">
+    <section class="flex flex-col gap-3" aria-labelledby="h-hak" data-testid="matriks">
+      <div>
+        <h2 id="h-hak" class="text-lg font-semibold">Hak akses per peran</h2>
+        <p class="text-sm text-muted-foreground">Superadmin melihat laporan melalui menu Lihat sebagai. Akses kasir diatur di aplikasi UsahaKu.</p>
+      </div>
+      <div v-if="desktop" class="kartu overflow-x-auto">
+        <table class="tabel min-w-[32rem]">
+          <thead><tr><th>Hak</th><th v-for="[k, n] in KOLOM" :key="k" class="text-center">{{ n }}</th></tr></thead>
+          <tbody>
+            <tr v-for="h in HAK" :key="h.nama">
+              <td>{{ h.nama }}</td>
+              <td v-for="[k] in KOLOM" :key="k" class="text-center">
+                <Check v-if="h[k]" :size="16" class="mx-auto text-emerald-700" aria-label="Boleh" />
+                <Minus v-else :size="16" class="mx-auto text-muted-foreground" aria-label="Tidak boleh" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul v-else class="grid gap-3">
+        <li v-for="h in HAK" :key="h.nama" class="kartu flex flex-col gap-1 p-5 text-sm">
           <span class="font-medium">{{ h.nama }}</span>
           <span class="text-muted-foreground">{{ KOLOM.filter(([k]) => h[k]).map(([, n]) => n).join(', ') || 'Tidak ada peran' }}</span>
         </li>

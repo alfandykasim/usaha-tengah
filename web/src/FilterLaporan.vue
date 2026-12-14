@@ -69,7 +69,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="desktop" :id="idDesktop" class="kartu flex flex-wrap items-end gap-4 p-4">
+  <div v-if="desktop" :id="idDesktop" class="contents">
     <template v-if="!tanpaTanggal">
       <div class="flex flex-wrap gap-1 self-end rounded-lg bg-muted p-1" role="group" aria-label="Periode cepat">
         <Button
@@ -98,7 +98,7 @@ onMounted(async () => {
     </Bidang>
   </div>
 
-  <div v-else class="kartu flex w-full items-center gap-3 p-3" data-testid="filter-ringkas">
+  <div v-else class="flex w-full items-center gap-3" data-testid="filter-ringkas">
     <dl class="min-w-0 flex-1 text-sm">
       <div v-if="!tanpaTanggal" class="flex gap-1"><dt class="text-muted-foreground">Periode:</dt><dd class="truncate font-medium">{{ labelPeriode }}</dd></div>
       <div class="flex gap-1"><dt class="text-muted-foreground">Kantor:</dt><dd class="truncate font-medium">{{ labelKantor }}</dd></div>

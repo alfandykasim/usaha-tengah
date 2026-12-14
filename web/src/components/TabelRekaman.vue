@@ -11,6 +11,7 @@ const props = withDefaults(
     columns: { label: string; value: (row: Row) => string | number | null | undefined }[]
     rowKey?: (row: Row) => string
     perHalaman?: number
+    judul?: string
   }>(),
   { perHalaman: 20 },
 )
@@ -21,9 +22,9 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
 </script>
 
 <template>
-  <TampilanData :resource="resource" :label="label" v-slot="{ mode, desktop }">
-    <div v-if="mode === 'daftar'" class="overflow-x-auto" tabindex="0" role="region" :aria-label="label">
-      <table class="w-full text-left text-sm [&_td]:py-2 [&_th]:py-2">
+  <TampilanData :resource="resource" :label="label" :judul="judul" :jumlah="judul ? rows.length : undefined" v-slot="{ mode, desktop }">
+    <div v-if="mode === 'daftar'" class="kartu overflow-x-auto" tabindex="0" role="region" :aria-label="label">
+      <table class="tabel">
         <thead><tr><th v-for="column in columns" :key="column.label" scope="col">{{ column.label }}</th></tr></thead>
         <tbody>
           <tr v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index">
@@ -35,7 +36,7 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
       </table>
     </div>
     <ul v-else class="grid gap-3" :class="desktop ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]' : 'grid-cols-1'">
-      <li v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index" class="kartu min-w-0 p-4">
+      <li v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index" class="kartu min-w-0 p-5">
         <dl class="grid gap-2 text-sm wrap-anywhere">
           <div v-for="column in columns" :key="column.label" class="flex flex-wrap justify-between gap-x-2">
             <dt class="text-muted-foreground">{{ column.label }}</dt>
