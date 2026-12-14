@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Panduan (#71):** gambar Panduan dibuat ulang dari tampilan terbaru (Masuk tanpa blok khusus dev, Ganti kata sandi, Dasbor, daftar Tenant, Lihat sebagai) dan teksnya diperbarui: kartu Dasbor, filter berchip dan drawer, daftar tab Laporan keuangan lengkap, serta langkah superadmin lewat menu Tenant. Kartu stat Kas lebih ringkas di ponsel.
 - **Web (#70):** perbaikan dari cek browser: chip filter sebaris dengan tombol Filter, angka kartu statistik tidak terpotong di ponsel, nilai nol negatif tidak tampil "Rp -0", dan periode awal memakai tanggal setempat (sebelumnya UTC sehingga jam 00.00–07.00 WIB berhenti sehari lebih awal).
 - **Laporan (P55, #69):** Dasbor, Penjualan per hari, Kas, dan Stok diuji sama dengan aplikasi desktop (data golden). Dasbor kini memakai `/laporan/dasbor` (pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis) persis seperti ringkasan aplikasi. Stok memakai kolom stok barang, bukan jumlah mutasi; Kas per metode diurutkan dari terbesar.
 - **Laporan (P54, #68):** laporan **Laundry**, **Sewa kos**, dan **Booking** sama dengan laporan di aplikasi desktop: `/laporan/laundry` (termasuk upah borongan), `/laporan/kos` (penerimaan, ditagih, sisa, per kamar), `/laporan/booking` (per kapster, per layanan, jam ramai). Diuji dengan data golden hasil kode inti UsahaKu. Tab baru di Laporan keuangan.
