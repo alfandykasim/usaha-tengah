@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (#73):** form Landing page admin dirapikan: tiap isian punya label dan petunjuk (bukan hanya placeholder), bagian dikelompokkan menjadi kartu Teks utama, Kontak, Fitur, Paket harga, dan Pertanyaan umum, judul ganda dihapus, dan tombol Simpan landing menempel di bawah layar.
 - **Web (#72):** perbaikan visual dari cek browser: halaman sempit (Pengaturan usaha/aplikasi, Ganti kata sandi) rata kiri sejajar halaman lain; Ganti kata sandi memakai header halaman seperti menu lain; tombol aksi Pengaturan sistem sejajar; tombol tanpa bingkai diganti tombol sekunder; isi sel tabel rata tengah vertikal; judul ganda di Kredensial sinkron dihapus.
 - **Panduan (#71):** gambar Panduan dibuat ulang dari tampilan terbaru (Masuk tanpa blok khusus dev, Ganti kata sandi, Dasbor, daftar Tenant, Lihat sebagai) dan teksnya diperbarui: kartu Dasbor, filter berchip dan drawer, daftar tab Laporan keuangan lengkap, serta langkah superadmin lewat menu Tenant. Kartu stat Kas lebih ringkas di ponsel.
 - **Web (#70):** perbaikan dari cek browser: chip filter sebaris dengan tombol Filter, angka kartu statistik tidak terpotong di ponsel, nilai nol negatif tidak tampil "Rp -0", dan periode awal memakai tanggal setempat (sebelumnya UTC sehingga jam 00.00–07.00 WIB berhenti sehari lebih awal).

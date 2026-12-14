@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DaftarUrut from './components/DaftarUrut.vue'
 import { onMounted, ref } from 'vue'
+import Bidang from './Bidang.vue'
 import { Button } from '@idds/vue'
 import Lembar from './Lembar.vue'
 import { useLayout } from '@/lib/layout'
@@ -11,7 +12,7 @@ const emit = defineEmits<{ keluar: [] }>()
 const { desktop } = useLayout()
 const bagian = ref('') // mobile: bagian yang sedang dibuka di panel
 const BAGIAN = [['fitur', 'Fitur'], ['paket', 'Paket harga'], ['faq', 'Pertanyaan umum']] as const
-const panel = (id: string, judul: string) => (desktop.value ? {} : { judul, cadangan: `[data-testid=bagian-${id}]`, onTutup: () => (bagian.value = '') })
+const panel = (id: string, judul: string) => (desktop.value ? { class: 'kartu flex flex-col gap-3 p-5' } : { judul, cadangan: `[data-testid=bagian-${id}]`, onTutup: () => (bagian.value = '') })
 const k = ref<Konten>(kosong())
 const pesan = ref('')
 const galat = ref('')
@@ -45,20 +46,25 @@ async function simpan() {
 </script>
 
 <template>
-  <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-landing" data-testid="admin-landing">
-    <h2 id="h-landing" class="text-lg font-semibold">Landing page</h2>
+  <div class="flex flex-col gap-5" data-testid="admin-landing">
     <p class="text-sm text-muted-foreground">Susun urutan dengan pegangan seret atau panah; urutan baru tersimpan bersama tombol Simpan landing. Bidang kosong memakai teks bawaan (judul, subjudul, fitur, langkah) atau menyembunyikan bagian itu (harga, FAQ, kontak).</p>
-    <form class="flex flex-col gap-3" @submit.prevent="simpan">
-      <input v-model="k.judul" maxlength="120" placeholder="Judul" aria-label="Judul" class="isian" />
-      <textarea v-model="k.subjudul" maxlength="300" rows="2" placeholder="Subjudul" aria-label="Subjudul" class="isian"></textarea>
-      <div class="grid gap-2 sm:grid-cols-2">
-        <input v-model="k.whatsapp" inputmode="numeric" pattern="[0-9]{8,15}" placeholder="WhatsApp (628123…, tanpa +)" aria-label="WhatsApp" class="isian" />
-        <input v-model="k.email" type="email" maxlength="120" placeholder="Email kontak" aria-label="Email kontak" class="isian" />
-      </div>
-      <input v-model="k.footer" maxlength="200" placeholder="Teks footer" aria-label="Footer" class="isian" />
-      <textarea :value="baris(k.langkah)" rows="3" placeholder="Langkah cara kerja (satu per baris)" aria-label="Langkah" class="isian" @input="k.langkah = keBaris(($event.target as HTMLTextAreaElement).value)"></textarea>
+    <form class="flex flex-col gap-5" @submit.prevent="simpan">
+      <section class="kartu flex flex-col gap-4 p-5" aria-labelledby="h-teks">
+        <h2 id="h-teks" class="text-lg font-semibold">Teks utama</h2>
+        <Bidang label="Judul" hint="Judul besar di bagian atas halaman depan."><input v-model="k.judul" maxlength="120" aria-label="Judul" class="isian" /></Bidang>
+        <Bidang label="Subjudul"><textarea v-model="k.subjudul" maxlength="300" rows="2" aria-label="Subjudul" class="isian"></textarea></Bidang>
+        <Bidang label="Langkah cara kerja" hint="Satu langkah per baris."><textarea :value="baris(k.langkah)" rows="3" aria-label="Langkah" class="isian" @input="k.langkah = keBaris(($event.target as HTMLTextAreaElement).value)"></textarea></Bidang>
+        <Bidang label="Teks footer"><input v-model="k.footer" maxlength="200" aria-label="Footer" class="isian" /></Bidang>
+      </section>
+      <section class="kartu flex flex-col gap-4 p-5" aria-labelledby="h-kontak">
+        <h2 id="h-kontak" class="text-lg font-semibold">Kontak</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Bidang label="WhatsApp" hint="Format 628123…, tanpa tanda +."><input v-model="k.whatsapp" inputmode="numeric" pattern="[0-9]{8,15}" aria-label="WhatsApp" class="isian" /></Bidang>
+          <Bidang label="Email kontak"><input v-model="k.email" type="email" maxlength="120" aria-label="Email kontak" class="isian" /></Bidang>
+        </div>
+      </section>
 
-      <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'fitur'" v-bind="panel('fitur', 'Fitur')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Fitur</legend>
+      <component :is="desktop ? 'section' : Lembar" v-if="desktop || bagian === 'fitur'" v-bind="panel('fitur', 'Fitur')"><fieldset class="flex flex-col gap-3"><legend class="mb-1 text-lg font-semibold">Fitur</legend>
         <DaftarUrut :items="k.fitur" label="fitur">
           <template #default="{ item: f, i }">
             <div class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
@@ -71,7 +77,7 @@ async function simpan() {
         <div><Button type="button" hierarchy="secondary" :disabled="k.fitur.length >= 12" @click="k.fitur.push({ judul: '', isi: '' })">Tambah fitur</Button></div>
       </fieldset></component>
 
-      <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'paket'" v-bind="panel('paket', 'Paket harga')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Paket harga</legend>
+      <component :is="desktop ? 'section' : Lembar" v-if="desktop || bagian === 'paket'" v-bind="panel('paket', 'Paket harga')"><fieldset class="flex flex-col gap-3"><legend class="mb-1 text-lg font-semibold">Paket harga</legend>
         <DaftarUrut :items="k.paket" label="paket">
           <template #default="{ item: p, i }">
             <div class="flex flex-col gap-2" data-testid="paket">
@@ -97,7 +103,7 @@ async function simpan() {
         <div><Button type="button" hierarchy="secondary" :disabled="k.paket.length >= 6" @click="k.paket.push({ nama: '', harga: '', periode: '', fitur: [], sorot: false })">Tambah paket</Button></div>
       </fieldset></component>
 
-      <component :is="desktop ? 'div' : Lembar" v-if="desktop || bagian === 'faq'" v-bind="panel('faq', 'Pertanyaan umum')"><fieldset class="flex flex-col gap-2"><legend class="font-medium">Pertanyaan umum</legend>
+      <component :is="desktop ? 'section' : Lembar" v-if="desktop || bagian === 'faq'" v-bind="panel('faq', 'Pertanyaan umum')"><fieldset class="flex flex-col gap-3"><legend class="mb-1 text-lg font-semibold">Pertanyaan umum</legend>
         <DaftarUrut :items="k.faq" label="pertanyaan">
           <template #default="{ item: f, i }">
             <div class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
@@ -116,7 +122,9 @@ async function simpan() {
 
       <p v-if="galat" role="alert" class="text-sm text-red-600">{{ galat }}</p>
       <p v-if="pesan" role="status" class="text-sm text-green-700">{{ pesan }}</p>
-      <div><Button type="submit" :size="desktop ? 'md' : 'lg'" :class="!desktop && 'w-full'">Simpan landing</Button></div>
+      <div class="sticky bottom-0 z-10 -mx-1 flex items-center gap-3 border-t bg-background/95 px-1 py-3 backdrop-blur" :class="!desktop && 'bottom-16'">
+        <Button type="submit" :size="desktop ? 'md' : 'lg'" :class="!desktop && 'w-full'">Simpan landing</Button>
+      </div>
     </form>
-  </section>
+  </div>
 </template>
