@@ -143,7 +143,7 @@ async function buatUlangKunci() {
         </div>
         <div class="action-group lg:justify-start">
           <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="tampilkanKunci">{{ secret ? 'Sembunyikan' : 'Tampilkan Secret Key' }}</Button>
-          <Button v-if="!ulangKonfirmasi" type="button" hierarchy="tertiary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang</Button>
+          <Button v-if="!ulangKonfirmasi" type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang</Button>
         </div>
         <div v-if="ulangKonfirmasi" class="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <p class="min-w-0 flex-1">Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru. Lanjutkan?</p>
@@ -157,7 +157,7 @@ async function buatUlangKunci() {
           <h3 id="h-kantor-sinkron" class="text-lg font-semibold">Kantor dan database terhubung</h3>
           <p class="text-sm text-muted-foreground">Satu kantor hanya menerima satu database. Lepas ikatan bila komputer diganti atau rusak.</p>
         </div>
-        <TabelRekaman resource="ikatan-kantor" label="ikatan database per kantor" judul="Ikatan database per kantor" :rows="daftar.kantor" :row-key="(k) => k.id" :columns="[{ label: 'Kantor', value: (k) => k.nama }, { label: 'Database terhubung', value: (k) => (k.ikatan ? `${k.ikatan.mesin}, sinkron terakhir ${waktu(k.ikatan.terakhir_pada)}` : 'Belum ada database terhubung') }]">
+        <TabelRekaman resource="ikatan-kantor" label="ikatan database per kantor" :rows="daftar.kantor" :row-key="(k) => k.id" :columns="[{ label: 'Kantor', value: (k) => k.nama }, { label: 'Database terhubung', value: (k) => (k.ikatan ? `${k.ikatan.mesin}, sinkron terakhir ${waktu(k.ikatan.terakhir_pada)}` : 'Belum ada database terhubung') }]">
           <template #aksi="{ row: k }">
             <template v-if="k.ikatan">
               <Button v-if="lepasId !== k.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = k.id">Lepas ikatan</Button>

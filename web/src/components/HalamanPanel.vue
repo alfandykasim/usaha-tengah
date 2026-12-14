@@ -6,7 +6,7 @@ defineProps<{ judul: string; deskripsi?: string; galat?: string; info?: string; 
 </script>
 
 <template>
-  <main class="mx-auto flex flex-col gap-6 px-4 py-6 lg:px-8" :class="lebar === 'sempit' ? 'max-w-3xl' : 'max-w-6xl'">
+  <main class="mx-auto flex flex-col gap-6 px-4 py-6 lg:px-8" :class="['max-w-6xl', lebar === 'sempit' && '[&>*]:max-w-3xl']">
     <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div class="min-w-0 flex-1 basis-72">
         <h1>{{ judul }}</h1>

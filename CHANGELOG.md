@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (#72):** perbaikan visual dari cek browser: halaman sempit (Pengaturan usaha/aplikasi, Ganti kata sandi) rata kiri sejajar halaman lain; Ganti kata sandi memakai header halaman seperti menu lain; tombol aksi Pengaturan sistem sejajar; tombol tanpa bingkai diganti tombol sekunder; isi sel tabel rata tengah vertikal; judul ganda di Kredensial sinkron dihapus.
 - **Panduan (#71):** gambar Panduan dibuat ulang dari tampilan terbaru (Masuk tanpa blok khusus dev, Ganti kata sandi, Dasbor, daftar Tenant, Lihat sebagai) dan teksnya diperbarui: kartu Dasbor, filter berchip dan drawer, daftar tab Laporan keuangan lengkap, serta langkah superadmin lewat menu Tenant. Kartu stat Kas lebih ringkas di ponsel.
 - **Web (#70):** perbaikan dari cek browser: chip filter sebaris dengan tombol Filter, angka kartu statistik tidak terpotong di ponsel, nilai nol negatif tidak tampil "Rp -0", dan periode awal memakai tanggal setempat (sebelumnya UTC sehingga jam 00.00–07.00 WIB berhenti sehari lebih awal).
 - **Laporan (P55, #69):** Dasbor, Penjualan per hari, Kas, dan Stok diuji sama dengan aplikasi desktop (data golden). Dasbor kini memakai `/laporan/dasbor` (pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis) persis seperti ringkasan aplikasi. Stok memakai kolom stok barang, bukan jumlah mutasi; Kas per metode diurutkan dari terbesar.

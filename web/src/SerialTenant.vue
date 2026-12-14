@@ -119,7 +119,7 @@ const cabut = async () => {
       <Bidang label="Serial baru" hint="Salin sekarang; teks serial tidak bisa dilihat lagi."><textarea class="isian" readonly rows="3" :value="hasil"></textarea></Bidang>
       <div class="action-group">
         <Button type="button" hierarchy="secondary" @click="salin">Salin serial</Button>
-        <Button type="button" hierarchy="tertiary" @click="hasil = ''">Tutup</Button>
+        <Button type="button" hierarchy="secondary" @click="hasil = ''">Tutup</Button>
       </div>
     </div>
 
