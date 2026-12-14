@@ -3,7 +3,10 @@ import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import { Check, Minus, Plus } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import PilihUsaha from './components/PilihUsaha.vue'
+import { denganUsaha } from '@/lib/usaha'
+import { useParam } from '@/lib/rute'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import { useLayout } from '@/lib/layout'
@@ -12,7 +15,8 @@ import { api } from '@/lib/api'
 
 interface Pengguna { id: string; email: string; role: 'owner' | 'manajer'; aktif: boolean }
 
-const props = defineProps<{ saya: string }>() // email sendiri: akun sendiri tidak bisa diubah di sini
+const props = defineProps<{ saya: string; usaha?: { id: string; nama: string }[] }>()
+const pilihan = useParam('usaha') // email sendiri: akun sendiri tidak bisa diubah di sini
 const emit = defineEmits<{ keluar: [] }>()
 const { desktop } = useLayout()
 const formulir = ref(false) // mobile: formulir tambah pengguna dibuka di panel
@@ -50,7 +54,7 @@ function tangani(e: unknown) {
 }
 async function muat() {
   try {
-    daftar.value = await api<Pengguna[]>('/pengguna')
+    daftar.value = await api<Pengguna[]>(denganUsaha('/pengguna', pilihan.value))
   } catch (e) {
     tangani(e)
   } finally {
@@ -71,7 +75,7 @@ async function jalankan(aksi: () => Promise<unknown>, berhasil: string) {
     menyimpan.value = false
   }
 }
-const kirim = (method: string, path: string, body: unknown) => api(path, { method, body: JSON.stringify(body) })
+const kirim = (method: string, path: string, body: unknown) => api(denganUsaha(path, pilihan.value), { method, body: JSON.stringify(body) })
 
 const tambah = () =>
   jalankan(async () => {
@@ -97,6 +101,10 @@ const simpanSandi = (p: Pengguna) =>
     if (!galat.value) reset.value = null
   })
 
+watch(pilihan, () => {
+  memuat.value = true
+  void muat()
+})
 onMounted(muat)
 </script>
 
@@ -104,6 +112,7 @@ onMounted(muat)
   <HalamanPanel judul="Pengguna" deskripsi="Atur siapa yang boleh masuk ke laporan usaha Anda dan apa yang boleh mereka lakukan." :galat="galat" :info="info">
     <template #aksi><Button :prefix-icon="Plus" data-testid="buka-tambah-pengguna" @click="formulir = true">Tambah pengguna</Button></template>
 
+    <PilihUsaha v-model="pilihan" :usaha="props.usaha ?? []" />
     <KartuData :memuat="memuat" :kosong="!memuat && !daftar.length" pesan-kosong="Belum ada pengguna.">
       <TabelRekaman data-testid="pengguna" resource="pengguna-tenant" label="pengguna" judul="Daftar pengguna" :rows="daftar" :row-key="(p) => p.id" :columns="kolom">
         <template #field="{ row: p, column, value }">

@@ -30,6 +30,7 @@ interface Saya {
   email: string
   role: 'owner' | 'manajer' | 'superadmin'
   tenant: { nama: string } | null
+  usaha?: { id: string; nama: string }[]
   impersonated_by: string | null
 }
 
@@ -100,9 +101,10 @@ onMounted(muatSaya)
         <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
-        <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" @keluar="saya = false" />
+        <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" :usaha="saya.usaha ?? []" @keluar="saya = false" />
         <PengaturanUsaha
           v-else-if="halaman === 'pengaturan' && saya.role === 'owner' && !saya.impersonated_by"
+          :usaha="saya.usaha ?? []"
           @keluar="saya = false"
           @tersimpan="saya.tenant && (saya.tenant.nama = $event)"
         />

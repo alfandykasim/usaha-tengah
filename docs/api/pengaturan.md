@@ -1,6 +1,6 @@
 # Profil tenant (P24)
 
-Endpoint internal di bawah `/api/v1`. Server menentukan tenant aktif dari cookie sesi pemilik yang masuk langsung.
+Endpoint internal di bawah `/api/v1`. Server menentukan tenant aktif dari cookie sesi pemilik yang masuk langsung: usaha pertama akun, atau yang dipilih lewat `?usaha=<id>` (`P56`; di luar keanggotaan akun = `403`).
 
 | Metode | Path | Hasil |
 | :--- | :--- | :--- |
