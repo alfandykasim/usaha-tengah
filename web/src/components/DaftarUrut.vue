@@ -1,13 +1,22 @@
+<script lang="ts">
+// Keadaan seret dipakai bersama semua DaftarUrut supaya baris bisa pindah antardaftar yang `grup`-nya sama.
+interface Asal { grup?: string; items: unknown[]; dari: number }
+interface Penerima { items: unknown[]; grup?: string; terima: (ke: number) => void; sorot: (i: number) => void }
+const bersama: { asal: Asal | null } = { asal: null }
+const penerima = new WeakMap<HTMLElement, Penerima>()
+</script>
+
 <script setup lang="ts" generic="T">
 import { ArrowDown, ArrowUp, GripVertical } from '@lucide/vue'
-import { ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 // Daftar yang urutannya bisa disusun (pola admin-hierarchy-builder): pegangan seret ⠿ + panah naik/turun sebagai alternatif.
 // Susunan hanya mengubah draf di memori; tidak ada request. Disimpan bersama tombol simpan form induknya.
 // Daftar dengan `grup` sama bisa saling menerima baris (mis. isi paket dipindah antarpaket, seluruh isinya ikut).
-// shortcut: seret memakai HTML5 drag-drop (tanpa dependensi), tidak jalan di layar sentuh; di ponsel pakai panah.
+// Seret: mouse memakai HTML5 drag-drop; layar sentuh memakai pointer events pada pegangan (tanpa dependensi). Panah tetap tersedia.
 const props = defineProps<{ items: T[]; grup?: string; label: string }>()
-let asal: { grup?: string; items: unknown[]; dari: number } | null = null
+const ul = ref<{ $el: HTMLElement } | null>(null)
+const sentuh = ref(false) // setelah sentuhan pertama, pegangan tidak lagi `draggable` agar tidak bentrok dengan seret bawaan peramban
 const sasaran = ref(-1)
 const diseret = ref<unknown[] | null>(null)
 const dariIdx = ref(-1)
@@ -45,7 +54,7 @@ function geser(dari: number, ke: number) {
   tandai(ke)
 }
 function mulai(e: DragEvent, dari: number) {
-  asal = { grup: props.grup, items: props.items, dari }
+  bersama.asal = { grup: props.grup, items: props.items, dari }
   diseret.value = props.items
   dariIdx.value = dari
   e.dataTransfer?.setData('text/plain', String(dari))
@@ -61,7 +70,8 @@ function mulai(e: DragEvent, dari: number) {
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 function boleh() {
-  return !!asal && (asal.items === props.items || (!!props.grup && asal.grup === props.grup))
+  const a = bersama.asal
+  return !!a && (a.items === props.items || (!!props.grup && a.grup === props.grup))
 }
 function selesai() {
   sasaran.value = -1
@@ -70,25 +80,92 @@ function selesai() {
 }
 function lepas(ke: number) {
   selesai()
-  if (!boleh() || !asal) return
-  if (asal.items === props.items) {
-    geser(asal.dari, ke) // baris yang diseret menempati posisi baris tujuan (turun maupun naik)
-    asal = null
+  const a = bersama.asal
+  if (!boleh() || !a) return
+  bersama.asal = null
+  if (a.items === props.items) {
+    geser(a.dari, ke) // baris yang diseret menempati posisi baris tujuan (turun maupun naik)
     return
   }
-  const [baris] = asal.items.splice(asal.dari, 1)
+  const [baris] = a.items.splice(a.dari, 1)
   const pos = Math.min(Math.max(ke, 0), props.items.length)
   props.items.splice(pos, 0, baris as T)
   tandai(pos)
-  asal = null
 }
+
+// Seret sentuh/pena: pegangan menangkap gerakan jari; baris di bawah jari dicari lewat elementFromPoint dan ditandai.
+let sorotTerakhir: Penerima | null = null
+function tujuanDi(x: number, y: number) {
+  const li = document.elementFromPoint(x, y)?.closest<HTMLElement>('li[data-urut]')
+  const daftar = li?.parentElement ? penerima.get(li.parentElement) : undefined
+  return li && daftar ? { daftar, i: Number(li.dataset.urut) } : null
+}
+function mulaiSentuh(e: PointerEvent, dari: number) {
+  if (e.pointerType === 'mouse') return
+  sentuh.value = true
+  e.preventDefault()
+  bersama.asal = { grup: props.grup, items: props.items, dari }
+  diseret.value = props.items
+  dariIdx.value = dari
+  const gulir = (y: number) => {
+    // Gulir otomatis bila jari dekat tepi layar.
+    if (y < 70) window.scrollBy(0, -14)
+    else if (y > window.innerHeight - 70) window.scrollBy(0, 14)
+  }
+  const gerak = (ev: PointerEvent) => {
+    gulir(ev.clientY)
+    const t = tujuanDi(ev.clientX, ev.clientY)
+    const boleh = t && bersama.asal && (t.daftar.items === bersama.asal.items || (!!bersama.asal.grup && t.daftar.grup === bersama.asal.grup))
+    if (sorotTerakhir && sorotTerakhir !== t?.daftar) sorotTerakhir.sorot(-1)
+    sorotTerakhir = boleh ? t.daftar : null
+    if (boleh) t.daftar.sorot(t.i)
+  }
+  const bersihkan = () => {
+    window.removeEventListener('pointermove', gerak)
+    window.removeEventListener('pointerup', akhir)
+    window.removeEventListener('pointercancel', batal)
+    sorotTerakhir?.sorot(-1)
+    sorotTerakhir = null
+    selesai()
+  }
+  const akhir = (ev: PointerEvent) => {
+    const t = tujuanDi(ev.clientX, ev.clientY)
+    bersihkan()
+    if (t && bersama.asal) t.daftar.terima(t.i)
+    bersama.asal = null
+  }
+  const batal = () => {
+    bersihkan()
+    bersama.asal = null
+  }
+  window.addEventListener('pointermove', gerak)
+  window.addEventListener('pointerup', akhir)
+  window.addEventListener('pointercancel', batal)
+}
+
+onMounted(() => {
+  if (ul.value) penerima.set(ul.value.$el, {
+      get items() {
+        return props.items
+      },
+      get grup() {
+        return props.grup
+      },
+      terima: lepas,
+      sorot: (i) => (sasaran.value = i),
+    })
+})
+onUnmounted(() => {
+  if (ul.value?.$el) penerima.delete(ul.value.$el)
+})
 </script>
 
 <template>
-  <TransitionGroup tag="ul" name="urut" class="flex flex-col gap-2" role="list" :aria-label="label" @dragover.prevent="boleh() && items.length === 0 && (sasaran = 0)" @drop.prevent="items.length === 0 && lepas(0)">
+  <TransitionGroup ref="ul" tag="ul" name="urut" class="flex flex-col gap-2" role="list" :aria-label="label" @dragover.prevent="boleh() && items.length === 0 && (sasaran = 0)" @drop.prevent="items.length === 0 && lepas(0)">
     <li
       v-for="(item, i) in items"
       :key="kunci(item, i)"
+      :data-urut="i"
       class="flex items-start gap-2 rounded-lg border bg-card p-2 transition-[border-color,background-color,opacity,box-shadow] duration-150"
       :class="[sasaran === i && 'border-primary bg-accent/40 shadow-md', diseret === items && dariIdx === i && 'opacity-40', mendarat === i && 'urut-mendarat']"
       @dragover.prevent="boleh() && (sasaran = i)"
@@ -97,10 +174,12 @@ function lepas(ke: number) {
     >
       <span class="mt-1 flex shrink-0 flex-col items-center gap-0.5">
         <span
-          draggable="true"
+          :draggable="!sentuh"
+          style="touch-action: none"
           class="grid size-8 cursor-grab place-items-center rounded text-muted-foreground hover:bg-accent active:cursor-grabbing"
           :aria-label="`Seret untuk memindahkan ${label} ${i + 1}`"
           title="Seret untuk mengubah urutan"
+          @pointerdown="mulaiSentuh($event, i)"
           @dragstart="mulai($event, i)"
           @dragend="selesai"
         ><GripVertical :size="18" aria-hidden="true" /></span>
