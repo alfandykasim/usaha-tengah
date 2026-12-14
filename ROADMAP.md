@@ -57,6 +57,7 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P40`** — Menu Pengaturan aplikasi untuk pemilik dan manajer (#55).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P37`** — Seragamkan tombol IDDS dan jarak aksi pada daftar serta formulir (#51).
+- [x] **`P53`** — Susun urutan fitur, paket, isi paket, dan FAQ landing dengan seret dan panah (#67).
 - [x] **`P52`** — Filter seragam: isian cepat, tombol Filter berdrawer, chip filter aktif, Bersihkan semua (#66).
 - [x] **`P51`** — Semua daftar jadi tabel berheader 10 baris per halaman; formulir memakai drawer kanan, bukan modal (#65).
 - [x] **`P50`** — Desain seragam semua menu: header, kartu filter, daftar/tabel, kartu statistik berikon (#64).

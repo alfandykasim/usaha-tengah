@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (P53, #67):** Landing page admin: fitur, paket, isi paket, dan FAQ bisa disusun ulang dengan pegangan seret atau panah naik/turun; isi paket bisa dipindah antarpaket. Urutan hanya mengubah draf dan tersimpan bersama Simpan landing. Seret memakai HTML5 drag-drop (tidak jalan di layar sentuh; di ponsel pakai panah).
 - **Web (P52, #66):** filter semua menu seragam: isian cepat di bilah, tombol Filter dengan lencana jumlah membuka drawer (Bersihkan semua / Terapkan), dan chip filter aktif yang bisa dilepas satu per satu.
 - **Web (P51, #65):** semua daftar (tenant, pengguna, kantor, perangkat, audit, serial, token, dll.) memakai tabel berheader yang sama dengan kolom Aksi dan paginasi 10 baris; ponsel menampilkan kartu. Formulir dan konfirmasi memakai drawer kanan yang bisa diseret lebarnya (seperti aplikasi Layanan), bukan modal.
 - **Web (P50, #64):** tampilan semua menu diseragamkan: header dengan aksi di kanan, satu kartu filter, daftar berpembatas dalam satu kartu atau tabel seragam, kartu statistik berikon, padding kartu sama. Standar tercatat di `dokumen/planning.md` §4.6.
