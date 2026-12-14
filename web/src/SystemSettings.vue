@@ -93,9 +93,9 @@ onMounted(load)
           </template>
           <p v-else class="text-muted-foreground">Kantor dengan versi di luar rentang ini tidak dapat mengirim data. Bawaan server {{ data.skema.bawaan.join(' – ') }}.</p>
         </div>
-        <div class="flex flex-wrap items-start gap-2" :class="desktop && 'flex-col items-end'">
+        <div class="flex flex-wrap items-start gap-2" :class="desktop && 'w-44 flex-col items-stretch'">
           <Button v-if="section === 'skema' || data.penerbit.enkripsi" hierarchy="secondary" :disabled="busy" @click="edit(section)">{{ section === 'skema' ? 'Ubah rentang' : data.penerbit.database ? 'Ganti kunci' : 'Atur kunci' }}</Button>
-          <Button v-if="data[section].database" hierarchy="tertiary" :disabled="busy" :aria-label="'Gunakan bawaan untuk ' + title" @click="edit(section, true)">Gunakan bawaan</Button>
+          <Button v-if="data[section].database" hierarchy="secondary" :disabled="busy" :aria-label="'Gunakan bawaan untuk ' + title" @click="edit(section, true)">Gunakan bawaan</Button>
         </div>
       </section>
     </div>

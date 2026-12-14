@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HalamanPanel from './components/HalamanPanel.vue'
 import { ref } from 'vue'
 import Bidang from './Bidang.vue'
 import { useLayout } from '@/lib/layout'
@@ -35,8 +36,8 @@ async function kirim() {
 </script>
 
 <template>
-  <form :class="desktop ? 'kartu mx-auto my-6 max-w-sm p-5' : 'm-4 p-1'" class="flex flex-col gap-3" @submit.prevent="kirim">
-    <h2 class="text-lg font-semibold">Ganti kata sandi</h2>
+  <HalamanPanel judul="Ganti kata sandi" deskripsi="Kata sandi baru berlaku segera dan mengeluarkan akun ini dari perangkat lain." lebar="sempit">
+  <form class="kartu flex flex-col gap-3 p-5" @submit.prevent="kirim">
     <Bidang label="Kata sandi lama"><input v-model="lama" type="password" required autocomplete="current-password" aria-label="Kata sandi lama" class="isian" /></Bidang>
     <Bidang label="Kata sandi baru" hint="Minimal 8 karakter dan harus berbeda dari yang lama."><input v-model="baru" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi baru" class="isian" /></Bidang>
     <Bidang label="Ulangi kata sandi baru"><input v-model="ulang" type="password" required autocomplete="new-password" aria-label="Ulangi kata sandi baru" class="isian" /></Bidang>
@@ -47,4 +48,5 @@ async function kirim() {
       <Button type="button" hierarchy="secondary" :size="desktop ? 'md' : 'lg'" @click="emit('tutup')">Tutup</Button>
     </div>
   </form>
+  </HalamanPanel>
 </template>
