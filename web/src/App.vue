@@ -28,6 +28,7 @@ import Panel, { type Halaman } from './Panel.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
+import { TEMA } from '@/lib/tabelData'
 import { halamanDariSlug, lokasi, pindah, slugDariPath, urlPanel } from '@/lib/rute'
 
 interface Saya {
@@ -105,6 +106,7 @@ onMounted(muatSaya)
         <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
         <Produk v-else-if="halaman === 'produk'" @keluar="saya = false" />
         <Data v-else-if="halaman === 'data'" @keluar="saya = false" />
+        <Data v-else-if="TEMA[halaman]" :key="halaman" :judul="TEMA[halaman]?.judul" :deskripsi="TEMA[halaman]?.deskripsi" :tabel-pilihan="TEMA[halaman]?.tabel" @keluar="saya = false" />
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />

@@ -16,6 +16,8 @@ const props = withDefaults(
     rowKey?: (row: Row) => string
     perHalaman?: number
     judul?: string
+    /** Jumlah seluruh data bila `rows` hanya satu halaman dari server. */
+    total?: number
     aksiLabel?: string
   }>(),
   { perHalaman: PER_HALAMAN, aksiLabel: 'Aksi' },
@@ -51,7 +53,7 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
 
 <template>
   <div class="min-w-0">
-  <TampilanData :resource="resource" :label="label" :judul="judul" :jumlah="judul ? rows.length : undefined">
+  <TampilanData :resource="resource" :label="label" :judul="judul" :jumlah="judul ? (total ?? rows.length) : undefined">
     <template v-if="bisaPilih" #alat>
       <Button size="sm" hierarchy="secondary" :prefix-icon="Columns3" data-testid="pilih-kolom" @click="panelKolom = true">Kolom</Button>
     </template>

@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Semua data dirapikan, halaman bertema (#92):** nama kolom berbahasa Indonesia, kolom uang berformat rupiah, dan judul tabel menampilkan total (bukan jumlah baris di halaman). Lima menu baru memakai penjelajah yang sama, dibatasi ke tabel terkait dan tetap hanya baca: **Data keuangan**, **Pembelian**, **Laundry**, **Kos dan sewa**, **Booking**.
 - **Atur ulang kata sandi lewat email (#91):** halaman Masuk punya tautan **Atur ulang lewat email** (`/lupa-sandi`, lalu `/atur-ulang?token=`). Tautan berlaku 60 menit dan sekali pakai (hanya hash token disimpan), semua sesi akun dicabut setelah berhasil, jawaban permintaan selalu sama agar akun tidak bisa ditebak, dan permintaan dibatasi per email dan per IP. Menu **Pengaturan sistem** punya tab **Email (SMTP)** (host, port, STARTTLS/SSL/tanpa enkripsi, akun, pengirim, alamat web aplikasi, kata sandi terenkripsi, email uji). Migrasi `0014`, endpoint `/auth/lupa-sandi`, `/auth/atur-ulang`, `/admin/smtp`, `/admin/smtp/uji`.
 - **Dropdown pencarian (#90):** pilihan Usaha dan Kantor (filter laporan), Tenant (Monitor sinkron), Aksi (Audit log), Kantor (Personal Token), dan pemilih Usaha memakai dropdown yang bisa dicari. Pilihan 2–3 opsi (peran, status, tampilkan per) tetap pilihan biasa.
 - **Semua data (#89):** pilihan tabel memakai dropdown yang bisa dicari (SelectDropdown IDDS).
