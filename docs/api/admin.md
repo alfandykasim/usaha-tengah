@@ -66,7 +66,7 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 
 `GET /admin/audit-log?aksi=` → `[{ "id", "waktu": "…Z", "aktor": {id, email} | null, "aksi", "target", "detail": {…}, "ip" }]`, terbaru dulu, maks 500.
 
-Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `pengguna.reset_admin` (target: ID akun, detail: jumlah sesi dicabut), `tenant.profil_ubah` (target: ID tenant, tanpa data kontak), `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`, `login.dev` (login tanpa kata sandi, hanya dev), `landing.ubah` (detail: jumlah paket/faq, bukan isinya). Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
+Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `pengguna.reset_admin` (target: ID akun, detail: jumlah sesi dicabut), `tenant.profil_ubah` (target: ID tenant, tanpa data kontak), `tenant.aktif` / `tenant.nonaktif` / `tenant.hapus` (target: ID tenant; hapus mencatat nama dan jumlah akun dihapus), `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`, `login.dev` (login tanpa kata sandi, hanya dev), `landing.ubah` (detail: jumlah paket/faq, bukan isinya). Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
 
 ## Aturan
 
@@ -95,3 +95,8 @@ Bila `aktif` dan `notifikasi` menyala, server memeriksa tiap 30 menit dan, mulai
 
 ### GET /admin/notifikasi
 `[{ jenis, tenant, tenant_id, pesan }]` dengan `jenis` ∈ `serial_kedaluwarsa`, `serial_segera`, `sinkron_terlambat`, `token_segera`. `tenant_id` dipakai Dasbor untuk membuka tenant yang bermasalah.
+
+## Nonaktifkan dan hapus tenant
+- `PUT /admin/tenant/{id}/aktif` body `{ aktif }` → `200 { aktif }`. Tenant nonaktif tidak tampil bagi pemilik, tidak menerima sinkron, dan tidak ikut laporan; datanya tetap tersimpan dan bisa diaktifkan kembali. `404` bila tenant tidak ada.
+- `DELETE /admin/tenant/{id}` → `200 { dihapus, akun_dihapus }`. **Hanya tenant yang belum berdata**: tidak punya baris sinkron **dan** (belum punya kantor **atau** belum punya serial). Selain itu `409 TENANT_PUNYA_DATA`: nonaktifkan saja. Akun pemilik/manajer yang tidak punya tenant lain ikut dihapus (superadmin tidak pernah). Pemeriksaan dan penghapusan satu transaksi dengan kunci baris tenant.
+- `GET /admin/tenant` kini memuat `aktif`, `kantor` (jumlah), `serial` (jumlah), dan `bisa_dihapus`.
