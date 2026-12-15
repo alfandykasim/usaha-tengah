@@ -86,6 +86,9 @@ Hanya sesi superadmin asli. Tanpa sesi mendapat 401 dan pengguna tenant mendapat
 
 ## Pengaturan SMTP
 Hanya superadmin. SMTP global untuk email atur ulang kata sandi (`POST /auth/lupa-sandi`).
-- `GET /admin/smtp` → `{ aktif, host, port, mode, username, ada_kata_sandi, dari_email, dari_nama, url_publik, enkripsi }`. Kata sandi tidak pernah dikembalikan.
-- `PUT /admin/smtp` → body `{ aktif, host, port, mode (starttls|ssl|none), username, kata_sandi?, dari_email, dari_nama, url_publik }`. `kata_sandi` tidak dikirim = tetap, `""` = hapus, selain itu diganti (disimpan terenkripsi dengan `KUNCI_ENKRIPSI_SINKRON`; tanpa kunci → `503 ENKRIPSI_BELUM_AKTIF`). `aktif: true` mensyaratkan host, email pengirim, dan `url_publik` (dipakai pada tautan email; sengaja tidak diambil dari header permintaan). Tercatat di audit log `smtp.ubah` tanpa kata sandi.
+- `GET /admin/smtp` → `{ aktif, notifikasi, host, port, mode, username, ada_kata_sandi, dari_email, dari_nama, url_publik, enkripsi }`. Kata sandi tidak pernah dikembalikan.
+- `PUT /admin/smtp` → body `{ aktif, notifikasi?, host, port, mode (starttls|ssl|none), username, kata_sandi?, dari_email, dari_nama, url_publik }`. `kata_sandi` tidak dikirim = tetap, `""` = hapus, selain itu diganti (disimpan terenkripsi dengan `KUNCI_ENKRIPSI_SINKRON`; tanpa kunci → `503 ENKRIPSI_BELUM_AKTIF`). `aktif: true` mensyaratkan host, email pengirim, dan `url_publik` (dipakai pada tautan email; sengaja tidak diambil dari header permintaan). Tercatat di audit log `smtp.ubah` tanpa kata sandi.
 - `POST /admin/smtp/uji` body `{ ke }` → `{ terkirim, pesan }`: mengirim email uji dengan pengaturan tersimpan; galat SMTP dikembalikan sebagai `pesan` (status tetap 200).
+
+### Ringkasan harian lewat email
+Bila `aktif` dan `notifikasi` menyala, server memeriksa tiap 30 menit dan, mulai pukul 07.00 WIB, mengirim **satu email per akun per hari** (tabel `notifikasi_terkirim`): pemilik menerima barang yang menipis dan kantor yang belum mengirim data lebih dari 24 jam; superadmin menerima daftar Perlu perhatian (`/admin/notifikasi`). Tanpa isi tidak ada email; email yang gagal dicoba lagi pada pemeriksaan berikutnya.

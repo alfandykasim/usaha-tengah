@@ -192,7 +192,7 @@ const SQL_KAS: &str = concat!(
                         FROM f GROUP BY 1) p), '[]'::json))"
 );
 
-const SQL_STOK: &str = "WITH produk AS (
+pub(crate) const SQL_STOK: &str = "WITH produk AS (
        SELECT d.kantor_id, d.row_id AS produk_id, d.data->>'name' AS nama, COALESCE(d.data->>'category', '') AS kategori,
               COALESCE(angka(d.data->>'min_stock'), 0) AS min_stok, angka(d.data->>'stock') AS stok_kolom
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id

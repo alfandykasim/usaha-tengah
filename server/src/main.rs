@@ -14,6 +14,7 @@ mod lisensi;
 mod pantau;
 mod pengaturan;
 mod pengguna;
+mod ringkasan;
 mod seed;
 mod sinkron;
 mod system_settings;
@@ -224,6 +225,7 @@ async fn main() {
         .await
         .expect("gagal membuka port");
     tracing::info!("mendengarkan di port {port}");
+    tokio::spawn(ringkasan::jalankan(state.clone()));
     axum::serve(
         listener,
         app(state, &web_dir).into_make_service_with_connect_info::<std::net::SocketAddr>(),

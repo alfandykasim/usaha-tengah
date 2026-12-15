@@ -41,9 +41,7 @@ async fn ringkasan(State(s): State<AppState>, _: Superadmin) -> Result<Json<Valu
 
 /// Hal yang perlu ditindak Superadmin, dihitung saat diminta (tanpa tabel notifikasi).
 /// jenis: serial_kedaluwarsa | serial_segera | sinkron_terlambat | token_segera.
-async fn notifikasi(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
-    let data: Value = sqlx::query_scalar(
-        r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.tenant, q.pesan), '[]'::json) FROM (
+const SQL_NOTIFIKASI: &str = r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.tenant, q.pesan), '[]'::json) FROM (
              SELECT 1 AS urut, 'serial_kedaluwarsa' AS jenis, t.nama AS tenant,
                     'Serial ' || l.nama_di_serial || ' sudah kedaluwarsa (' || l.berakhir::date || ').' AS pesan
              FROM serial_terdaftar l JOIN tenants t ON t.id = l.tenant_id
@@ -60,11 +58,15 @@ async fn notifikasi(State(s): State<AppState>, _: Superadmin) -> Result<Json<Val
              SELECT 4, 'token_segera', t.nama, 'Token ' || p.nama || ' (' || k.nama || ') berakhir ' || p.berakhir::date || '.'
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE t.aktif AND p.dicabut_pada IS NULL AND p.berakhir >= now() AND p.berakhir < now() + interval '14 days'
-           ) q"#,
-    )
-    .fetch_one(&s.db)
-    .await?;
-    Ok(ok(data))
+           ) q"#;
+
+/// Hal yang perlu ditindak superadmin (dipakai halaman Dasbor dan email ringkasan harian).
+pub async fn daftar_notifikasi(db: &sqlx::PgPool) -> Result<Value, ApiError> {
+    Ok(sqlx::query_scalar(SQL_NOTIFIKASI).fetch_one(db).await?)
+}
+
+async fn notifikasi(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
+    Ok(ok(daftar_notifikasi(&s.db).await?))
 }
 
 async fn perangkat(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
