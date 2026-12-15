@@ -24,7 +24,7 @@ const aktif = (target: Filter, p: (typeof PERIODE)[number]) => target.dari === i
 // Filter dibuka di drawer dan baru berlaku setelah Terapkan; draf dibuang bila drawer ditutup tanpa Terapkan.
 const draf = ref<Filter>({ ...f.value })
 const buka = () => (draf.value = { ...f.value })
-const terapkan = () => Object.assign(f.value, draf.value)
+const terapkan = () => (f.value = { ...f.value, ...draf.value })
 function bersihkan() {
   f.value = filterAwal()
   emit('bersihkan')

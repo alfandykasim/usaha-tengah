@@ -1,9 +1,9 @@
-import { jawabKonfirmasi } from './test-util'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import DasborAdmin from './DasborAdmin.vue'
 import PerangkatSinkron from './PerangkatSinkron.vue'
 import RiwayatSinkron from './RiwayatSinkron.vue'
+import { jawabKonfirmasi } from './test-util'
 
 const kirim = (data: unknown) =>
   vi.stubGlobal(
@@ -77,7 +77,9 @@ test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => 
     .find((b) => b.text() === 'Lepas ikatan')
     ?.trigger('click')
   await flushPromises()
-  expect(tanya).toHaveBeenCalledWith(expect.objectContaining({ judul: 'Lepas ikatan?', bahaya: true }))
+  expect(tanya).toHaveBeenCalledWith(
+    expect.objectContaining({ judul: 'Lepas ikatan?', bahaya: true }),
+  )
   expect(tanya.mock.calls[0]?.[0].pesan).toContain('berhenti mengirim')
 })
 
