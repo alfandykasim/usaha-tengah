@@ -115,6 +115,23 @@ function server(role: string) {
             ],
           }),
         )
+      if (url.includes('/data/'))
+        return Promise.resolve(
+          ok({
+            total: 12,
+            baris: [
+              {
+                kantor_id: 'k1',
+                row_id: 'p-1',
+                data: { name: 'Kopi', price: 12000 },
+              },
+            ],
+          }),
+        )
+      if (url.endsWith('/data') || url.includes('/data?'))
+        return Promise.resolve(
+          ok({ tabel: [{ nama: 'products', jumlah: 12 }] }),
+        )
       if (url.includes('/laporan/produk'))
         return Promise.resolve(
           ok({
@@ -244,4 +261,17 @@ test('menu Produk dan Pelanggan menampilkan daftar hanya-baca', async () => {
       .find('button[aria-label*="Tambah"], button[aria-label*="Hapus"]')
       .exists(),
   ).toBe(false)
+})
+
+test('menu Semua data memuat tabel per halaman dari server', async () => {
+  const diminta = server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-data]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-data]').text()).toContain('Kopi')
+  expect(w.get('[data-testid=paginasi]').text()).toContain('1–10 dari 12')
+  expect(
+    diminta.some((u) => u.includes('/data/products?') && u.includes('per=10')),
+  ).toBe(true)
 })

@@ -97,12 +97,15 @@ plus `kantor_id`, `dari`, `sampai`, `kelompok`, `data_per`. Dihitung dari `payme
 
 ### GET /laporan/stok
 Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
-`{ kantor_id, data_per, produk: [{ "kantor_id", "produk_id", "nama", "kategori", "stok", "min_stok", "menipis" }] }`: barang yang melacak stok dan belum dihapus; `stok` = jumlah semua `stock_moves`; `menipis` = `stok <= min_stok`; yang menipis dulu, lalu menurut nama; maks 500 baris.
+`{ kantor_id, data_per, produk: [{ "kantor_id", "produk_id", "nama", "kategori", "stok", "min_stok", "menipis" }] }`: barang yang melacak stok dan belum dihapus; `stok` = jumlah semua `stock_moves`; `menipis` = `stok <= min_stok`; yang menipis dulu, lalu menurut nama.
 
 ### GET /laporan/produk dan /laporan/pelanggan
-Parameter: `kantor_id?` saja. Daftar master dari data sinkron, **hanya dibaca**; web tidak mengubah data (ubah lewat aplikasi UsahaKu). Barang/pelanggan yang dihapus tidak tampil; maks 2000 baris, urut nama.
+Parameter: `kantor_id?` saja. Daftar master dari data sinkron, **hanya dibaca**; web tidak mengubah data (ubah lewat aplikasi UsahaKu). Barang/pelanggan yang dihapus tidak tampil, urut nama, tanpa batas jumlah.
 - `produk`: `[{ kantor_id, produk_id, nama, sku, barcode, kategori, satuan, harga, modal, melacak_stok, stok (null bila tidak melacak stok), min_stok, menipis }]`.
 - `pelanggan`: `[{ kantor_id, pelanggan_id, nama, telepon, alamat, email, no_member, grup, batas_kredit, ulang_tahun, catatan }]`.
+
+### GET /data dan GET /data/{tabel}
+Penjelajah **hanya-baca** untuk semua tabel sinkron aplikasi desktop (`SYNC_TABLES`). `GET /data` (`kantor_id?`): `{ data_per, tabel: [{ nama, jumlah }] }`. `GET /data/{tabel}` (`kantor_id?`, `cari?` = cari di semua kolom, `halaman` ≥ 1, `per` 1–100, bawaan 10): `{ tabel, total, halaman, per, baris: [{ kantor_id, row_id, data }] }`, terbaru dulu; tanpa batas jumlah baris (dibaca per halaman). Baris yang dihapus tidak tampil. Kolom rahasia (kata sandi, hash, token, PIN) dibuang dari `data`. Tabel di luar daftar → `400`.
 
 ## Laporan keuangan (P41)
 

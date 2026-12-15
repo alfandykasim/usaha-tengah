@@ -207,7 +207,7 @@ const SQL_STOK: &str = "WITH produk AS (
        SELECT p.kantor_id, p.produk_id, p.nama, p.kategori, COALESCE(p.stok_kolom, s.stok, 0) AS stok, p.min_stok,
               COALESCE(p.stok_kolom, s.stok, 0) <= p.min_stok AS menipis
        FROM produk p LEFT JOIN stok s ON s.kantor_id = p.kantor_id AND s.produk_id = p.produk_id
-       ORDER BY 7 DESC, p.nama, p.produk_id LIMIT 500)
+       ORDER BY 7 DESC, p.nama, p.produk_id)
      SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'produk_id', produk_id, 'nama', nama,
               'kategori', kategori, 'stok', stok, 'min_stok', min_stok, 'menipis', menipis)), '[]'::json) FROM hasil";
 
@@ -228,7 +228,7 @@ const SQL_PRODUK: &str = "WITH stok AS (
        LEFT JOIN stok s ON s.kantor_id = d.kantor_id AND s.produk_id = d.row_id
        WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'products' AND NOT d.dihapus
          AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true')
-       ORDER BY 3, 2 LIMIT 2000)
+       ORDER BY 3, 2)
      SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'produk_id', produk_id, 'nama', nama, 'sku', sku,
               'barcode', barcode, 'kategori', kategori, 'satuan', satuan, 'harga', harga, 'modal', modal, 'melacak_stok', melacak,
               'stok', CASE WHEN melacak THEN stok END, 'min_stok', min_stok,
@@ -243,7 +243,7 @@ const SQL_PELANGGAN: &str = "WITH hasil AS (
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
        WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'customers' AND NOT d.dihapus
          AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true')
-       ORDER BY 3, 2 LIMIT 2000)
+       ORDER BY 3, 2)
      SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'pelanggan_id', pelanggan_id, 'nama', nama, 'telepon', telepon,
               'alamat', alamat, 'email', email, 'no_member', no_member, 'grup', grup, 'batas_kredit', batas_kredit,
               'ulang_tahun', ulang_tahun, 'catatan', catatan)), '[]'::json) FROM hasil";
@@ -574,6 +574,7 @@ const SQL_JENIS_USAHA: &str = concat!(
 );
 
 mod dasbor;
+mod data;
 mod jenis;
 mod paritas;
 
@@ -590,6 +591,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
         .merge(jenis::routes())
+        .merge(data::routes())
         .merge(dasbor::routes())
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/pembelian", get(pembelian))
@@ -1077,6 +1079,32 @@ mod tests {
             (Some("Budi"), Some("M-1"), Some(50000))
         );
         assert!(!body.to_string().contains("Rahasia B"));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn penjelajah_data_membaca_semua_tabel_per_halaman_tanpa_rahasia(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, _) = tenant(&db, "b@x.id", "B").await;
+        for i in 0..25 {
+            baris(&db, k, "audit_log", &format!("a{i}"), json!({ "action": format!("aksi{i}"), "created_at": format!("2026-12-01 10:{i:02}:00") })).await;
+        }
+        baris(&db, k, "users", "u1", json!({ "name": "Kasir", "password_hash": "rahasia123", "pin": "1234" })).await;
+        baris(&db, kb, "audit_log", "b1", json!({ "action": "milik-B" })).await;
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/data/audit_log?halaman=3&per=10").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["total"], 25);
+        assert_eq!(body["data"]["baris"].as_array().unwrap().len(), 5);
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/data/audit_log?cari=aksi7").await;
+        assert_eq!(body["data"]["total"], 1);
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/data/users").await;
+        let teks = body.to_string();
+        assert!(teks.contains("Kasir") && !teks.contains("rahasia123") && !teks.contains("1234"), "{teks}");
+        assert!(!ambil(&db, Some(&cookie), "/api/v1/data/audit_log").await.1.to_string().contains("milik-B"));
+        let (st, _) = ambil(&db, Some(&cookie), "/api/v1/data/pg_user").await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/data").await;
+        let hitung = |n: &str| body["data"]["tabel"].as_array().unwrap().iter().find(|t| t["nama"] == n).unwrap()["jumlah"].clone();
+        assert_eq!((hitung("audit_log"), hitung("users"), hitung("loans")), (25.into(), 1.into(), 0.into()));
     }
 
     #[sqlx::test(migrations = "../migrations")]
