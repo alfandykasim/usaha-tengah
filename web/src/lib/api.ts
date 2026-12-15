@@ -1,5 +1,30 @@
+import { toastGalat, toastSukses } from './toast'
+
 // Semua respons server berbentuk {"data": …} atau {"error": {"pesan": …}}.
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+// Permintaan yang mengubah data (bukan GET) menampilkan toast: galat selalu, keberhasilan dengan pesan bawaan menurut metode
+// (ganti lewat `sukses: 'teks'`, matikan lewat `sukses: false`). Pembacaan (GET) tidak memunculkan toast.
+const SENYAP = [
+  '/auth/login',
+  '/auth/logout',
+  '/auth/dev/masuk',
+  '/auth/lupa-sandi',
+  '/auth/atur-ulang',
+  '/admin/impersonate',
+  '/admin/smtp/uji',
+]
+const SUKSES: Record<string, string> = {
+  POST: 'Berhasil disimpan.',
+  PUT: 'Perubahan tersimpan.',
+  PATCH: 'Perubahan tersimpan.',
+  DELETE: 'Berhasil dihapus.',
+}
+export async function api<T>(
+  path: string,
+  opsi?: RequestInit & { sukses?: string | false },
+): Promise<T> {
+  const { sukses, ...init } = opsi ?? {}
+  const metode = (init.method ?? 'GET').toUpperCase()
+  const ubah = metode !== 'GET'
   let res: Response
   try {
     res = await fetch(`/api/v1${path}`, {
@@ -8,6 +33,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { 'Content-Type': 'application/json', ...init?.headers },
     })
   } catch {
+    if (ubah) toastGalat('Server tidak terjangkau. Pastikan server berjalan.')
     throw Object.assign(
       new Error('Server tidak terjangkau. Pastikan server berjalan.'),
       { status: 0 },
@@ -21,8 +47,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       (res.status >= 500
         ? `Server tidak terjangkau atau bermasalah (kode ${res.status}).`
         : 'Terjadi kesalahan')
+    if (ubah && res.status !== 401) toastGalat(pesan)
     throw Object.assign(new Error(pesan), { status: res.status })
   }
+  if (ubah && sukses !== false && !SENYAP.some((s) => path.startsWith(s)))
+    toastSukses(sukses ?? SUKSES[metode] ?? 'Berhasil.')
   return body.data as T
 }
 

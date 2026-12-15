@@ -190,6 +190,7 @@ Sesi impersonate memakai menu pemilik (tanpa Ganti kata sandi). Belum ada (butuh
 - **Angka ringkasan:** selalu `KartuStat` dengan ikon. Status memuat/kosong lewat `KartuData`. Padding kartu seragam `p-5`.
 - **Daftar = tabel (P51):** semua daftar desktop berupa tabel berheader (`TabelRekaman`) dengan kolom **Aksi** di kanan (slot `#aksi`); ponsel/mode Kartu menampilkan kartu berisi semua kolom. Paginasi seragam **10 baris** (`PER_HALAMAN` di `lib/paginasi.ts`). **Formulir, filter, konfirmasi memakai drawer kanan (`Lembar`)** seperti PeekDrawer aplikasi Layanan, bukan modal.
 - **Filter seragam (P52, pola admin-crud):** `BilahAlat` = isian cepat (slot `cari`) + tombol **Filter** berlencana jumlah yang membuka drawer (isian lanjutan; footer **Bersihkan semua** / **Terapkan**) + chip filter aktif yang bisa dilepas satu per satu. `FilterLaporan` memasang periode, usaha, dan kantor di drawer yang sama; halaman menambah chip lewat prop `chip`.
+- **Pemberitahuan = toast (IDDS Toast, tengah atas):** validasi form (`periksaForm`), galat server, dan keberhasilan memakai `lib/toast.ts`. Isian salah merah dengan pesan di bawahnya dan fokus ke isian salah pertama; toast menyebut pesan pertama. `api()` otomatis memunculkan toast untuk POST/PUT/PATCH/DELETE (galat selalu; berhasil dengan pesan bawaan, ganti/matikan lewat opsi `sukses`). GET tidak memunculkan toast; galat memuat halaman tetap tampil di dalam halaman.
 - Halaman baru wajib memakai komponen ini; jangan membuat border, padding, atau judul sendiri.
 
 ## 5. Skema database (Postgres) — rencana `P2`
