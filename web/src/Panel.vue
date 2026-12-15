@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
+import { BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { version as versi } from '../package.json'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'perhatian' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -80,6 +80,7 @@ const menuAdmin = [
   { id: 'utama' as const, label: 'Tenant', ikon: ShieldCheck },
   { id: 'admin-pengguna' as const, label: 'Pengguna', ikon: Users },
   { id: 'monitor-sinkron' as const, label: 'Monitor sinkron', ikon: RefreshCw },
+  { id: 'perhatian' as const, label: 'Perlu perhatian', ikon: ShieldAlert },
   { id: 'riwayat-sinkron' as const, label: 'Riwayat sinkron', ikon: History },
   { id: 'perangkat' as const, label: 'Perangkat sinkron', ikon: Cpu },
   { id: 'audit' as const, label: 'Audit log', ikon: ScrollText },

@@ -90,3 +90,23 @@ test('tanpa masalah tampil Semua aman', async () => {
   expect(w.get('[data-testid=notifikasi]').text()).toContain('Semua aman')
   expect(w.find('[data-testid=buka-notif]').exists()).toBe(false)
 })
+
+test('Dasbor hanya menampilkan 10 catatan dan mengarahkan sisanya ke menu Perlu perhatian', async () => {
+  const banyak = Array.from({ length: 13 }, (_, i) => ({
+    jenis: 'serial_segera',
+    tenant: `Usaha ${i + 1}`,
+    tenant_id: `t${i + 1}`,
+    pesan: `Serial ${i + 1} berakhir.`,
+  }))
+  pasang(banyak)
+  const w = mount(DasborAdmin)
+  await flushPromises()
+  expect(
+    w.findAll('[data-testid=daftar-notif] [data-testid^=notif-]'),
+  ).toHaveLength(10)
+  expect(w.get('[data-testid=buka-notif]').text()).toContain('(13)')
+  const semua = w.get('[data-testid=lihat-semua-notif]')
+  expect(semua.text()).toContain('3 lainnya')
+  await semua.trigger('click')
+  expect(window.location.pathname).toBe('/panel/perhatian')
+})

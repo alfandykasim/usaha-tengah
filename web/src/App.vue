@@ -11,6 +11,7 @@ import Kantor from './Kantor.vue'
 import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
 import Data from './Data.vue'
+import Perhatian from './Perhatian.vue'
 import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
 import Stok from './Stok.vue'
@@ -126,6 +127,7 @@ onMounted(muatSaya)
       <PerangkatSinkron v-else-if="halaman === 'perangkat'" @keluar="saya = false" />
       <RiwayatSinkron v-else-if="halaman === 'riwayat-sinkron'" @keluar="saya = false" />
       <MonitorSinkron v-else-if="halaman === 'monitor-sinkron'" @keluar="saya = false" />
+      <Perhatian v-else-if="halaman === 'perhatian'" @keluar="saya = false" />
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />
     </Panel>
   </template>

@@ -6,6 +6,7 @@ import { Alert } from '@idds/vue'
 import { computed, ref } from 'vue'
 import { useMuat } from '@/lib/muat'
 import { pindah } from '@/lib/rute'
+import { BATAS_DASBOR, infoNotif, type Notif, tautanNotif } from '@/lib/perhatian'
 
 interface Ringkasan {
   tenant_aktif: number; tenant_nonaktif: number; serial_aktif: number; serial_hampir_habis: number
@@ -15,19 +16,14 @@ interface Ringkasan {
 }
 const emit = defineEmits<{ keluar: [] }>()
 const { data, galat } = useMuat<Ringkasan>(() => '/admin/ringkasan', [], () => emit('keluar'))
-interface Notif { jenis: string; tenant: string; tenant_id: string; pesan: string }
 const { data: notif } = useMuat<Notif[]>(() => '/admin/notifikasi', [], () => emit('keluar'))
-// Daftar Perlu perhatian tersembunyi tiap kali Dasbor dibuka; dibuka lewat tombol. Tiap baris membuka tenant dan tab yang bermasalah.
+// Daftar Perlu perhatian tersembunyi tiap kali Dasbor dibuka; dibuka lewat tombol. Hanya 10 teratas tampil di sini, sisanya di menu Perlu perhatian.
 const terbuka = ref(false)
-const JENIS: Record<string, { label: string; ikon: unknown; mendesak: boolean; tab: string }> = {
-  serial_kedaluwarsa: { label: 'Serial kedaluwarsa', ikon: ShieldAlert, mendesak: true, tab: 'serial' },
-  serial_segera: { label: 'Serial segera berakhir', ikon: CalendarClock, mendesak: false, tab: 'serial' },
-  sinkron_terlambat: { label: 'Sinkron terlambat', ikon: RefreshCw, mendesak: true, tab: 'sinkron' },
-  token_segera: { label: 'Token segera berakhir', ikon: KeyRound, mendesak: false, tab: 'sinkron' },
-}
-const info = (n: Notif) => JENIS[n.jenis] ?? { label: 'Perlu dicek', ikon: ShieldAlert, mendesak: false, tab: 'ringkasan' }
-const tautan = (n: Notif) => `/panel/tenant?tenant=${n.tenant_id}&tab=${info(n).tab}`
+const info = infoNotif
+const tautan = tautanNotif
 const buka = (n: Notif) => pindah('/panel/tenant', { tenant: n.tenant_id, tab: info(n).tab })
+const tampil = computed(() => (notif.value ?? []).slice(0, BATAS_DASBOR))
+const sisa = computed(() => Math.max(0, (notif.value?.length ?? 0) - BATAS_DASBOR))
 const mendesak = computed(() => (notif.value ?? []).filter((n) => info(n).mendesak).length)
 const segera = computed(() => (notif.value?.length ?? 0) - mendesak.value)
 const kartu = (d: Ringkasan) => [
@@ -61,7 +57,7 @@ const kartu = (d: Ringkasan) => [
           </button>
         </h2>
         <ul v-show="terbuka" id="daftar-notif" class="divide-y border-t" data-testid="daftar-notif">
-          <li v-for="(n, i) in notif" :key="i">
+          <li v-for="(n, i) in tampil" :key="i">
             <a :href="tautan(n)" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/40 focus-visible:bg-accent/40" :data-testid="`notif-${n.jenis}`" @click.prevent="buka(n)">
               <span class="grid size-8 shrink-0 place-items-center rounded-lg" :class="info(n).mendesak ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'"><component :is="info(n).ikon" :size="16" aria-hidden="true" /></span>
               <span class="min-w-0 flex-1 text-sm">
@@ -69,6 +65,11 @@ const kartu = (d: Ringkasan) => [
                 <span class="block">{{ n.pesan }}</span>
               </span>
               <span class="flex shrink-0 items-center gap-1 text-sm font-medium text-primary">Buka<ChevronRight :size="16" aria-hidden="true" /></span>
+            </a>
+          </li>
+          <li v-if="sisa" class="bg-muted/40">
+            <a href="/panel/perhatian" class="flex items-center justify-between gap-3 px-5 py-3 text-sm font-medium text-primary hover:bg-accent/40" data-testid="lihat-semua-notif" @click.prevent="pindah('/panel/perhatian')">
+              <span>Lihat semua ({{ notif?.length }}), {{ sisa }} lainnya di menu Perlu perhatian</span><ChevronRight :size="16" aria-hidden="true" />
             </a>
           </li>
         </ul>
