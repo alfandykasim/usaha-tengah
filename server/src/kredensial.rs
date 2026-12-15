@@ -1,5 +1,6 @@
 //! Kredensial sinkron laporan desktop.
 use axum::{
+    extract::rejection::JsonRejection,
     extract::{FromRequestParts, Path, State},
     http::{header, request::Parts, StatusCode},
     response::{IntoResponse, Response},
@@ -13,7 +14,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
-    api::{ok, ApiError, DATA_TIDAK_VALID, GALAT_SERVER, TIDAK_DITEMUKAN},
+    api::{ok, ApiError, DATA_TIDAK_VALID, GALAT_SERVER, PERMINTAAN_SALAH, TIDAK_DITEMUKAN},
     audit::catat,
     auth::{sha256_hex, token_acak},
     batas::{KlienIp, JENDELA},
@@ -36,6 +37,11 @@ const SUMBER_TIDAK_VALID: ApiError = ApiError::new(
     StatusCode::UNPROCESSABLE_ENTITY,
     "SUMBER_TIDAK_VALID",
     "Identitas sumber data tidak dikirim. Perbarui aplikasi UsahaKu.",
+);
+pub(crate) const KANTOR_NONAKTIF: ApiError = ApiError::new(
+    StatusCode::FORBIDDEN,
+    "KANTOR_NONAKTIF",
+    "Kantor ini dinonaktifkan sehingga tidak menerima sinkron. Hubungi pengelola UsahaKu.",
 );
 const KANTOR_TERIKAT: ApiError = ApiError::new(
     StatusCode::CONFLICT,
@@ -164,10 +170,10 @@ impl FromRequestParts<AppState> for OfficeAccess {
         let secret = credential("x-secret-key")
             .filter(|s| s.len() == 64)
             .ok_or(INVALID)?;
-        let (tenant, kantor_id, encrypted, identity): (Uuid, Uuid, Vec<u8>, Value) = sqlx::query_as(
+        let (tenant, kantor_id, encrypted, identity, kantor_aktif): (Uuid, Uuid, Vec<u8>, Value, bool) = sqlx::query_as(
             "SELECT t.id, k.id, t.secret_sinkron, json_build_object(
                 'tenant', json_build_object('id', t.id, 'nama', t.nama),
-                'kantor', json_build_object('id', k.id, 'nama', k.nama))
+                'kantor', json_build_object('id', k.id, 'nama', k.nama)), k.aktif
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE p.hash = $1 AND p.dicabut_pada IS NULL AND (p.berakhir IS NULL OR p.berakhir > now()) AND t.aktif AND t.secret_sinkron IS NOT NULL",
         ).bind(sha256_hex(token)).fetch_optional(&state.db).await?.ok_or(INVALID)?;
@@ -185,6 +191,9 @@ impl FromRequestParts<AppState> for OfficeAccess {
             sha256_hex(&expected).as_bytes(),
         )) {
             return Err(INVALID);
+        }
+        if !kantor_aktif {
+            return Err(KANTOR_NONAKTIF);
         }
         // Sambungan pertama mengikat kantor; sumber lain ditolak sampai ikatan dilepas.
         let bound = sqlx::query(
@@ -225,7 +234,7 @@ async fn list(
     state.sinkron_key.as_ref().ok_or(UNAVAILABLE)?;
     let data: Option<Value> = sqlx::query_scalar(
         "SELECT json_build_object(
-           'kantor', (SELECT COALESCE(json_agg(json_build_object('id', k.id, 'nama', k.nama,
+           'kantor', (SELECT COALESCE(json_agg(json_build_object('id', k.id, 'nama', k.nama, 'aktif', k.aktif,
                         'ikatan', (SELECT json_build_object('mesin', i.mesin, 'terhubung_pada', i.terhubung_pada,
                                    'terakhir_pada', i.terakhir_pada) FROM ikatan_sinkron i WHERE i.kantor_id = k.id))
                       ORDER BY k.nama, k.id), '[]'::json) FROM kantor k WHERE k.tenant_id = t.id),
@@ -358,6 +367,40 @@ async fn revoke(
     Ok(ok(json!({ "dicabut": true })))
 }
 
+#[derive(Deserialize)]
+struct SetAktif {
+    aktif: bool,
+}
+
+async fn set_aktif(
+    State(state): State<AppState>,
+    admin: Superadmin,
+    KlienIp(ip): KlienIp,
+    Path((tenant, office)): Path<(Uuid, Uuid)>,
+    body: Result<Json<SetAktif>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let mut tx = state.db.begin().await?;
+    sqlx::query_scalar::<_, Uuid>("UPDATE kantor SET aktif = $3 WHERE id = $1 AND tenant_id = $2 RETURNING id")
+        .bind(office)
+        .bind(tenant)
+        .bind(b.aktif)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TIDAK_DITEMUKAN)?;
+    catat(
+        &mut *tx,
+        Some(admin.0.user_id),
+        if b.aktif { "sinkron.kantor_aktif" } else { "sinkron.kantor_nonaktif" },
+        Some(office.to_string()),
+        json!({"tenant_id": tenant}),
+        &ip,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "aktif": b.aktif })))
+}
+
 async fn release(
     State(state): State<AppState>,
     admin: Superadmin,
@@ -423,6 +466,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/tenant/{tenant}/sinkron", get(list))
         .route("/admin/tenant/{tenant}/sinkron/secret-key", get(reveal).post(rotate))
         .route("/admin/tenant/{tenant}/sinkron/kantor", post(create_office))
+        .route("/admin/tenant/{tenant}/sinkron/kantor/{kantor}", axum::routing::put(set_aktif))
         .route("/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan", delete(release))
         .route("/admin/tenant/{tenant}/sinkron/token", post(issue))
         .route("/admin/tenant/{tenant}/sinkron/token/{id}", delete(revoke))
@@ -634,6 +678,55 @@ mod tests {
         assert_eq!(call("DELETE", release, json!({})).await.0, StatusCode::NOT_FOUND);
         assert_eq!(from("database-dua-0123456789").await.0, StatusCode::OK);
         assert_eq!(from("database-satu-0123456789").await.0, StatusCode::CONFLICT);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn nama_kantor_unik_dan_kantor_nonaktif_tidak_menerima_sinkron(db: PgPool) {
+        let mut state = AppState::baru(db.clone(), false);
+        let key = SinkronKey::parse(&"cd".repeat(32)).unwrap();
+        let owner = buat_user(&db, "alpha@contoh.id", "owner").await;
+        let tenant = buat_tenant(&db, "Usaha A", owner).await;
+        let lain = buat_tenant(&db, "Usaha B", owner).await;
+        backfill(&db, &key).await.unwrap();
+        state.sinkron_key = Some(std::sync::Arc::new(key));
+        let app = crate::app(state, "/tidak-ada");
+        buat_user(&db, "admin@contoh.id", "superadmin").await;
+        let admin = masuk(&db, "admin@contoh.id").await;
+        let base = format!("/api/v1/admin/tenant/{tenant}/sinkron");
+        let call = |method: &'static str, path: String, body: Value| {
+            let (app, admin) = (app.clone(), admin.clone());
+            async move { kirim_ke(app, method, &path, body, Some(&admin)).await }
+        };
+        let (st, _, office) = call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
+        assert_eq!(st, StatusCode::CREATED);
+        let (st, _, body) = call("POST", format!("{base}/kantor"), json!({"nama": "  pusat "})).await;
+        assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::CONFLICT, Some("NAMA_KANTOR_SUDAH_ADA")));
+        let (st, _, _) = call("POST", format!("/api/v1/admin/tenant/{lain}/sinkron/kantor"), json!({"nama": "Pusat"})).await;
+        assert_eq!(st, StatusCode::CREATED, "tenant lain boleh memakai nama yang sama");
+
+        let office = office["data"]["id"].as_str().unwrap().to_owned();
+        let (_, _, secret) = call("GET", format!("{base}/secret-key"), json!({})).await;
+        let secret = secret["data"]["secret_key"].as_str().unwrap().to_owned();
+        let (_, _, token) = call("POST", format!("{base}/token"), json!({"nama": "A", "kantor_id": office})).await;
+        let token = token["data"]["personal_token"].as_str().unwrap().to_owned();
+        let status = || {
+            let headers = vec![
+                ("authorization".into(), format!("Bearer {token}")),
+                ("x-secret-key".into(), secret.clone()),
+                ("x-sumber-id".into(), "database-satu-0123456789".into()),
+            ];
+            kirim_mentah(app.clone(), "GET", "/api/v2/sinkron/status", Vec::new(), headers)
+        };
+        assert_eq!(status().await.0, StatusCode::OK);
+        let url = format!("{base}/kantor/{office}");
+        assert_eq!(call("PUT", url.clone(), json!({"aktif": false})).await.0, StatusCode::OK);
+        let (st, _, body) = status().await;
+        assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::FORBIDDEN, Some("KANTOR_NONAKTIF")));
+        let (_, _, daftar) = call("GET", base.clone(), json!({})).await;
+        assert_eq!(daftar["data"]["kantor"][0]["aktif"], false);
+        assert_eq!(call("PUT", url.clone(), json!({"aktif": true})).await.0, StatusCode::OK);
+        assert_eq!(status().await.0, StatusCode::OK);
+        assert_eq!(call("PUT", format!("{base}/kantor/{}", Uuid::nil()), json!({"aktif": false})).await.0, StatusCode::NOT_FOUND);
     }
 
     #[sqlx::test(migrations = "../migrations")]

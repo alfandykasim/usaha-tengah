@@ -205,11 +205,24 @@ async fn aktivasi(
             .await?
             .ok_or(KANTOR_BUKAN_MILIK_TENANT)?,
         None => {
+            // Nama kantor unik per tenant: perangkat baru dengan nama yang sudah ada diberi nomor ("Pusat (2)").
+            let mut nama = kantor_nama.to_string();
+            let mut n = 1;
+            while sqlx::query_scalar::<_, i32>("SELECT 1 FROM kantor WHERE tenant_id = $1 AND lower(btrim(nama)) = lower(btrim($2))")
+                .bind(tenant_id)
+                .bind(&nama)
+                .fetch_optional(&mut *tx)
+                .await?
+                .is_some()
+            {
+                n += 1;
+                nama = format!("{kantor_nama} ({n})");
+            }
             sqlx::query_as(
                 "INSERT INTO kantor (tenant_id, nama) VALUES ($1, $2) RETURNING id, nama",
             )
             .bind(tenant_id)
-            .bind(kantor_nama)
+            .bind(nama)
             .fetch_one(&mut *tx)
             .await?
         }
@@ -730,5 +743,33 @@ mod tests {
                 .0,
             StatusCode::BAD_REQUEST
         );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn nama_kantor_unik_per_tenant_perangkat_baru_diberi_nomor(db: PgPool) {
+        let (tenant, serial) = siapkan(&db, "Warung Maju", 3, "2099-12-31").await;
+        let nama = |b: &Value| b["data"]["kantor"]["nama"].as_str().unwrap().to_string();
+        let (_, a) = aktifkan(&db, &serial, "dev-1", json!({ "kantor_nama": "Cabang Pusat" })).await;
+        let (_, b) = aktifkan(&db, &serial, "dev-2", json!({ "kantor_nama": " cabang pusat " })).await;
+        let (_, c) = aktifkan(&db, &serial, "dev-3", json!({ "kantor_nama": "Cabang Pusat" })).await;
+        assert_eq!((nama(&a), nama(&b), nama(&c)), ("Cabang Pusat".into(), "cabang pusat (2)".into(), "Cabang Pusat (3)".into()));
+        // Pembuatan langsung dengan nama ganda ditolak oleh basis data dan dipetakan ke 409.
+        let err = sqlx::query("INSERT INTO kantor (tenant_id, nama) VALUES ($1, ' CABANG PUSAT')").bind(tenant).execute(&db).await.unwrap_err();
+        let resp = axum::response::IntoResponse::into_response(ApiError::from(err));
+        assert_eq!(resp.status(), StatusCode::CONFLICT);
+        // Tenant lain boleh memakai nama yang sama.
+        let (_, serial2) = siapkan(&db, "Toko Lain", 1, "2099-12-31").await;
+        let (st, d) = aktifkan(&db, &serial2, "dev-9", json!({ "kantor_nama": "Cabang Pusat" })).await;
+        assert_eq!((st, nama(&d)), (StatusCode::CREATED, "Cabang Pusat".into()));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn kantor_nonaktif_menolak_sinkron_perangkat_v1(db: PgPool) {
+        let (_, serial) = siapkan(&db, "Warung Maju", 1, "2099-12-31").await;
+        let (_, a) = aktifkan(&db, &serial, "dev-1", json!({ "kantor_nama": "Pusat" })).await;
+        let token = a["data"]["token_perangkat"].as_str().unwrap().to_string();
+        sqlx::query("UPDATE kantor SET aktif = false").execute(&db).await.unwrap();
+        let (status, body) = dengan_token(&db, "POST", "/api/v1/sinkron/push", &token).await;
+        assert_eq!((status, kode_galat(&body)), (StatusCode::FORBIDDEN, Some("KANTOR_NONAKTIF")));
     }
 }

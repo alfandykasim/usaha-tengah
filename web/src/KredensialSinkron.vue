@@ -6,7 +6,7 @@ import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
 
 interface Ikatan { mesin: string; terhubung_pada: string; terakhir_pada: string }
-interface Kantor { id: string; nama: string; ikatan: Ikatan | null }
+interface Kantor { id: string; nama: string; aktif?: boolean; ikatan: Ikatan | null }
 interface Token { id: string; nama: string; kantor: string; berakhir: string | null }
 
 const props = defineProps<{ tenant: { id: string; nama: string } }>()
@@ -95,6 +95,13 @@ function cabut(id: string) {
   })
 }
 
+function setAktif(k: Kantor, aktif: boolean) {
+  void jalankan(async () => {
+    await api(`${base()}/kantor/${k.id}`, { method: 'PUT', body: JSON.stringify({ aktif }) })
+    await muat()
+  })
+}
+
 function lepas(id: string) {
   void jalankan(async () => {
     await api(`${base()}/kantor/${id}/ikatan`, { method: 'DELETE' })
@@ -155,10 +162,11 @@ async function buatUlangKunci() {
       <section class="kartu grid gap-3 p-5" aria-labelledby="h-kantor-sinkron">
         <div>
           <h3 id="h-kantor-sinkron" class="text-lg font-semibold">Kantor dan database terhubung</h3>
-          <p class="text-sm text-muted-foreground">Satu kantor hanya menerima satu database. Lepas ikatan bila komputer diganti atau rusak.</p>
+          <p class="text-sm text-muted-foreground">Satu kantor hanya menerima satu database. Lepas ikatan bila komputer diganti atau rusak. Kantor nonaktif tidak menerima sinkron; datanya tetap tersimpan.</p>
         </div>
-        <TabelRekaman resource="ikatan-kantor" label="ikatan database per kantor" :rows="daftar.kantor" :row-key="(k) => k.id" :columns="[{ label: 'Kantor', value: (k) => k.nama }, { label: 'Database terhubung', value: (k) => (k.ikatan ? `${k.ikatan.mesin}, sinkron terakhir ${waktu(k.ikatan.terakhir_pada)}` : 'Belum ada database terhubung') }]">
+        <TabelRekaman resource="ikatan-kantor" label="ikatan database per kantor" :rows="daftar.kantor" :row-key="(k) => k.id" :columns="[{ label: 'Kantor', value: (k) => k.nama }, { label: 'Status', value: (k) => (k.aktif === false ? 'Nonaktif' : 'Aktif') }, { label: 'Database terhubung', value: (k) => (k.ikatan ? `${k.ikatan.mesin}, sinkron terakhir ${waktu(k.ikatan.terakhir_pada)}` : 'Belum ada database terhubung') }]">
           <template #aksi="{ row: k }">
+            <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" :data-testid="`aktif-${k.id}`" @click="setAktif(k, k.aktif === false)">{{ k.aktif === false ? 'Aktifkan' : 'Nonaktifkan' }}</Button>
             <template v-if="k.ikatan">
               <Button v-if="lepasId !== k.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = k.id">Lepas ikatan</Button>
               <template v-else>

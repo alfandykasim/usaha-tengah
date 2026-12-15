@@ -113,7 +113,7 @@ macro_rules! periode {
 }
 
 const SQL_DATA_PER: &str = "SELECT COALESCE(json_agg(json_build_object(
-         'kantor_id', k.id, 'nama', k.nama, 'tenant_id', k.tenant_id,
+         'kantor_id', k.id, 'nama', k.nama, 'aktif', k.aktif, 'tenant_id', k.tenant_id,
          'tenant', (SELECT t.nama FROM tenants t WHERE t.id = k.tenant_id),
          'terakhir_sinkron', to_char(s.terakhir_sinkron AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
        ) ORDER BY k.nama, k.id), '[]'::json)
