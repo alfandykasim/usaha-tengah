@@ -43,3 +43,36 @@ test('akun satu usaha tidak melihat pilihan usaha', async () => {
   await w.get('[data-testid=buka-filter]').trigger('click')
   expect(adaPilihan(w, 'Usaha')).toBe(false)
 })
+
+test('usaha yang belum punya kantor tetap muncul di pilihan Usaha', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: url.endsWith('/usaha')
+          ? [
+              { id: 't1', nama: 'tes', kantor: 1 },
+              { id: 't2', nama: 'Kasim2', kantor: 0 },
+            ]
+          : [
+              {
+                kantor_id: 'k1',
+                nama: 'Pusat',
+                tenant_id: 't1',
+                tenant: 'tes',
+              },
+            ],
+      }),
+    })),
+  )
+  const w = mount(FilterLaporan, { props: { modelValue: filterAwal() } })
+  await flushPromises()
+  await w.get('[data-testid=buka-filter]').trigger('click')
+  expect(opsi(w, 'Usaha')).toEqual([
+    'Semua usaha (gabungan)',
+    'tes',
+    'Kasim2 (belum ada kantor)',
+  ])
+})
