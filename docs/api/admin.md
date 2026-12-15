@@ -92,3 +92,6 @@ Hanya superadmin. SMTP global untuk email atur ulang kata sandi (`POST /auth/lup
 
 ### Ringkasan harian lewat email
 Bila `aktif` dan `notifikasi` menyala, server memeriksa tiap 30 menit dan, mulai pukul 07.00 WIB, mengirim **satu email per akun per hari** (tabel `notifikasi_terkirim`): pemilik menerima barang yang menipis dan kantor yang belum mengirim data lebih dari 24 jam; superadmin menerima daftar Perlu perhatian (`/admin/notifikasi`). Tanpa isi tidak ada email; email yang gagal dicoba lagi pada pemeriksaan berikutnya.
+
+### GET /admin/notifikasi
+`[{ jenis, tenant, tenant_id, pesan }]` dengan `jenis` ∈ `serial_kedaluwarsa`, `serial_segera`, `sinkron_terlambat`, `token_segera`. `tenant_id` dipakai Dasbor untuk membuka tenant yang bermasalah.

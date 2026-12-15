@@ -42,20 +42,20 @@ async fn ringkasan(State(s): State<AppState>, _: Superadmin) -> Result<Json<Valu
 /// Hal yang perlu ditindak Superadmin, dihitung saat diminta (tanpa tabel notifikasi).
 /// jenis: serial_kedaluwarsa | serial_segera | sinkron_terlambat | token_segera.
 const SQL_NOTIFIKASI: &str = r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.tenant, q.pesan), '[]'::json) FROM (
-             SELECT 1 AS urut, 'serial_kedaluwarsa' AS jenis, t.nama AS tenant,
+             SELECT 1 AS urut, 'serial_kedaluwarsa' AS jenis, t.nama AS tenant, t.id AS tenant_id,
                     'Serial ' || l.nama_di_serial || ' sudah kedaluwarsa (' || l.berakhir::date || ').' AS pesan
              FROM serial_terdaftar l JOIN tenants t ON t.id = l.tenant_id
              WHERE t.aktif AND l.status = 'aktif' AND l.berakhir < now()
            UNION ALL
-             SELECT 2, 'serial_segera', t.nama, 'Serial ' || l.nama_di_serial || ' berakhir ' || l.berakhir::date || '.'
+             SELECT 2, 'serial_segera', t.nama, t.id, 'Serial ' || l.nama_di_serial || ' berakhir ' || l.berakhir::date || '.'
              FROM serial_terdaftar l JOIN tenants t ON t.id = l.tenant_id
              WHERE t.aktif AND l.status = 'aktif' AND l.berakhir >= now() AND l.berakhir < now() + interval '30 days'
            UNION ALL
-             SELECT 3, 'sinkron_terlambat', t.nama, 'Kantor ' || k.nama || ' belum mengirim data lebih dari 24 jam.'
+             SELECT 3, 'sinkron_terlambat', t.nama, t.id, 'Kantor ' || k.nama || ' belum mengirim data lebih dari 24 jam.'
              FROM status_sinkron x JOIN kantor k ON k.id = x.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE t.aktif AND x.terakhir_sinkron < now() - interval '24 hours'
            UNION ALL
-             SELECT 4, 'token_segera', t.nama, 'Token ' || p.nama || ' (' || k.nama || ') berakhir ' || p.berakhir::date || '.'
+             SELECT 4, 'token_segera', t.nama, t.id, 'Token ' || p.nama || ' (' || k.nama || ') berakhir ' || p.berakhir::date || '.'
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE t.aktif AND p.dicabut_pada IS NULL AND p.berakhir >= now() AND p.berakhir < now() + interval '14 days'
            ) q"#;
@@ -170,6 +170,8 @@ mod tests {
         let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/notifikasi", json!({}), Some(&admin)).await;
         let jenis: Vec<&str> = r["data"].as_array().unwrap().iter().map(|x| x["jenis"].as_str().unwrap()).collect();
         assert_eq!(jenis, ["serial_kedaluwarsa", "serial_segera", "sinkron_terlambat"]);
+        // Tiap catatan memuat id tenant supaya Dasbor bisa langsung membuka tenant yang bermasalah.
+        assert!(r["data"].as_array().unwrap().iter().all(|x| x["tenant_id"] == json!(tenant)));
         let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/perangkat", json!({}), Some(&admin)).await;
         assert_eq!(r["data"][0]["mesin"], "Kasir 1");
     }
