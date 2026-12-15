@@ -25,6 +25,17 @@ Image dibangun bertahap: web (Vite, `pnpm build`) → server (Rust, `cargo build
 
 Batas: hosting yang tidur saat sepi membuat permintaan pertama lambat; aplikasi UsahaKu offline-first jadi tetap aman, sinkron hanya tertunda.
 
+## 1b. Fly.io (Fly Machines + Fly Managed Postgres)
+Konfigurasi ada di `fly.toml` (app `usaha-tengah`, wilayah `sin`, port 3000). Build di server Fly tidak punya akses ke repo privat `usahaku-protocol`, jadi image dibangun di komputer sendiri lalu dikirim.
+1. Pasang dan masuk: `curl -L https://fly.io/install.sh | sh`, lalu `fly auth login`.
+2. Buat app dan database: `fly launch --no-deploy --copy-config` lalu `fly mpg create --plan developer --name <app>-db --region sin --org <org>` dan `fly mpg attach <id-cluster> -a <app>` (mengisi `DATABASE_URL`).
+3. Isi rahasia: `fly secrets set KUNCI_ENKRIPSI_SINKRON=$(openssl rand -hex 32) PUBLIC_URL=https://<app>.fly.dev PROXY_TERPERCAYA=true`. **Cadangkan kunci enkripsi di luar Fly** (tidak bisa dibaca ulang).
+4. Bangun dan deploy (butuh ssh-agent): `docker/build.sh && fly deploy --local-only --image usaha-pusat:production --ha=false`.
+5. Superadmin pertama: `printf '%s\n' '<kata-sandi>' | fly ssh console -C "/app/usaha-pusat buat-superadmin <email>"`.
+6. Tombol "Buat serial" butuh `fly secrets set KUNCI_PENERBIT_SERIAL=...`.
+
+Catatan: `min_machines_running = 0` membuat mesin tidur saat sepi, sehingga ringkasan harian 07.00 WIB bisa terlewat; ubah ke `1` bila dipakai. Kredit awal tanpa kartu menghentikan mesin 5 menit setelah menyala.
+
 ## 2. Server sendiri (mini PC, VPS, Raspberry Pi)
 ```bash
 cd docker && cp .env.example .env    # isi PUBLIC_URL, IMAGE, POSTGRES_PASSWORD

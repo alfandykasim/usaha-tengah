@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Deploy ke Fly.io (#112):** `fly.toml` (app `usaha-tengah`, Singapura, port 3000) dan panduan langkah demi langkah di `docs/deploy.md` bagian 1b (Fly Managed Postgres, rahasia, build lokal karena dependensi privat, superadmin pertama).
 - **Identitas aplikasi (#111):** tab baru **Aplikasi** di Pengaturan sistem untuk mengatur nama, deskripsi, dan logo. Dipakai di halaman Masuk, Atur ulang kata sandi, Landing page (header dan footer), sidebar panel, judul tab, deskripsi halaman, dan ikon tab. Logo (PNG/JPEG/WebP/SVG, maks 512 KB) disimpan di database; jenisnya diperiksa dari isi dan disajikan dengan `nosniff` dan CSP ketat. Endpoint `GET /aplikasi`, `GET /aplikasi/logo`, `PUT /admin/aplikasi`, `POST|DELETE /admin/aplikasi/logo`; migrasi `0017`.
 - **Aktifkan akun di menu Pengguna (#110):** tiap akun punya tombol **Nonaktifkan** (dengan dialog konfirmasi; sesi diakhiri, akun tidak dihapus) atau **Aktifkan**. Akun tanpa tenant (mis. pemilik yang tenantnya dihapus) kini tampil dengan keterangan "Tanpa tenant" supaya bisa diaktifkan lagi. Endpoint `PUT /admin/pengguna/{id}/aktif`.
 - **Perbaikan filter laporan (#109):** tombol **Terapkan** di filter (Penjualan, Kas, Stok, Produk, Pelanggan, Semua data, Laporan keuangan) tidak mengubah apa pun: periode tetap "Bulan ini" dan pilihan usaha/kantor tidak berlaku, karena filter memakai `Object.assign` pada nilai computed (`useFilterUrl`) yang hanya mengubah salinan sementara. Kini hasilnya ditulis kembali ke filter (dan URL). Tes regresi memakai `useFilterUrl` sungguhan.
