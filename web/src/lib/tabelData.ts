@@ -49,3 +49,149 @@ export const NAMA_TABEL: Record<string, string> = {
   assets: 'Aset',
 }
 export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
+
+// Nama kolom desktop dalam bahasa Indonesia; kolom yang belum dikenal tampil apa adanya.
+const KOLOM: Record<string, string> = {
+  id: 'ID',
+  name: 'Nama',
+  sku: 'SKU',
+  barcode: 'Barcode',
+  category: 'Kategori',
+  unit: 'Satuan',
+  price: 'Harga jual',
+  cost: 'Harga modal',
+  stock: 'Stok',
+  min_stock: 'Stok minimum',
+  track_stock: 'Lacak stok',
+  phone: 'Telepon',
+  address: 'Alamat',
+  email: 'Email',
+  note: 'Catatan',
+  member_no: 'No. member',
+  grp: 'Grup',
+  credit_limit: 'Batas kredit',
+  birthday: 'Ulang tahun',
+  kind: 'Jenis',
+  module: 'Modul',
+  amount: 'Jumlah',
+  method: 'Metode',
+  paid: 'Lunas',
+  paid_at: 'Dibayar pada',
+  description: 'Keterangan',
+  customer_id: 'Pelanggan (ID)',
+  product_id: 'Barang (ID)',
+  transaction_id: 'Transaksi (ID)',
+  supplier_id: 'Pemasok (ID)',
+  room_id: 'Kamar (ID)',
+  qty: 'Jumlah',
+  status: 'Status',
+  total: 'Total',
+  discount: 'Diskon',
+  due_date: 'Jatuh tempo',
+  created_at: 'Dibuat',
+  updated_at: 'Diubah',
+  voided_at: 'Dibatalkan pada',
+  user_id: 'Pengguna (ID)',
+  action: 'Aksi',
+  detail: 'Rincian',
+  title: 'Judul',
+  date: 'Tanggal',
+  start_at: 'Mulai',
+  end_at: 'Selesai',
+  weight: 'Berat',
+  service_id: 'Layanan (ID)',
+  rent: 'Sewa',
+  deposit: 'Deposit',
+  balance: 'Saldo',
+  points: 'Poin',
+  value: 'Nilai',
+  key: 'Kunci',
+  role: 'Peran',
+  username: 'Nama pengguna',
+}
+// Kolom berisi uang (rupiah) di semua tabel desktop.
+const UANG = new Set([
+  'amount',
+  'price',
+  'cost',
+  'total',
+  'discount',
+  'credit_limit',
+  'rent',
+  'deposit',
+  'balance',
+  'subtotal',
+  'paid_amount',
+  'fee',
+  'tax',
+  'opening',
+  'closing',
+  'salary',
+  'tarif',
+  'purchase_price',
+])
+export const labelKolom = (k: string) => KOLOM[k] ?? k
+export const kolomUang = (k: string) => UANG.has(k)
+
+// Halaman bertema: tampilan Semua data yang dibatasi ke tabel yang berkaitan (id halaman = id menu).
+export const TEMA: Record<
+  string,
+  { judul: string; deskripsi: string; tabel: string[] }
+> = {
+  'keuangan-data': {
+    judul: 'Data keuangan',
+    deskripsi:
+      'Transaksi, pembayaran, pinjaman, biaya berulang, aset, dan shift kasir dari aplikasi UsahaKu. Hanya untuk dilihat.',
+    tabel: [
+      'transactions',
+      'payments',
+      'loans',
+      'recurring_costs',
+      'assets',
+      'shifts',
+    ],
+  },
+  pembelian: {
+    judul: 'Pembelian dan pemasok',
+    deskripsi:
+      'Pembelian, item pembelian, dan pemasok dari aplikasi UsahaKu. Hanya untuk dilihat.',
+    tabel: ['purchases', 'purchase_items', 'suppliers'],
+  },
+  laundry: {
+    judul: 'Data laundry',
+    deskripsi:
+      'Order, item, layanan, tugas, dan mesin laundry. Hanya untuk dilihat.',
+    tabel: [
+      'laundry_orders',
+      'laundry_items',
+      'laundry_services',
+      'laundry_tasks',
+      'laundry_machines',
+    ],
+  },
+  kos: {
+    judul: 'Data kos dan sewa',
+    deskripsi:
+      'Kamar, penghuni, tagihan sewa, keluhan, dan calon penghuni. Hanya untuk dilihat.',
+    tabel: [
+      'rooms',
+      'tenancies',
+      'rent_bills',
+      'bill_items',
+      'room_issues',
+      'room_prospects',
+    ],
+  },
+  booking: {
+    judul: 'Data booking',
+    deskripsi:
+      'Booking, layanan, sumber daya, item, dan daftar tunggu. Hanya untuk dilihat.',
+    tabel: [
+      'bookings',
+      'booking_services',
+      'booking_resources',
+      'booking_items',
+      'waitlist',
+    ],
+  },
+}

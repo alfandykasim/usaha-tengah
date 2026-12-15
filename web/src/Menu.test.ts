@@ -275,3 +275,15 @@ test('menu Semua data memuat tabel per halaman dari server', async () => {
     diminta.some((u) => u.includes('/data/products?') && u.includes('per=10')),
   ).toBe(true)
 })
+
+test('halaman bertema Laundry hanya menawarkan tabel laundry dan memberi nama kolom Indonesia', async () => {
+  const diminta = server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-laundry]').trigger('click')
+  await flushPromises()
+  expect(diminta.some((u) => u.includes('/data/laundry_orders?'))).toBe(true)
+  expect(w.get('[data-testid=tabel-data]').text()).toContain('Nama')
+  expect(w.get('[data-testid=tabel-data]').text()).toContain('Rp 12.000')
+  expect(w.text()).toContain('Data laundry')
+})
