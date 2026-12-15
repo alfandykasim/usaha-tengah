@@ -1,148 +1,181 @@
 # UsahaCentrall
 
-Server pusat untuk aplikasi kasir **UsahaKu**: mengaktifkan perangkat dengan serial, menerima sinkron data dari tiap kantor, dan menampilkan laporan online per tenant. Rust (Axum, SQLx) + PostgreSQL, web Vue 3 + IDDS (@idds/vue), dikemas Docker.
+Server pusat untuk aplikasi kasir **UsahaKu** (offline-first). Fungsinya:
+
+1. **Lisensi**: mengaktifkan perangkat dengan serial.
+2. **Sinkron**: menerima data dari tiap database kantor (satu arah, kantor → pusat).
+3. **Laporan online**: pemilik usaha melihat penjualan, kas, stok, laba rugi, dan data lain dari mana saja, per kantor atau gabungan.
+
+Rust (Axum, SQLx) + PostgreSQL di server, Vue 3 + Tailwind + IDDS di web, dikemas Docker.
+
+## Mulai cepat (pengembangan)
+
+```bash
+pnpm install   # dependensi root dan web
+pnpm dev       # semuanya sekaligus
+```
+
+`pnpm dev` menyiapkan `.env`, menyalakan Postgres lewat Docker (container `usaha-db`), mengisi data contoh, lalu menjalankan server dan web. Buka alamat web yang dicetak di log (biasanya **http://localhost:5173**) dan klik **Masuk sebagai …** (login tanpa kata sandi, khusus dev).
+
+| Akun contoh | Kata sandi | Untuk |
+| :--- | :--- | :--- |
+| `admin@contoh.id` | `katasandi123` | Superadmin (tenant, serial, sinkron, pengaturan sistem) |
+| `pemilik@contoh.id` | `sementara-1` | Pemilik usaha "Warung Contoh" (laporan) |
+
+Ctrl+C menghentikan semuanya. Bila port 3000 atau 5173 terpakai, otomatis dipakai port kosong berikutnya.
+
+**Syarat:** Node 22 + pnpm (`corepack enable`), Rust stable, Docker, dan **ssh-agent aktif** (`ssh-add`) dengan akses ke repo [UsahaKu](https://gitlab.com/alfandy/usahaku): dependensi `usahaku-protocol` ada di repo privat.
+
+### Perintah
+
+| Perintah | Fungsi |
+| :--- | :--- |
+| `pnpm dev` | Database + data contoh + server (:3000) + web (:5173) |
+| `pnpm dev:server` / `pnpm dev:web` | Hanya salah satunya |
+| `pnpm seed` | Isi ulang data contoh (aman diulang) |
+| `pnpm test` | Tes server (`cargo test`) dan web (`vitest`) |
+| `pnpm lint` / `pnpm build` | Biome / build web (`vue-tsc` + Vite) |
+| `pnpm e2e` | Uji browser terhadap image produksi (lihat bagian Tes) |
+
+<details>
+<summary>Menjalankan manual (tanpa <code>pnpm dev</code>)</summary>
+
+```bash
+# 1. Database
+docker run -d --name usaha-db -p 5432:5432 \
+  -e POSTGRES_USER=usaha -e POSTGRES_PASSWORD=usaha -e POSTGRES_DB=usaha postgres:17
+cp .env.example .env     # isi DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha, DEV_LOGIN=1
+# 2. Server (migrasi otomatis), dari root repo
+cargo run --locked
+cargo run --locked -- seed-dev          # data contoh
+# 3. Web
+cd web && pnpm install && pnpm dev
+```
+
+Tanpa data contoh: `printf '%s\n' 'katasandi123' | cargo run --locked -- buat-superadmin admin@contoh.id`, lalu buat tenant dari web (Superadmin → Tenant → Tambah tenant). Bila port 5432 dipakai Postgres lain, ganti port di perintah dan `DATABASE_URL` (mis. 5434) supaya migrasi tidak berjalan di database proyek lain.
+</details>
+
+## Isi repo
 
 ```
 server/      Rust (Axum + SQLx), biner `usaha-pusat`
 web/         Vue 3 + Vite + Tailwind v4 + IDDS (@idds/vue)
 migrations/  Migrasi SQL (dijalankan server saat start)
-docs/api/    Kontrak API per modul
+docker/      Dockerfile, compose, skrip build (lihat docker/README.md)
+scripts/     dev.mjs (pnpm dev), uji-e2e.sh, backup
+docs/        api/ (kontrak per modul), adr/ (keputusan arsitektur), deploy.md, operasi.md
 dokumen/     Rencana dan arsitektur
 ```
 
-## Persyaratan
-Rust (stable), Node 22 + pnpm (`corepack enable`), Docker, dan **ssh-agent aktif** dengan akses ke repo [UsahaKu](https://gitlab.com/alfandy/usahaku) (dependensi `usahaku-protocol` ada di repo privat).
+## Peran dan menu
 
-## Menjalankan untuk pengembangan
+| Peran | Menu |
+| :--- | :--- |
+| **Superadmin** | Dasbor (ringkasan + Perlu perhatian), Tenant (kelola, serial, sinkron, *Lihat sebagai*), Pengguna, Monitor sinkron, Perlu perhatian, Riwayat sinkron, Perangkat sinkron, Audit log, Landing page, Pengaturan sistem (Umum, Email SMTP) |
+| **Pemilik** | Dasbor, Penjualan, Kas, Stok, Produk, Pelanggan, Data keuangan, Pembelian, Laundry, Kos dan sewa, Booking, Semua data, Laporan keuangan, Kantor, Pengguna, Pengaturan usaha |
+| **Manajer** | Seperti pemilik, hanya melihat laporan (tanpa Pengguna dan Pengaturan usaha) |
 
-**Cara cepat** (seperti UsahaKu: dari root repo, dua perintah):
-```bash
-pnpm install   # memasang dependensi root dan web
-pnpm dev       # .env, Postgres (Docker), data contoh, server :3000, dan web :5173 sekaligus
-```
-`pnpm dev` membuat `.env` dari `.env.example` bila belum ada (database lokal dan `DEV_LOGIN=1`), menyalakan atau membuat container `usaha-db` mengikuti port di `DATABASE_URL`, mengisi data contoh (`seed-dev`, aman diulang), lalu menjalankan server Rust dan web Vite dengan log berawalan `[server]` dan `[web]`. Bila port 3000 atau 5173 sudah terpakai, otomatis dipakai port kosong berikutnya (3001, 5174, …) dan alamat sebenarnya dicetak di log; proxy web ke server ikut menyesuaikan. Buka alamat web itu dan pakai tombol **Masuk sebagai …**. Ctrl+C menghentikan keduanya. Perintah lain: `pnpm dev:server`, `pnpm dev:web`, `pnpm seed`, `pnpm test`, `pnpm lint`, `pnpm build`, `pnpm e2e`.
+Web **hanya membaca** data usaha; semua data berasal dari aplikasi UsahaKu desktop dan tidak bisa diubah dari web. Satu akun bisa memegang beberapa usaha (tenant); filter **Usaha dan kantor** memilih gabungan, satu usaha, atau satu kantor.
 
-**Langkah manual** (bila ingin mengatur sendiri):
+## Konsep singkat: tenant, kantor, token
 
-**1. Database** (compose bawaan tidak membuka port 5432, jadi pakai container terpisah):
-```bash
-docker run -d --name usaha-db -p 5432:5432 \
-  -e POSTGRES_USER=usaha -e POSTGRES_PASSWORD=usaha -e POSTGRES_DB=usaha postgres:17
-cp .env.example .env
-```
-Lalu isi `.env`: `DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha`. Bila port 5432 sudah dipakai Postgres lain, ganti `-p 5432:5432` dan port di `DATABASE_URL` (mis. 5434); jangan sampai migrasi berjalan di database proyek lain.
-
-**2. Server** (port 3000, migrasi jalan otomatis). Server memuat `.env` dari folder kerja (atau induknya) sendiri; variabel yang sudah ada di shell tidak ditimpa. Jalankan dari root repo:
-```bash
-cargo run --locked
-```
-Web hasil build disajikan dari `web/dist` (ubah dengan `WEB_DIR`); tanpa build, API tetap jalan. Bila muncul `DATABASE_URL belum diisi`, `.env` tidak ditemukan dari folder tempat perintah dijalankan: pindah ke root repo atau `export DATABASE_URL=…`.
-
-**3. Web** (hot reload; `/api` dan `/health` diteruskan ke server):
-```bash
-cd web && pnpm install && pnpm dev
-```
-
-**4. Akun dan login.** Cara cepat: isi data contoh (hanya untuk pengembangan; ditolak bila `PUBLIC_URL` berawalan `https://`, aman diulang):
-
-```bash
-cargo run --locked -- seed-dev
-```
-Hasilnya: superadmin `admin@contoh.id` / `katasandi123`, pemilik `pemilik@contoh.id` / `sementara-1`, tenant "Warung Contoh" dengan 2 kantor, data penjualan 3 hari supaya laporan terisi, dan paket harga contoh di landing page (ubah dari halaman superadmin → Landing page). Lewati langkah a–c di bawah bila memakai seed.
-
-**Login tanpa kata sandi (khusus dev):** isi `DEV_LOGIN=1` di `.env`, jalankan ulang server, lalu di halaman login muncul tombol **Masuk sebagai …** untuk akun seed (`*@contoh.id`). Mati otomatis bila `PUBLIC_URL` berawalan `https://`, dan hanya berlaku untuk akun seed (akun asli tidak bisa dimasuki).
-
-Cara manual:
-
-```bash
-# a. Superadmin (kata sandi minimal 8 karakter, dibaca dari stdin)
-printf '%s\n' 'katasandi123' | cargo run --locked -- buat-superadmin admin@contoh.id
-
-# b. Login superadmin; cookie sesi disimpan di berkas cj.txt
-curl -s -c cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/auth/login \
-  -d '{"email":"admin@contoh.id","kata_sandi":"katasandi123"}'
-
-# c. Buat tenant + akun pemilik (kata sandi sementara)
-curl -s -b cj.txt -H 'Content-Type: application/json' localhost:3000/api/v1/admin/tenant \
-  -d '{"nama":"Warung Contoh","email":"pemilik@contoh.id","kata_sandi":"sementara-1"}'
-```
-Lalu buka web dan masuk dengan `pemilik@contoh.id` / `sementara-1`. Superadmin yang login di web melihat halaman superadmin (tenant, serial, dan tombol "Lihat sebagai" untuk membuka laporan tenant lewat impersonate); langkah b dan c di atas juga bisa dilakukan di sana. Detail endpoint: [docs/api/](docs/api/).
-
-Laporan butuh data sinkron (sudah ada bila memakai `seed-dev`). Kirim lewat `POST /api/v1/sinkron/push` dengan token perangkat (hasil `POST /api/v1/aktivasi`), atau isi tabel `data_sinkron` langsung dengan SQL.
-
-## Tes dan pemeriksaan
-```bash
-export DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-cd web && pnpm lint && pnpm test && pnpm build
-```
-Tes server memakai `#[sqlx::test]`: tiap tes membuat database sementara sendiri, jadi data dev tidak tersentuh.
-
-## Docker
-```bash
-docker compose -p container-usahaku -f docker/docker-compose.yml up --build   # pengembangan: build lokal, butuh ssh-agent
-docker/build.sh                                          # membangun image produksi (lihat docker/README.md)
-```
-Panduan deploy dan pindah hosting: [docs/deploy.md](docs/deploy.md).
+- **Tenant** = satu pelanggan (pemilik usaha). Satu tenant boleh punya banyak **kantor**; nama kantor unik per tenant.
+- **Kantor** = satu database UsahaKu desktop.
+- **Secret Key** (satu per tenant) membuktikan perangkat milik tenant itu. **Personal Token** (satu per kantor) menentukan kantor mana yang menerima data. Penjelasan lengkap dan alasannya: [docs/adr/0001](docs/adr/0001-tenant-kantor-dan-identitas-sinkron.md).
 
 ## Konfigurasi
-Semua lewat variabel lingkungan; daftar dan artinya ada di [.env.example](.env.example). Jangan commit `.env`.
 
-### Aktifkan sinkron laporan UsahaKu desktop
+Semua lewat variabel lingkungan; berkas contoh: [.env.example](.env.example). Jangan commit `.env`.
 
-`KUNCI_ENKRIPSI_SINKRON` adalah kunci internal UsahaCentrall untuk mengenkripsi dan membaca kembali Secret Key setiap usaha di PostgreSQL. Jika variabel ini kosong, sinkron laporan melalui API v2 belum aktif.
+| Variabel | Arti |
+| :--- | :--- |
+| `DATABASE_URL` | PostgreSQL standar (wajib) |
+| `PORT` | Port server (bawaan 3000) |
+| `PUBLIC_URL` | Alamat publik; `https://` mengaktifkan cookie `Secure` dan mematikan `DEV_LOGIN` |
+| `KUNCI_ENKRIPSI_SINKRON` | 64 heksadesimal (`openssl rand -hex 32`). **Wajib** untuk sinkron desktop dan kata sandi SMTP. Cadangkan di luar database |
+| `KUNCI_PENERBIT_SERIAL` | Opsional: kunci privat penerbit serial untuk tombol "Buat serial" |
+| `SKEMA_VERSI_MIN` / `SKEMA_VERSI_MAKS` | Rentang versi skema UsahaKu yang diterima (di luar rentang → 426) |
+| `PROXY_TERPERCAYA` | `true` bila ada reverse proxy di depan server |
+| `DEV_LOGIN` | `1` = login cepat untuk akun `*@contoh.id` (hanya dev) |
+| `WEB_DIR`, `RUST_LOG` | Folder web hasil build, tingkat log |
 
-1. Buat kunci sekali dengan perintah berikut. Hasilnya terdiri dari 64 karakter heksadesimal.
+Pengaturan yang bisa diubah dari web (tanpa restart): **Pengaturan sistem** (superadmin). Nilai database menggantikan bawaan `.env` sampai dipilih **Gunakan bawaan**.
 
-   ```bash
-   openssl rand -hex 32
-   ```
+## Menyambungkan UsahaKu desktop
 
-2. Isi `KUNCI_ENKRIPSI_SINKRON` di `.env` server dengan hasil tersebut. Siapkan alamat HTTPS dan isi `PUBLIC_URL` dengan alamat itu. Jalankan ulang server agar migrasi dan pengisian Secret Key untuk usaha lama berjalan. Jika memakai Docker Compose, buat ulang kontainer `app` agar membaca variabel yang baru.
-3. Masuk sebagai Superadmin. Di **Admin → Tenant & serial → Detail**, bagian **Sinkron laporan UsahaKu**: tampilkan Secret Key (bisa dibuat ulang), buat Personal Token untuk kantor, lalu tekan **Unduh panduan PDF** untuk lembar serah terima beserta langkah di desktop. Satu kantor hanya terhubung ke satu database; lepas ikatan di halaman yang sama bila komputer diganti.
-4. Di UsahaKu desktop, buka **Pengaturan → Backup & sinkron → Server pusat**. Isi URL HTTPS, Secret Key usaha, dan Personal Token kantor, lalu **Hubungkan**.
-5. Periksa di web: **Monitor sinkron** (Superadmin) atau kartu *Data terakhir tersinkron* di dasbor pemilik menunjukkan kapan kantor terakhir mengirim.
+Prasyarat: `KUNCI_ENKRIPSI_SINKRON` terisi, `PUBLIC_URL` berupa alamat HTTPS, server dijalankan ulang.
 
-**Aturan sambungan**
+1. Superadmin: **Tenant → Kelola → Sinkron**. Tambah kantor, tampilkan Secret Key, buat **Personal Token** untuk kantor itu (tampil sekali; bisa dicetak sebagai lembar serah terima lewat **Unduh panduan PDF**).
+2. Desktop: **Pengaturan → Backup & sinkron → Server pusat**. Isi URL, Secret Key tenant, dan Personal Token kantor, lalu **Hubungkan**.
+3. Periksa: **Monitor sinkron** atau kartu *Data terakhir tersinkron* di dasbor pemilik.
 
-- Sinkron opsional; kasir tetap jalan tanpa pusat. Serial hanya untuk lisensi, bukan sinkron.
-- Personal Token tampil sekali saat dibuat (bisa dicetak). Lupa token: cabut lalu buat baru kapan saja.
-- Satu kantor hanya menerima satu database. Sambungan pertama mengikat kantor; database lain (termasuk salinan di mesin lain) ditolak sampai Superadmin menekan **Lepas ikatan**. Mengganti token tidak melepas ikatan.
-- Desktop wajib mengirim `X-Sumber-Id` (lihat kontrak); aplikasi yang belum memperbarui ditolak 422.
+**Aturan penting**
 
-**Pemecahan masalah**
+- Satu kantor = satu database (sambungan pertama mengikat). Pindah komputer: Superadmin menekan **Lepas ikatan**.
+- **Ganti token:** buat token baru, tempel di desktop, lalu cabut yang lama. Data tidak terputus. Token yang tinggal < 14 hari tampil di **Perlu perhatian**.
+- **Kantor bisa dinonaktifkan** (Tenant → Sinkron). Kantor nonaktif tidak menerima sinkron; kasir dan data lokal di desktop tetap normal, desktop berhenti mengirim dan lanjut otomatis bila diaktifkan lagi. Data lama tetap tersimpan.
+- Satu database yang dikirim ke dua tenant akan tersimpan dua salinan dan membuat laporan gabungan menghitung ganda. Gunakan satu database per kantor fisik.
 
 | Gejala | Penyebab dan tindakan |
-| --- | --- |
-| Kartu sinkron menampilkan "belum diaktifkan" (503) | `KUNCI_ENKRIPSI_SINKRON` kosong atau server belum dijalankan ulang. |
-| 401 `TOKEN_TIDAK_VALID` | Token dicabut, Secret Key atau token salah, atau usaha nonaktif. |
-| 409 `KANTOR_SUDAH_TERIKAT` | Kantor terikat ke database lain. Superadmin: **Lepas ikatan**. |
-| 422 `SUMBER_TIDAK_VALID` | Versi UsahaKu belum mengirim identitas sumber; perbarui aplikasi. |
-| 429 | Lebih dari 600 permintaan per menit per IP; tunggu sebentar. |
+| :--- | :--- |
+| 503 "belum diaktifkan" | `KUNCI_ENKRIPSI_SINKRON` kosong atau server belum dijalankan ulang |
+| 401 `TOKEN_TIDAK_VALID` | Token dicabut atau kedaluwarsa, Secret Key salah, atau usaha nonaktif. Buat token baru |
+| 403 `KANTOR_NONAKTIF` | Kantor dinonaktifkan di pusat (bukan galat; desktop berhenti mengirim) |
+| 409 `KANTOR_SUDAH_TERIKAT` | Kantor terikat ke database lain: **Lepas ikatan** |
+| 422 `SUMBER_TIDAK_VALID` | Perbarui UsahaKu desktop |
+| 429 | Lebih dari 600 permintaan/menit per IP |
 
-Cadangkan kunci enkripsi di penyimpanan rahasia di luar database. Gunakan nilai yang sama di seluruh instance dan saat memindahkan server atau memulihkan database. Jika kunci diganti atau hilang, server tidak dapat membaca Secret Key yang dienkripsi sebelumnya. Lihat [kontrak kredensial sinkron](docs/api/kredensial-sinkron.md).
+Kontrak lengkap: [docs/api/kredensial-sinkron.md](docs/api/kredensial-sinkron.md).
 
-## Berkontribusi
-Alur Issue → branch → commit → MR ada di [CONTRIBUTING.md](CONTRIBUTING.md). Pekerjaan berikutnya di [ROADMAP.md](ROADMAP.md); riwayat di [CHANGELOG.md](CHANGELOG.md). Panduan untuk agen AI: [AGENTS.md](AGENTS.md).
+## Email: atur ulang kata sandi dan ringkasan harian
 
-## Dokumen
-- Rencana, arsitektur, skema database: [dokumen/planning.md](dokumen/planning.md)
-- Kontrak API: [API-CONTRACT.md](API-CONTRACT.md)
+1. Superadmin: **Pengaturan sistem → Email (SMTP)**. Isi host, port, keamanan (STARTTLS 587 / SSL 465), akun, pengirim, dan **alamat web aplikasi** (dipakai pada tautan email), lalu **Simpan**. Kata sandi SMTP disimpan terenkripsi (butuh `KUNCI_ENKRIPSI_SINKRON`).
+2. Tekan **Kirim email uji** ke alamat Anda.
+3. Aktifkan **Aktifkan pengiriman email**. Halaman Masuk lalu menampilkan **Atur ulang lewat email** (tautan berlaku 60 menit, sekali pakai).
+4. Opsional: **Kirim ringkasan harian** (sekitar 07.00 WIB): pemilik menerima barang menipis dan kantor yang lama tidak sinkron; superadmin menerima daftar Perlu perhatian.
 
-### Pengaturan sistem
+## Pengaturan sistem lain
 
-Buka **Superadmin → Pengaturan sistem** atau **Lainnya → Pengaturan sistem** di ponsel. Nilai database menggantikan bawaan server sampai Anda memilih **Gunakan bawaan**. Perubahan dari menu langsung berlaku. Perubahan berkas `.env` memerlukan restart backend.
+- **Penerbitan serial:** kunci privat dari alat `buat-serial` UsahaKu (`~/.usahaku/serial-signing.key`), harus cocok dengan kunci publik aplikasi. Jangan membuat pasangan baru untuk aplikasi yang sudah beredar. Alternatif: `KUNCI_PENERBIT_SERIAL` di lingkungan, atau terbitkan luring lalu **Daftarkan serial**.
+- **Versi skema sinkron:** pastikan rentang mencakup semua versi kantor yang masih dipakai.
 
-- **Penerbitan serial** memakai kunci privat Ed25519 dari alat `buat-serial` UsahaKu. Gunakan isi berkas `~/.usahaku/serial-signing.key` atau berkas yang ditunjuk `USAHAKU_SERIAL_KEY` di komputer penerbit. Harus cocok dengan kunci publik aplikasi. Jangan membuat pasangan baru untuk aplikasi yang sudah beredar.
-- Untuk menyimpan kunci lewat menu, pasang `KUNCI_ENKRIPSI_SINKRON` tetap di server dan gunakan HTTPS di produksi. Cadangkan kunci enkripsi terpisah dari database. Jangan mengganti kunci yang sudah dipakai karena kredensial lama tidak akan terbaca. Pilihan lain adalah memasang `KUNCI_PENERBIT_SERIAL` langsung di lingkungan server atau tetap menerbitkan secara luring dan memilih **Daftarkan serial**.
-- **Versi skema sinkron** mengikuti `SKEMA_VERSI_MIN` dan `SKEMA_VERSI_MAKS` (bawaan 1 sampai 1000). Pastikan rentang mencakup semua versi kantor yang masih digunakan.
-
-## Uji end-to-end di browser
+## Tes dan pemeriksaan
 
 ```bash
-scripts/uji-e2e.sh              # membangun image produksi, menjalankannya di compose sementara (port 3100), lalu menjalankan web/e2e/uji.mjs
-SKIP_BUILD=1 scripts/uji-e2e.sh # memakai image usaha-pusat:production yang sudah ada
+export DATABASE_URL=postgresql://usaha:usaha@localhost:5432/usaha   # sesuaikan port
+cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked          # tiap tes membuat database sementara sendiri (#[sqlx::test])
+pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build
 ```
-Uji memakai Chromium (Playwright) terhadap database kosong dan membersihkan semuanya setelah selesai (`docker/.env` Anda tidak disentuh). Mencakup login, tenant, kantor dan token, reset sandi lewat drawer, audit log, Landing page (panah, seret mouse, seret sentuh, pindah isi antarpaket), Lihat sebagai, ganti kata sandi, semua tab laporan, dan tampilan ponsel. Gambar Panduan dibuat ulang dengan `pnpm --dir web panduan:gambar` (server dev dengan data contoh).
+
+**Uji browser end-to-end** (`pnpm e2e` atau `scripts/uji-e2e.sh`): membangun image produksi, menjalankannya di compose sementara (port 3100, database kosong), menjalankan Chromium (Playwright, `web/e2e/uji.mjs`), lalu membersihkan semuanya; `docker/.env` Anda tidak disentuh. `SKIP_BUILD=1` memakai image yang sudah ada. Gambar Panduan dibuat ulang dengan `pnpm --dir web panduan:gambar` (server dev dengan data contoh).
+
+## Produksi (Docker)
+
+```bash
+docker/build.sh                                   # membangun image usaha-pusat:production
+cd docker && cp .env.example .env                 # isi IMAGE, POSTGRES_PASSWORD, PUBLIC_URL, KUNCI_ENKRIPSI_SINKRON
+docker compose -p container-usahaku -f docker-compose.prod.yml up -d
+curl localhost:3000/health
+```
+
+Panduan lengkap, cadangan, dan pembaruan: [docker/README.md](docker/README.md), [docs/deploy.md](docs/deploy.md), [docs/operasi.md](docs/operasi.md).
+
+## Pemecahan masalah pengembangan
+
+| Gejala | Tindakan |
+| :--- | :--- |
+| `Address already in use` | `pnpm dev` otomatis memilih port lain. Bila menjalankan `cargo run` manual, hentikan proses lama atau ubah `PORT` |
+| `DATABASE_URL belum diisi` | `.env` tidak ditemukan dari folder kerja: jalankan dari root repo atau `export DATABASE_URL=…` |
+| `cargo` gagal mengunduh `usahaku-protocol` | Aktifkan ssh-agent (`eval $(ssh-agent) && ssh-add`) dengan akses ke repo UsahaKu |
+| Database tidak menyala | `docker start usaha-db`; cek port di `DATABASE_URL` |
+| "Alamat tidak ditemukan" dari API | Server dev lama belum memuat kode baru: hentikan lalu `pnpm dev` ulang |
+| Tombol "Masuk sebagai …" tidak ada | `DEV_LOGIN=1` di `.env` (diabaikan bila `PUBLIC_URL` berawalan `https://`); mulai ulang server |
+
+## Berkontribusi dan dokumen
+
+Alur Issue → branch → commit → MR ada di [CONTRIBUTING.md](CONTRIBUTING.md); pekerjaan berikutnya di [ROADMAP.md](ROADMAP.md); riwayat di [CHANGELOG.md](CHANGELOG.md); panduan agen AI di [AGENTS.md](AGENTS.md).
+
+- Rencana, arsitektur, skema database: [dokumen/planning.md](dokumen/planning.md)
+- Kontrak API: [API-CONTRACT.md](API-CONTRACT.md) dan [docs/api/](docs/api/)
+- Keputusan arsitektur: [docs/adr/](docs/adr/)
