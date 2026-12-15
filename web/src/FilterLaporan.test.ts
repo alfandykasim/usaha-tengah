@@ -21,27 +21,34 @@ const pasang = (data: unknown) =>
     })),
   )
 
-test('akun dengan banyak usaha memilih usaha atau menggabungkan semuanya', async () => {
+test('akun dengan banyak usaha memilih gabungan, satu usaha, atau satu kantor lewat satu dropdown', async () => {
   pasang(kantor)
   const filter = reactive({ ...filterAwal(), kantorId: 'k2' })
   const w = mount(FilterLaporan, { props: { modelValue: filter } })
   await flushPromises()
   await w.get('[data-testid=buka-filter]').trigger('click')
-  expect(adaPilihan(w, 'Usaha')).toBe(true)
-  await pilih(w, 'Usaha', 't1')
+  expect(opsi(w, 'Kantor')).toEqual([
+    'Semua usaha dan kantor (gabungan)',
+    'Warung A (semua kantor)',
+    'Warung A › Pusat',
+    'Toko B (semua kantor)',
+    'Toko B › Cabang',
+  ])
+  await pilih(w, 'Kantor', 't:t1')
   await w.get('[data-testid=terapkan-filter]').trigger('click')
-  // Kantor milik usaha lain dilepas saat usaha diganti.
   expect(filter).toMatchObject({ tenantId: 't1', kantorId: '' })
   await w.get('[data-testid=buka-filter]').trigger('click')
-  expect(opsi(w, 'Kantor')).toContain('Pusat (Warung A)')
+  await pilih(w, 'Kantor', 'k:k2')
+  await w.get('[data-testid=terapkan-filter]').trigger('click')
+  expect(filter).toMatchObject({ tenantId: '', kantorId: 'k2' })
 })
 
-test('akun satu usaha tidak melihat pilihan usaha', async () => {
+test('satu usaha dengan satu kantor tidak melihat pilihan', async () => {
   pasang([kantor[0]])
   const w = mount(FilterLaporan, { props: { modelValue: filterAwal() } })
   await flushPromises()
   await w.get('[data-testid=buka-filter]').trigger('click')
-  expect(adaPilihan(w, 'Usaha')).toBe(false)
+  expect(adaPilihan(w, 'Kantor')).toBe(false)
 })
 
 test('usaha yang belum punya kantor tetap muncul di pilihan Usaha', async () => {
@@ -70,9 +77,10 @@ test('usaha yang belum punya kantor tetap muncul di pilihan Usaha', async () => 
   const w = mount(FilterLaporan, { props: { modelValue: filterAwal() } })
   await flushPromises()
   await w.get('[data-testid=buka-filter]').trigger('click')
-  expect(opsi(w, 'Usaha')).toEqual([
-    'Semua usaha (gabungan)',
-    'tes',
+  expect(opsi(w, 'Kantor')).toEqual([
+    'Semua usaha dan kantor (gabungan)',
+    'tes (semua kantor)',
+    'tes › Pusat',
     'Kasim2 (belum ada kantor)',
   ])
 })

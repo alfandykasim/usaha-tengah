@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Filter usaha dan kantor (#96):** dua dropdown (Usaha, Kantor) diganti satu dropdown pencarian: **Semua usaha dan kantor (gabungan)**, **<Usaha> (semua kantor)**, dan **<Usaha> › <Kantor>**. Tidak tampil bila hanya ada satu kantor. Parameter URL dan endpoint tidak berubah.
 - **Dokumen (ADR 0001, #95):** `docs/adr/0001-tenant-kantor-dan-identitas-sinkron.md` menjelaskan tenant vs kantor, Secret Key vs Personal Token vs `X-Sumber-Id`, cara mengganti token, dan satu database ke dua tenant, termasuk celah yang diketahui.
 - **Perbaikan filter usaha (#94):** akun yang memegang dua usaha, satu di antaranya belum punya kantor, hanya melihat satu usaha di filter (daftar usaha diturunkan dari kantor). Kini pilihan **Usaha** memuat semua usaha akun, yang belum punya kantor diberi keterangan "(belum ada kantor)". Endpoint baru `GET /usaha`.
 - **Ringkasan harian lewat email (#93):** opsi di tab Email (SMTP). Sekitar 07.00 WIB pemilik menerima barang yang menipis dan kantor yang belum mengirim data lebih dari 24 jam; superadmin menerima daftar Perlu perhatian. Satu email per akun per hari, tanpa isi tidak dikirim. Migrasi `0015`.
