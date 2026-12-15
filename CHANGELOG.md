@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Nama kantor unik dan kantor aktif/nonaktif (#97):** nama kantor tidak boleh sama dalam satu tenant (tanpa membedakan huruf besar/kecil; ganda → `409 NAMA_KANTOR_SUDAH_ADA`; nama ganda lama diberi nomor oleh migrasi `0016`; aktivasi perangkat dengan nama yang sudah ada diberi nomor otomatis). Superadmin bisa **Nonaktifkan/Aktifkan** kantor di Detail Tenant → Sinkron; kantor nonaktif tidak menerima sinkron (`403 KANTOR_NONAKTIF`), data lama tetap tersimpan, dan di menu Kantor tampil sebagai Nonaktif.
 - **Filter usaha dan kantor (#96):** dua dropdown (Usaha, Kantor) diganti satu dropdown pencarian: **Semua usaha dan kantor (gabungan)**, **<Usaha> (semua kantor)**, dan **<Usaha> › <Kantor>**. Tidak tampil bila hanya ada satu kantor. Parameter URL dan endpoint tidak berubah.
 - **Dokumen (ADR 0001, #95):** `docs/adr/0001-tenant-kantor-dan-identitas-sinkron.md` menjelaskan tenant vs kantor, Secret Key vs Personal Token vs `X-Sumber-Id`, cara mengganti token, dan satu database ke dua tenant, termasuk celah yang diketahui.
 - **Perbaikan filter usaha (#94):** akun yang memegang dua usaha, satu di antaranya belum punya kantor, hanya melihat satu usaha di filter (daftar usaha diturunkan dari kantor). Kini pilihan **Usaha** memuat semua usaha akun, yang belum punya kantor diberi keterangan "(belum ada kantor)". Endpoint baru `GET /usaha`.

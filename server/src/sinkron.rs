@@ -89,6 +89,11 @@ async fn push_for_office(
     body: Result<Json<PushRequest>, JsonRejection>,
     exclude_serial: bool,
 ) -> Result<Json<Value>, ApiError> {
+    // Kantor nonaktif tidak menerima sinkron (v1 lewat token perangkat; v2 sudah ditolak saat autentikasi).
+    let aktif: Option<bool> = sqlx::query_scalar("SELECT aktif FROM kantor WHERE id = $1").bind(office).fetch_optional(&s.db).await?;
+    if aktif == Some(false) {
+        return Err(crate::kredensial::KANTOR_NONAKTIF);
+    }
     let skema = versi_skema(&headers, crate::system_settings::schema_range(&s).await?)?;
     let Json(r) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let id_batch = r.batch_id.trim();
