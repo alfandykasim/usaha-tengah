@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Dokumen (#106):** `README.md` dan `docker/README.md` ditulis ulang: mulai cepat `pnpm install && pnpm dev`, tabel perintah, peran dan menu, konsep tenant/kantor/token, konfigurasi, menyambungkan desktop (token, kantor nonaktif), SMTP dan ringkasan harian, tes dan uji browser, serta pemecahan masalah. Docker: pilih skenario, isi folder, build, pengembangan, produksi langkah demi langkah (superadmin pertama, HTTPS, perbarui versi dengan cadangan) dan pemecahan masalah.
 - **`pnpm dev` memilih port kosong (#105):** bila port server (3000) atau web (5173) sudah terpakai, skrip otomatis memakai port kosong berikutnya dan mengarahkan proxy web ke port server yang baru (`API_TARGET` di `web/vite.config.ts`), alih-alih server berhenti dengan `Address already in use`.
 - **Pengembangan lebih mudah (#104):** dari root repo cukup `pnpm install` lalu `pnpm dev` (seperti UsahaKu). `scripts/dev.mjs` menyiapkan `.env`, menyalakan Postgres lewat Docker (container `usaha-db`, port mengikuti `DATABASE_URL`), mengisi data contoh, lalu menjalankan server Rust dan web Vite bersamaan; Ctrl+C menghentikan semuanya. Skrip tambahan: `dev:server`, `dev:web`, `seed`, `test`, `lint`, `build`, `e2e`.
 - **Ping kantor nonaktif (#103):** `POST /api/v2/sinkron/hubungkan` memuat `kantor.aktif`, dan kantor nonaktif tetap bisa memanggil `hubungkan`/`status` (sebelumnya `403`); hanya `push` yang ditolak `403 KANTOR_NONAKTIF`. Dengan begitu aplikasi desktop dapat memeriksa statusnya dan berhenti sinkron tanpa galat.
