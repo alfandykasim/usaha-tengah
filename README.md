@@ -15,6 +15,15 @@ Rust (stable), Node 22 + pnpm (`corepack enable`), Docker, dan **ssh-agent aktif
 
 ## Menjalankan untuk pengembangan
 
+**Cara cepat** (seperti UsahaKu: dari root repo, dua perintah):
+```bash
+pnpm install   # memasang dependensi root dan web
+pnpm dev       # .env, Postgres (Docker), data contoh, server :3000, dan web :5173 sekaligus
+```
+`pnpm dev` membuat `.env` dari `.env.example` bila belum ada (database lokal dan `DEV_LOGIN=1`), menyalakan atau membuat container `usaha-db` mengikuti port di `DATABASE_URL`, mengisi data contoh (`seed-dev`, aman diulang), lalu menjalankan server Rust dan web Vite dengan log berawalan `[server]` dan `[web]`. Buka http://localhost:5173 dan pakai tombol **Masuk sebagai …**. Ctrl+C menghentikan keduanya. Perintah lain: `pnpm dev:server`, `pnpm dev:web`, `pnpm seed`, `pnpm test`, `pnpm lint`, `pnpm build`, `pnpm e2e`.
+
+**Langkah manual** (bila ingin mengatur sendiri):
+
 **1. Database** (compose bawaan tidak membuka port 5432, jadi pakai container terpisah):
 ```bash
 docker run -d --name usaha-db -p 5432:5432 \

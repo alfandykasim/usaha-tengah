@@ -1,0 +1,18 @@
+{
+  "name": "usahacentrall",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Server pusat UsahaKu (Rust + Vue). Pengembangan: pnpm install lalu pnpm dev.",
+  "scripts": {
+    "postinstall": "pnpm --dir web install",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "cargo run --locked -p usaha-pusat",
+    "dev:web": "pnpm --dir web dev",
+    "seed": "cargo run --locked -p usaha-pusat -- seed-dev",
+    "test": "cargo test && pnpm --dir web test",
+    "lint": "pnpm --dir web lint",
+    "build": "pnpm --dir web build",
+    "e2e": "bash scripts/uji-e2e.sh"
+  },
+  "engines": { "node": ">=22" }
+}

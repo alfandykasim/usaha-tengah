@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Pengembangan lebih mudah (#104):** dari root repo cukup `pnpm install` lalu `pnpm dev` (seperti UsahaKu). `scripts/dev.mjs` menyiapkan `.env`, menyalakan Postgres lewat Docker (container `usaha-db`, port mengikuti `DATABASE_URL`), mengisi data contoh, lalu menjalankan server Rust dan web Vite bersamaan; Ctrl+C menghentikan semuanya. Skrip tambahan: `dev:server`, `dev:web`, `seed`, `test`, `lint`, `build`, `e2e`.
 - **Ping kantor nonaktif (#103):** `POST /api/v2/sinkron/hubungkan` memuat `kantor.aktif`, dan kantor nonaktif tetap bisa memanggil `hubungkan`/`status` (sebelumnya `403`); hanya `push` yang ditolak `403 KANTOR_NONAKTIF`. Dengan begitu aplikasi desktop dapat memeriksa statusnya dan berhenti sinkron tanpa galat.
 - **Uji browser (#102):** `web/e2e/uji.mjs` disesuaikan dengan toast (galat login), dropdown pencarian (filter aksi audit), dan pesan Tersimpan; ditambah pemeriksaan Produk, Pelanggan, Semua data, Laundry, Data keuangan, Perlu perhatian, tab SMTP, dan halaman Lupa kata sandi. Hasil: 28 pemeriksaan lulus terhadap image produksi yang dibangun ulang (dengan `lettre` dan migrasi 0014–0016).
 - **Menu Perlu perhatian (#101):** menu baru untuk superadmin berisi semua catatan (serial kedaluwarsa/segera berakhir, sinkron terlambat, token segera berakhir) dalam tabel 10 baris per halaman, dengan cari, filter jenis, dan tombol Buka ke tenant dan tab yang bermasalah. Dasbor kini hanya menampilkan 10 catatan teratas dan tautan **Lihat semua** ke menu ini bila lebih.
