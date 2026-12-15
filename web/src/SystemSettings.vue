@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import HalamanPanel from './components/HalamanPanel.vue'
 import { onMounted, ref } from 'vue'
 import { Button } from '@idds/vue'
@@ -34,7 +35,7 @@ const notice = ref('')
 
 function handle(e: unknown) {
   if ((e as { status?: number }).status === 401) emit('keluar')
-  else error.value = (e as Error).message
+  else error.value = pesanInline(e)
 }
 async function load() {
   error.value = ''

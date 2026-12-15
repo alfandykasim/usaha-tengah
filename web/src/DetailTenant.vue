@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import { Badge, Button } from '@idds/vue'
 import { ArrowLeft, Building2, KeyRound, LayoutDashboard, RefreshCw, Users } from '@lucide/vue'
 import { ref, watch } from 'vue'
@@ -50,7 +51,7 @@ async function load() {
     pratinjau.value = await api<Pratinjau>(`/admin/tenant/${encodeURIComponent(props.tenantId)}/pratinjau`).catch(() => null)
   } catch (failure) {
     if ((failure as { status?: number }).status === 401) emit('keluar')
-    else error.value = (failure as Error).message
+    else error.value = pesanInline(failure)
   } finally {
     loading.value = false
   }
@@ -64,7 +65,7 @@ async function tambahPemilik() {
     loading.value = false
     await load()
   } catch (failure) {
-    pesanPemilik.value = (failure as Error).message
+    pesanPemilik.value = pesanInline(failure)
   }
 }
 

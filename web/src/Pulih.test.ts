@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import PengaturanSmtp from './PengaturanSmtp.vue'
 import PulihSandi from './PulihSandi.vue'
+import { adaToast, pantauToast } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -32,6 +33,7 @@ test('lupa kata sandi mengirim email ke server lalu menampilkan pemberitahuan ne
 
 test('atur ulang memakai token dari URL dan menolak pengulangan yang tidak sama', async () => {
   window.history.replaceState(null, '', '/atur-ulang?token=abc123')
+  const toast = pantauToast()
   const fetchMock = vi.fn(() => Promise.resolve(ok({})))
   vi.stubGlobal('fetch', fetchMock)
   const w = mount(PulihSandi, { props: { mode: 'atur' } })
@@ -40,7 +42,7 @@ test('atur ulang memakai token dari URL dan menolak pengulangan yang tidak sama'
   await b?.setValue('beda-sekali-1')
   await w.get('form').trigger('submit')
   expect(fetchMock).not.toHaveBeenCalled()
-  expect(w.text()).toContain('tidak sama')
+  expect(adaToast(toast, 'tidak sama')).toBe(true)
   await b?.setValue('sandi-baru-123')
   await w.get('form').trigger('submit')
   await flushPromises()

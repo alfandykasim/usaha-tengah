@@ -36,7 +36,7 @@ export async function api<T>(
     if (ubah) toastGalat('Server tidak terjangkau. Pastikan server berjalan.')
     throw Object.assign(
       new Error('Server tidak terjangkau. Pastikan server berjalan.'),
-      { status: 0 },
+      { status: 0, ditoast: ubah },
     )
   }
   const body = await res.json().catch(() => ({}))
@@ -47,8 +47,11 @@ export async function api<T>(
       (res.status >= 500
         ? `Server tidak terjangkau atau bermasalah (kode ${res.status}).`
         : 'Terjadi kesalahan')
-    if (ubah && res.status !== 401) toastGalat(pesan)
-    throw Object.assign(new Error(pesan), { status: res.status })
+    // 401 berarti sesi habis (ditangani halaman), kecuali pada login: di sana artinya email atau kata sandi salah.
+    const ditoast =
+      ubah && (res.status !== 401 || path.startsWith('/auth/login'))
+    if (ditoast) toastGalat(pesan)
+    throw Object.assign(new Error(pesan), { status: res.status, ditoast })
   }
   if (ubah && sukses !== false && !SENYAP.some((s) => path.startsWith(s)))
     toastSukses(sukses ?? SUKSES[metode] ?? 'Berhasil.')

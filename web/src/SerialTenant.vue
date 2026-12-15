@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import { Alert, Badge, Button } from '@idds/vue'
 import { Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
@@ -46,7 +47,7 @@ async function jalankan(aksi: () => Promise<void>) {
     return true
   } catch (e) {
     if ((e as { status?: number }).status === 401) emit('keluar')
-    else galat.value = (e as Error).message
+    else galat.value = pesanInline(e)
     return false
   } finally {
     sibuk.value = false

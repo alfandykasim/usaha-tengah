@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import Paginasi from './components/Paginasi.vue'
 import { PER_HALAMAN } from '@/lib/paginasi'
 import HalamanPanel from './components/HalamanPanel.vue'
@@ -76,7 +77,7 @@ async function refresh() {
     if (tenant.value && !tenants.value.has(tenant.value)) tenant.value = ''
   } catch (failure) {
     if ((failure as { status?: number }).status === 401) emit('keluar')
-    else error.value = (failure as Error).message
+    else error.value = pesanInline(failure)
   } finally {
     loading.value = false
   }

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.vue'
+import { adaToast, pantauToast } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -81,20 +82,23 @@ test('mengirim kata sandi lama dan baru lalu menampilkan keberhasilan', async ()
 })
 
 test('pengulangan tidak sama tidak dikirim ke server', async () => {
+  const toast = pantauToast()
   const posts = server(pemilik, () => ok({}))
   const w = mount(App)
   await flushPromises()
   await isi(w, 'lama-12345', 'baru-12345', 'beda-12345')
   expect(posts).toHaveLength(0)
-  expect(w.get('[role=alert]').text()).toContain('tidak sama')
+  expect(adaToast(toast, 'tidak sama')).toBe(true)
 })
 
 test('galat server (kata sandi lama salah) ditampilkan', async () => {
+  const toast = pantauToast()
   server(pemilik, () => tolak(403, 'Kata sandi lama salah.'))
   const w = mount(App)
   await flushPromises()
   await isi(w, 'salah-12345', 'baru-12345', 'baru-12345')
-  expect(w.get('[role=alert]').text()).toBe('Kata sandi lama salah.')
+  expect(adaToast(toast, 'Kata sandi lama salah.')).toBe(true)
+  expect(w.find('[role=alert]').exists()).toBe(false) // hanya toast, tanpa pesan di dalam form
 })
 
 test('sesi impersonate tidak melihat tombol ganti kata sandi', async () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline, toastGalat, toastSukses } from '@/lib/toast'
 import { Alert, Button } from '@idds/vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
@@ -13,10 +14,9 @@ const ke = ref('')
 const sibuk = ref(false)
 const galat = ref('')
 const info = ref('')
-const hasilUji = ref<{ terkirim: boolean; pesan: string }>()
 const PORT_MODE: Record<string, number> = { starttls: 587, ssl: 465, none: 25 }
 
-const tangani = (e: unknown) => ((e as { status?: number }).status === 401 ? emit('keluar') : (galat.value = (e as Error).message))
+const tangani = (e: unknown) => ((e as { status?: number }).status === 401 ? emit('keluar') : (galat.value = pesanInline(e)))
 async function muat() {
   try { f.value = await api<Smtp>('/admin/smtp') } catch (e) { tangani(e) }
 }
@@ -37,8 +37,11 @@ async function uji() {
   if (sibuk.value) return
   sibuk.value = true
   galat.value = ''
-  hasilUji.value = undefined
-  try { hasilUji.value = await api('/admin/smtp/uji', { method: 'POST', body: JSON.stringify({ ke: ke.value }) }) } catch (e) { tangani(e) } finally { sibuk.value = false }
+  try {
+    const h = await api<{ terkirim: boolean; pesan: string }>('/admin/smtp/uji', { method: 'POST', body: JSON.stringify({ ke: ke.value }) })
+    if (h.terkirim) toastSukses(h.pesan)
+    else toastGalat(h.pesan, 'Email uji gagal')
+  } catch (e) { tangani(e) } finally { sibuk.value = false }
 }
 onMounted(muat)
 </script>
@@ -85,6 +88,5 @@ onMounted(muat)
       <Bidang label="Kirim ke" class="min-w-0 flex-1"><input v-model="ke" type="email" required class="isian" /></Bidang>
       <Button type="submit" hierarchy="secondary" :disabled="sibuk">Kirim email uji</Button>
     </div>
-    <Alert v-if="hasilUji" :role="hasilUji.terkirim ? 'status' : 'alert'" :variant="hasilUji.terkirim ? 'success' : 'critical'" :message="hasilUji.pesan" />
   </form>
 </template>
