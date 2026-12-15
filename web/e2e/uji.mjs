@@ -185,6 +185,14 @@ for (const [slug, teks] of [['penjualan', 'Belum ada penjualan'], ['kas', 'Kas m
     harus(!(await q.getByRole('alert').count()), 'ada alert')
   })
 }
+await cek('Penjualan: Terapkan filter periode mengubah chip dan URL (filter di URL)', async () => {
+  await q.goto(`${BASE}/panel/penjualan`)
+  await q.getByRole('button', { name: /^Filter/ }).click()
+  await q.getByRole('button', { name: '7 hari' }).click()
+  await q.getByRole('button', { name: 'Terapkan' }).click()
+  await q.getByText('Periode: 7 hari').first().waitFor({ timeout: 5000 })
+  harus(q.url().includes('dari='), 'periode tidak masuk ke URL')
+})
 await cek('Dasbor: filter 7 hari, chip, Bersihkan semua; tab di URL bertahan setelah muat ulang', async () => {
   await q.goto(`${BASE}/panel/dasbor`)
   await q.getByRole('button', { name: /^Filter/ }).click()

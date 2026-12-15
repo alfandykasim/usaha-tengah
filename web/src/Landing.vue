@@ -4,6 +4,8 @@ import { ArrowRight, BarChart3, Building2, Check, BedDouble, CalendarClock, Clou
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Accordion, Badge, Button } from '@idds/vue'
 import Lembar from './Lembar.vue'
+import MerekAplikasi from './components/MerekAplikasi.vue'
+import { aplikasi } from '@/lib/aplikasi'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import { BAWAAN, kosong, type Konten, tautanWa } from '@/lib/landing'
@@ -118,8 +120,8 @@ function lompat(id: string) {
   <div class="min-h-screen bg-background" :class="!desktop && 'pb-20'" :data-tata="desktop ? 'desktop' : 'mobile'">
     <header class="sticky top-0 z-20 border-b bg-background/90 backdrop-blur transition-shadow" :class="tergulir && 'shadow-md'">
       <div v-if="desktop" class="mx-auto flex max-w-7xl items-center justify-between gap-6 px-8 transition-[height] duration-300" :class="tergulir ? 'h-14' : 'h-16'">
-        <a href="#" class="flex items-center gap-2 font-bold tracking-tight" aria-label="UsahaKu, halaman depan">
-          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Store :size="18" aria-hidden="true" /></span> UsahaKu
+        <a href="#" class="flex items-center gap-2 font-bold tracking-tight" aria-label="Halaman depan">
+          <MerekAplikasi kotak="primer" />
         </a>
         <nav aria-label="Navigasi situs" class="flex items-center gap-1">
           <a v-for="b in bagian" :key="b.id" :href="`#${b.id}`" class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground" :class="aktif === b.id && 'bg-accent text-accent-foreground'" :aria-current="aktif === b.id ? 'location' : undefined">{{ b.label }}</a>
@@ -127,8 +129,8 @@ function lompat(id: string) {
         </nav>
       </div>
       <div v-else class="flex h-14 items-center justify-between gap-2 px-4">
-        <a href="#" class="flex min-h-11 items-center gap-2 font-bold tracking-tight" aria-label="UsahaKu, halaman depan">
-          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Store :size="18" aria-hidden="true" /></span> UsahaKu
+        <a href="#" class="flex min-h-11 items-center gap-2 font-bold tracking-tight" aria-label="Halaman depan">
+          <MerekAplikasi kotak="primer" />
         </a>
         <Button data-testid="masuk" size="sm" @click="$emit('masuk')">Masuk</Button>
       </div>
@@ -273,6 +275,6 @@ function lompat(id: string) {
 
     <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp)" class="fixed right-4 z-20 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105" :class="desktop ? 'bottom-6' : 'bottom-20'" aria-label="Chat WhatsApp" data-testid="wa-melayang"><MessageCircle :size="22" aria-hidden="true" /></a>
 
-    <footer class="border-t px-4 py-6 text-center text-sm text-muted-foreground">{{ k.footer || 'UsahaKu · kasir offline-first untuk usaha kecil' }} · v{{ versi }}</footer>
+    <footer class="border-t px-4 py-6 text-center text-sm text-muted-foreground">{{ k.footer || `${aplikasi.nama} · ${aplikasi.deskripsi || 'kasir offline-first untuk usaha kecil'}` }} · v{{ versi }}</footer>
   </div>
 </template>
