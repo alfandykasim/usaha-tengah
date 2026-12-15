@@ -170,10 +170,10 @@ impl FromRequestParts<AppState> for OfficeAccess {
         let secret = credential("x-secret-key")
             .filter(|s| s.len() == 64)
             .ok_or(INVALID)?;
-        let (tenant, kantor_id, encrypted, identity, kantor_aktif): (Uuid, Uuid, Vec<u8>, Value, bool) = sqlx::query_as(
+        let (tenant, kantor_id, encrypted, identity, _): (Uuid, Uuid, Vec<u8>, Value, bool) = sqlx::query_as(
             "SELECT t.id, k.id, t.secret_sinkron, json_build_object(
                 'tenant', json_build_object('id', t.id, 'nama', t.nama),
-                'kantor', json_build_object('id', k.id, 'nama', k.nama)), k.aktif
+                'kantor', json_build_object('id', k.id, 'nama', k.nama, 'aktif', k.aktif)), k.aktif
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE p.hash = $1 AND p.dicabut_pada IS NULL AND (p.berakhir IS NULL OR p.berakhir > now()) AND t.aktif AND t.secret_sinkron IS NOT NULL",
         ).bind(sha256_hex(token)).fetch_optional(&state.db).await?.ok_or(INVALID)?;
@@ -191,9 +191,6 @@ impl FromRequestParts<AppState> for OfficeAccess {
             sha256_hex(&expected).as_bytes(),
         )) {
             return Err(INVALID);
-        }
-        if !kantor_aktif {
-            return Err(KANTOR_NONAKTIF);
         }
         // Sambungan pertama mengikat kantor; sumber lain ditolak sampai ikatan dilepas.
         let bound = sqlx::query(
@@ -720,7 +717,16 @@ mod tests {
         assert_eq!(status().await.0, StatusCode::OK);
         let url = format!("{base}/kantor/{office}");
         assert_eq!(call("PUT", url.clone(), json!({"aktif": false})).await.0, StatusCode::OK);
-        let (st, _, body) = status().await;
+        // Kantor nonaktif tetap bisa "ping" (hubungkan/status) untuk mengetahui statusnya, tetapi push ditolak.
+        let headers = || vec![
+            ("authorization".into(), format!("Bearer {token}")),
+            ("x-secret-key".into(), secret.clone()),
+            ("x-sumber-id".into(), "database-satu-0123456789".into()),
+        ];
+        assert_eq!(status().await.0, StatusCode::OK);
+        let (st, _, ping) = kirim_mentah(app.clone(), "POST", "/api/v2/sinkron/hubungkan", b"{}".to_vec(), headers()).await;
+        assert_eq!((st, ping["data"]["kantor"]["aktif"].as_bool()), (StatusCode::OK, Some(false)));
+        let (st, _, body) = kirim_mentah(app.clone(), "POST", "/api/v2/sinkron/push", b"{}".to_vec(), headers()).await;
         assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::FORBIDDEN, Some("KANTOR_NONAKTIF")));
         let (_, _, daftar) = call("GET", base.clone(), json!({})).await;
         assert_eq!(daftar["data"]["kantor"][0]["aktif"], false);
