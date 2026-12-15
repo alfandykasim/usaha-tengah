@@ -1,3 +1,4 @@
+import { jawabKonfirmasi } from './test-util'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import DasborAdmin from './DasborAdmin.vue'
@@ -67,6 +68,7 @@ test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => 
       terakhir_pada: '2026-12-13T09:00:00Z',
     },
   ])
+  const tanya = jawabKonfirmasi(false)
   const w = mount(PerangkatSinkron)
   await flushPromises()
   expect(w.text()).toContain('Kasir 1')
@@ -74,7 +76,9 @@ test('perangkat sinkron meminta konfirmasi sebelum melepas ikatan', async () => 
     .findAll('button')
     .find((b) => b.text() === 'Lepas ikatan')
     ?.trigger('click')
-  expect(w.text()).toContain('berhenti mengirim')
+  await flushPromises()
+  expect(tanya).toHaveBeenCalledWith(expect.objectContaining({ judul: 'Lepas ikatan?', bahaya: true }))
+  expect(tanya.mock.calls[0]?.[0].pesan).toContain('berhenti mengirim')
 })
 
 test('riwayat sinkron menampilkan jumlah ditolak', async () => {
