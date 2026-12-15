@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@idds/vue'
+import { Button, SelectDropdown } from '@idds/vue'
 import { computed, onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import BilahAlat, { type ChipFilter } from './components/BilahAlat.vue'
@@ -92,16 +92,10 @@ onMounted(async () => {
       </div>
     </template>
     <Bidang v-if="usaha.length > 1" label="Usaha">
-      <select v-model="draf.tenantId" aria-label="Usaha" class="isian" @change="ubahUsaha(draf)">
-        <option value="">Semua usaha (gabungan)</option>
-        <option v-for="[id, nama] in usaha" :key="id" :value="id">{{ nama }}</option>
-      </select>
+      <SelectDropdown :model-value="draf.tenantId" :options="[{ value: '', label: 'Semua usaha (gabungan)' }, ...usaha.map(([id, nama]) => ({ value: id, label: nama }))]" searchable mandatory-selected placeholder="Pilih usaha" aria-label="Usaha" @update:model-value="draf.tenantId = $event ?? ''; ubahUsaha(draf)" />
     </Bidang>
     <Bidang label="Kantor">
-      <select v-model="draf.kantorId" aria-label="Kantor" class="isian">
-        <option value="">Semua kantor (gabungan)</option>
-        <option v-for="k in kantorDari(draf.tenantId)" :key="k.kantor_id" :value="k.kantor_id">{{ namaKantor(k) }}</option>
-      </select>
+      <SelectDropdown v-model="draf.kantorId" :options="[{ value: '', label: 'Semua kantor (gabungan)' }, ...kantorDari(draf.tenantId).map((k) => ({ value: k.kantor_id, label: namaKantor(k) }))]" searchable mandatory-selected placeholder="Pilih kantor" aria-label="Kantor" />
     </Bidang>
     <slot />
   </BilahAlat>

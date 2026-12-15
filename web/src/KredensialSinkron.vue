@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TabelRekaman from './components/TabelRekaman.vue'
 import { nextTick, onMounted, ref } from 'vue'
-import { Badge, Button } from '@idds/vue'
+import { Badge, Button, SelectDropdown } from '@idds/vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
 
@@ -182,7 +182,7 @@ async function buatUlangKunci() {
           <p class="text-sm text-muted-foreground">Satu token untuk satu kantor dan punya masa berlaku. Nilainya hanya tampil sekali saat dibuat.</p>
         </div>
         <form v-if="daftar.kantor.length" class="grid gap-3 sm:grid-cols-3" @submit.prevent="buatToken">
-          <Bidang label="Kantor"><select v-model="kantorId" class="isian" required><option v-for="k in daftar.kantor" :key="k.id" :value="k.id">{{ k.nama }}</option></select></Bidang>
+          <Bidang label="Kantor"><SelectDropdown v-model="kantorId" :options="daftar.kantor.map((k) => ({ value: k.id, label: k.nama }))" searchable mandatory-selected placeholder="Pilih kantor" /></Bidang>
           <Bidang label="Label token" hint="Contoh: Perangkat kasir utama."><input v-model="label" class="isian" required maxlength="120" /></Bidang>
           <Bidang label="Masa berlaku"><select v-model.number="berlakuHari" class="isian"><option v-for="[hari, nama] in MASA" :key="hari" :value="hari">{{ nama }}</option></select></Bidang>
           <div class="sm:col-span-3"><Button class="max-lg:w-full" type="submit" :disabled="sibuk">Buat Personal Token</Button></div>

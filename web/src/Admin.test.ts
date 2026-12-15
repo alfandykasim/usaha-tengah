@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.vue'
+import { pilih } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -252,7 +253,7 @@ test('audit log tampil dan filter aksi meminta ulang ke server', async () => {
   expect(awal).toContain('1.2.3.4')
   expect(awal).toContain('a@x.id')
   await w.get('[data-testid=buka-filter]').trigger('click')
-  await w.get('select[aria-label="Filter aksi"]').setValue('tenant.buat')
+  await pilih(w, 'Filter aksi', 'tenant.buat')
   await flushPromises()
   expect(diminta.at(-1)).toBe('/api/v1/admin/audit-log?aksi=tenant.buat')
   const disaring = w.get('[data-testid=audit]').text()

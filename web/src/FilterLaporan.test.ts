@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { reactive } from 'vue'
 import { filterAwal } from '@/lib/muat'
 import FilterLaporan from './FilterLaporan.vue'
+import { adaPilihan, opsi, pilih } from './test-util'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -26,17 +27,13 @@ test('akun dengan banyak usaha memilih usaha atau menggabungkan semuanya', async
   const w = mount(FilterLaporan, { props: { modelValue: filter } })
   await flushPromises()
   await w.get('[data-testid=buka-filter]').trigger('click')
-  const usaha = w.find('select[aria-label=Usaha]')
-  expect(usaha.exists()).toBe(true)
-  expect(usaha.text()).toContain('Semua usaha (gabungan)')
-  await usaha.setValue('t1')
+  expect(adaPilihan(w, 'Usaha')).toBe(true)
+  await pilih(w, 'Usaha', 't1')
   await w.get('[data-testid=terapkan-filter]').trigger('click')
   // Kantor milik usaha lain dilepas saat usaha diganti.
   expect(filter).toMatchObject({ tenantId: 't1', kantorId: '' })
   await w.get('[data-testid=buka-filter]').trigger('click')
-  expect(w.find('select[aria-label=Kantor]').text()).toContain(
-    'Pusat (Warung A)',
-  )
+  expect(opsi(w, 'Kantor')).toContain('Pusat (Warung A)')
 })
 
 test('akun satu usaha tidak melihat pilihan usaha', async () => {
@@ -44,5 +41,5 @@ test('akun satu usaha tidak melihat pilihan usaha', async () => {
   const w = mount(FilterLaporan, { props: { modelValue: filterAwal() } })
   await flushPromises()
   await w.get('[data-testid=buka-filter]').trigger('click')
-  expect(w.find('select[aria-label=Usaha]').exists()).toBe(false)
+  expect(adaPilihan(w, 'Usaha')).toBe(false)
 })
