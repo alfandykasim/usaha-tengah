@@ -10,13 +10,13 @@ import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
-import { Alert, Button, SelectDropdown } from '@idds/vue'
+import { Alert, Badge, Button, SelectDropdown } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useParam } from '@/lib/rute'
 import GrafikBatang from './components/GrafikBatang.vue'
 import TabHalaman from './components/TabHalaman.vue'
 
-interface Tenant { id: string; nama: string; pemilik: { id: string; email: string }[] }
+interface Tenant { id: string; nama: string; aktif: boolean; kantor: number; serial: number; bisa_dihapus: boolean; pemilik: { id: string; email: string }[] }
 interface Catatan {
   id: number
   waktu: string
@@ -32,6 +32,9 @@ const AKSI = [
   'logout',
   'tenant.buat',
   'tenant.profil_ubah',
+  'tenant.aktif',
+  'tenant.nonaktif',
+  'tenant.hapus',
   'serial.daftar',
   'serial.cabut',
   'impersonate.mulai',
@@ -80,6 +83,7 @@ const tenantTampil = computed(() => {
 const kolomTenant = [
   { label: 'Tenant', value: (t: Tenant) => t.nama },
   { label: 'Pemilik', value: (t: Tenant) => t.pemilik.map((p) => p.email).join(', ') || 'Belum ada pemilik' },
+  { label: 'Status', value: (t: Tenant) => (t.aktif ? 'Aktif' : 'Nonaktif') },
 ]
 const kolomAudit = [
   { label: 'Waktu', value: (c: Catatan) => waktu(c) },
@@ -135,6 +139,14 @@ function bukaFormulir() {
   formulir.value = 'tenant'
 }
 
+// Nonaktifkan/aktifkan langsung; hapus (hanya tenant yang belum berdata) meminta konfirmasi dulu di baris yang sama.
+const hapusId = ref('')
+const setAktif = (t: Tenant, aktif: boolean) =>
+  jalankan(() => api(`/admin/tenant/${t.id}/aktif`, { method: 'PUT', body: JSON.stringify({ aktif }), sukses: aktif ? `${t.nama} diaktifkan.` : `${t.nama} dinonaktifkan.` }))
+async function hapusTenant(t: Tenant) {
+  if (await jalankan(() => api(`/admin/tenant/${t.id}`, { method: 'DELETE', sukses: `${t.nama} dihapus.` }))) hapusId.value = ''
+}
+
 async function lihatSebagai(userId: string) {
   galat.value = ''
   try {
@@ -182,11 +194,22 @@ onMounted(muat)
         <TabelRekaman data-testid="tenant" resource="admin-tenant" label="tenant" judul="Daftar tenant" :rows="tenantTampil" :row-key="(t) => t.id" :columns="kolomTenant">
           <template #field="{ column, value }">
             <span v-if="column === 'Tenant'" class="font-semibold wrap-anywhere">{{ value }}</span>
+            <Badge v-else-if="column === 'Status'" :variant="value === 'Aktif' ? 'success' : 'neutral'" size="sm">{{ value }}</Badge>
             <template v-else>{{ value }}</template>
           </template>
           <template #aksi="{ row: t }">
             <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
             <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
+            <Button size="sm" hierarchy="secondary" :aria-label="`${t.aktif ? 'Nonaktifkan' : 'Aktifkan'} ${t.nama}`" :data-testid="`aktif-${t.id}`" @click="setAktif(t, !t.aktif)">{{ t.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+            <template v-if="t.bisa_dihapus">
+              <Button v-if="hapusId !== t.id" size="sm" hierarchy="secondary" :aria-label="`Hapus ${t.nama}`" :data-testid="`hapus-${t.id}`" @click="hapusId = t.id">Hapus</Button>
+              <template v-else>
+                <span class="text-sm">Hapus {{ t.nama }} dan akun pemiliknya? Tidak bisa dibatalkan.</span>
+                <Button size="sm" hierarchy="secondary" @click="hapusId = ''">Batal</Button>
+                <Button size="sm" :data-testid="`konfirmasi-hapus-${t.id}`" @click="hapusTenant(t)">Hapus</Button>
+              </template>
+            </template>
+            <span v-else class="text-xs text-muted-foreground">Hanya bisa dinonaktifkan (sudah ada kantor, serial, atau data)</span>
           </template>
         </TabelRekaman>
       </KartuData>

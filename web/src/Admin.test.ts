@@ -35,7 +35,15 @@ const salin = <T>(x: T): T => JSON.parse(JSON.stringify(x))
 /** Server palsu bertingkah laku: menyimpan tenant/serial dan mencatat permintaan POST. */
 function serverPalsu() {
   const tenant = [
-    { id: 't1', nama: 'Warung', pemilik: [{ id: 'u1', email: 'p@x.id' }] },
+    {
+      id: 't1',
+      nama: 'Warung',
+      aktif: true,
+      kantor: 1,
+      serial: 1,
+      bisa_dihapus: false,
+      pemilik: [{ id: 'u1', email: 'p@x.id' }],
+    },
   ]
   const serial: Record<string, unknown>[] = [
     {
@@ -91,6 +99,10 @@ function serverPalsu() {
       tenant.push({
         id: 't2',
         nama: 'Toko Baru',
+        aktif: true,
+        kantor: 0,
+        serial: 0,
+        bisa_dihapus: true,
         pemilik: [{ id: 'u2', email: 'baru@x.id' }],
       })
       return Promise.resolve(ok({}))

@@ -55,16 +55,28 @@ impl FromRequestParts<AppState> for Superadmin {
     }
 }
 
+/// Tenant boleh dihapus hanya bila belum punya data sinkron dan (belum punya kantor atau belum punya serial).
+/// Selain itu hanya bisa dinonaktifkan. Dipakai daftar (`bisa_dihapus`) dan penghapusan.
+macro_rules! bisa_dihapus {
+    () => {
+        "(NOT EXISTS (SELECT 1 FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id WHERE k.tenant_id = t.id)
+      AND (NOT EXISTS (SELECT 1 FROM kantor k WHERE k.tenant_id = t.id) OR NOT EXISTS (SELECT 1 FROM serial_terdaftar l WHERE l.tenant_id = t.id)))"
+    };
+}
+
 // shortcut: daftar tanpa paginasi, cukup untuk puluhan tenant; tambahkan batas halaman bila membengkak.
 async fn daftar_tenant(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
-    let data = sqlx::query_scalar::<_, Value>(
+    let data = sqlx::query_scalar::<_, Value>(concat!(
         r#"SELECT COALESCE(json_agg(q ORDER BY q.dibuat_pada DESC), '[]'::json) FROM (
              SELECT t.id, t.nama, t.aktif,
                     to_char(t.dibuat_pada AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS dibuat_pada,
                     COALESCE((SELECT json_agg(json_build_object('id', u.id, 'email', u.email)) FROM tenant_anggota a JOIN users u ON u.id = a.user_id
-                              WHERE a.tenant_id = t.id AND u.role = 'owner'), '[]'::json) AS pemilik
-             FROM tenants t) q"#,
-    )
+                              WHERE a.tenant_id = t.id AND u.role = 'owner'), '[]'::json) AS pemilik,
+                    (SELECT count(*) FROM kantor k WHERE k.tenant_id = t.id) AS kantor,
+                    (SELECT count(*) FROM serial_terdaftar l WHERE l.tenant_id = t.id) AS serial,
+                    "#, bisa_dihapus!(), r#" AS bisa_dihapus
+             FROM tenants t) q"#
+    ))
     .fetch_one(&s.db)
     .await?;
     Ok(ok(data))
@@ -414,10 +426,77 @@ async fn monitor_sync(
     Ok(ok(rows))
 }
 
+const TENANT_PUNYA_DATA: ApiError = ApiError::new(
+    StatusCode::CONFLICT,
+    "TENANT_PUNYA_DATA",
+    "Tenant ini sudah punya kantor dan serial atau data sinkron, jadi tidak bisa dihapus. Nonaktifkan saja.",
+);
+
+#[derive(Deserialize)]
+struct SetAktif {
+    aktif: bool,
+}
+
+/// Nonaktifkan atau aktifkan tenant. Tenant nonaktif tidak muncul bagi pemilik, tidak menerima sinkron, dan tidak
+/// ikut laporan; datanya tetap tersimpan.
+async fn set_tenant_aktif(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    id: Result<Path<Uuid>, PathRejection>,
+    body: Result<Json<SetAktif>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(tenant) = id.map_err(|_| TENANT_TIDAK_DITEMUKAN)?;
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let mut tx = s.db.begin().await?;
+    sqlx::query_scalar::<_, Uuid>("UPDATE tenants SET aktif = $2 WHERE id = $1 RETURNING id")
+        .bind(tenant)
+        .bind(b.aktif)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TENANT_TIDAK_DITEMUKAN)?;
+    catat(&mut *tx, Some(admin.user_id), if b.aktif { "tenant.aktif" } else { "tenant.nonaktif" }, Some(tenant.to_string()), json!({}), &ip).await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "aktif": b.aktif })))
+}
+
+/// Hapus tenant yang belum punya data (lihat `bisa_dihapus!`). Akun pemilik/manajer yang tidak punya tenant lain ikut dihapus.
+async fn hapus_tenant(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(tenant) = id.map_err(|_| TENANT_TIDAK_DITEMUKAN)?;
+    let mut tx = s.db.begin().await?;
+    // Kunci baris tenant: sinkron atau kantor baru tidak bisa menyelinap di antara pemeriksaan dan penghapusan.
+    let (nama, boleh): (String, bool) = sqlx::query_as(concat!("SELECT t.nama, ", bisa_dihapus!(), " FROM tenants t WHERE t.id = $1 FOR UPDATE"))
+        .bind(tenant)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TENANT_TIDAK_DITEMUKAN)?;
+    if !boleh {
+        return Err(TENANT_PUNYA_DATA);
+    }
+    let anggota: Vec<Uuid> = sqlx::query_scalar("SELECT user_id FROM tenant_anggota WHERE tenant_id = $1").bind(tenant).fetch_all(&mut *tx).await?;
+    sqlx::query("DELETE FROM impersonate_log WHERE tenant_id = $1").bind(tenant).execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM tenants WHERE id = $1").bind(tenant).execute(&mut *tx).await?;
+    let akun = sqlx::query(
+        "DELETE FROM users u WHERE u.id = ANY($1::uuid[]) AND u.role <> 'superadmin' AND NOT EXISTS (SELECT 1 FROM tenant_anggota a WHERE a.user_id = u.id)",
+    )
+    .bind(&anggota)
+    .execute(&mut *tx)
+    .await?;
+    catat(&mut *tx, Some(admin.user_id), "tenant.hapus", Some(tenant.to_string()), json!({ "nama": nama, "akun_dihapus": akun.rows_affected() }), &ip).await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "dihapus": true, "akun_dihapus": akun.rows_affected() })))
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/tenant", get(daftar_tenant).post(buat_tenant))
-        .route("/admin/tenant/{id}", get(tenant_detail))
+        .route("/admin/tenant/{id}", get(tenant_detail).delete(hapus_tenant))
+        .route("/admin/tenant/{id}/aktif", axum::routing::put(set_tenant_aktif))
         .route("/admin/tenant/{id}/pemilik", post(tambah_pemilik))
         .route("/admin/monitor-sinkron", get(monitor_sync))
         .route("/admin/serial", get(daftar_serial).post(daftarkan_serial))
@@ -915,5 +994,49 @@ mod tests {
         let owner_cookie = masuk(&db, "o@x.id").await;
         assert_eq!(panggil(&db, "POST", &jalur, json!({ "email": "p@x.id" }), Some(&owner_cookie)).await.0, StatusCode::FORBIDDEN);
         assert_eq!(panggil(&db, "POST", &jalur, json!({ "email": "p@x.id" }), None).await.0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn tenant_bisa_dinonaktifkan_dan_hanya_yang_belum_berdata_bisa_dihapus(db: PgPool) {
+        let cookie = admin(&db).await;
+        let kosong = tenant_baru(&db, &cookie, "a@x.id").await;
+        let berserial = tenant_baru(&db, &cookie, "b@x.id").await;
+        let berdata = tenant_baru(&db, &cookie, "c@x.id").await;
+        sqlx::query("INSERT INTO serial_terdaftar (tenant_id, hash_serial, nama_di_serial, berakhir) VALUES ($1::uuid, 'h-b', 'S', now() + interval '90 days'), ($2::uuid, 'h-c', 'S', now() + interval '90 days')")
+            .bind(&berserial).bind(&berdata).execute(&db).await.unwrap();
+        // Punya serial dan kantor (belum ada data) juga tidak bisa dihapus; punya serial tanpa kantor masih bisa.
+        sqlx::query("INSERT INTO kantor (tenant_id, nama) VALUES ($1::uuid, 'Pusat')").bind(&berserial).execute(&db).await.unwrap();
+        let kantor_c: Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) VALUES ($1::uuid, 'Pusat') RETURNING id").bind(&berdata).fetch_one(&db).await.unwrap();
+        sqlx::query("INSERT INTO data_sinkron (kantor_id, tabel, row_id, updated_at, data) VALUES ($1, 'products', 'p1', now(), '{}')").bind(kantor_c).execute(&db).await.unwrap();
+        let (_, daftar) = panggil(&db, "GET", "/api/v1/admin/tenant", json!({}), Some(&cookie)).await;
+        let bisa = |id: &str| daftar["data"].as_array().unwrap().iter().find(|t| t["id"] == id).unwrap()["bisa_dihapus"].as_bool().unwrap();
+        assert_eq!((bisa(&kosong), bisa(&berserial), bisa(&berdata)), (true, false, false));
+
+        // Nonaktifkan dan aktifkan kembali: boleh untuk semua tenant, termasuk yang sudah berdata.
+        let url = |id: &str| format!("/api/v1/admin/tenant/{id}");
+        assert_eq!(panggil(&db, "PUT", &format!("{}/aktif", url(&berdata)), json!({ "aktif": false }), Some(&cookie)).await.0, StatusCode::OK);
+        let aktif: bool = sqlx::query_scalar("SELECT aktif FROM tenants WHERE id = $1::uuid").bind(&berdata).fetch_one(&db).await.unwrap();
+        assert!(!aktif);
+        assert_eq!(panggil(&db, "PUT", &format!("{}/aktif", url(&berdata)), json!({ "aktif": true }), Some(&cookie)).await.0, StatusCode::OK);
+
+        // Yang punya serial atau data tidak bisa dihapus.
+        for id in [&berserial, &berdata] {
+            let (st, body) = panggil(&db, "DELETE", &url(id), json!({}), Some(&cookie)).await;
+            assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::CONFLICT, Some("TENANT_PUNYA_DATA")), "{body}");
+        }
+        // Yang belum berdata terhapus beserta akun pemilik yang tidak punya tenant lain.
+        let (st, body) = panggil(&db, "DELETE", &url(&kosong), json!({}), Some(&cookie)).await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["akun_dihapus"], 1);
+        let sisa: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM tenants WHERE id = $1::uuid) + (SELECT count(*) FROM users WHERE email = 'a@x.id')").bind(&kosong).fetch_one(&db).await.unwrap();
+        assert_eq!(sisa, 0);
+        assert_eq!(panggil(&db, "DELETE", &url(&kosong), json!({}), Some(&cookie)).await.0, StatusCode::NOT_FOUND);
+        let log: i64 = sqlx::query_scalar("SELECT count(*) FROM audit_log WHERE aksi IN ('tenant.hapus', 'tenant.nonaktif', 'tenant.aktif')").fetch_one(&db).await.unwrap();
+        assert_eq!(log, 3);
+        // Pemilik biasa tidak boleh.
+        buat_user(&db, "pemilik@x.id", "owner").await;
+        let owner = masuk(&db, "pemilik@x.id").await;
+        assert_eq!(panggil(&db, "DELETE", &url(&berserial), json!({}), Some(&owner)).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(panggil(&db, "PUT", &format!("{}/aktif", url(&berserial)), json!({ "aktif": false }), Some(&owner)).await.0, StatusCode::FORBIDDEN);
     }
 }
