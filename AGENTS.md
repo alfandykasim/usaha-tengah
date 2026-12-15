@@ -24,4 +24,5 @@ Bila dokumen UsahaKu berbeda soal protokol, **kontrak di repo ini yang benar**. 
 ## Peta dokumen
 - Rencana, teknologi, arsitektur, skema database → [dokumen/planning.md](dokumen/planning.md)
 - Kontrak API → [API-CONTRACT.md](API-CONTRACT.md), `docs/api/`
+- Keputusan arsitektur (ADR) → [docs/adr/](docs/adr/) — mulai dari `0001` (tenant, kantor, identitas sinkron)
 - Alur Git → [CONTRIBUTING.md](CONTRIBUTING.md)
