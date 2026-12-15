@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Semua data (#89):** pilihan tabel memakai dropdown yang bisa dicari (SelectDropdown IDDS).
 - **Semua data aplikasi desktop (#88):** menu **Semua data** menjelajahi seluruh 47 tabel sinkron secara hanya-baca, per halaman dari server (tanpa batas jumlah baris), dengan cari di semua kolom, filter kantor, dan pemilih kolom. Kolom rahasia (kata sandi/hash/token/PIN) tidak dikirim. Endpoint `GET /data` dan `/data/{tabel}`. Batas 500/2000 baris pada Stok, Produk, dan Pelanggan dihapus.
 - **Menu Produk dan Pelanggan (#87):** dua menu baru untuk pemilik, hanya baca (tanpa ubah data dari web): daftar barang (SKU, kategori, satuan, harga jual/modal, stok) dan daftar pelanggan/member, dengan cari, filter kantor, pemilih kolom, tampilan kartu, dan ekspor CSV/cetak. Endpoint baru `GET /laporan/produk` dan `/laporan/pelanggan`.
 - **Cetak laporan (#86):** hasil Cetak / simpan PDF kini diawali kop berisi nama usaha dan waktu cetak (hanya tampil saat dicetak).

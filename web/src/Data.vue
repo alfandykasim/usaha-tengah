@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SelectDropdown } from '@idds/vue'
 import { computed, ref, watch } from 'vue'
 import Bidang from './Bidang.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
@@ -30,7 +31,7 @@ const { data, galat, muat } = useMuat<{ total: number; baris: Baris[] }>(url, [(
 // Pindah tabel/pencarian/kantor kembali ke halaman 1 (perubahan halaman sendiri tidak mengembalikannya).
 watch([tabel, cari, () => f.value.kantorId, () => f.value.tenantId], () => (hal.value = 1))
 const jumlah = computed(() => new Map(ringkas.data.value?.tabel.map((t) => [t.nama, t.jumlah])))
-const pilihan = Object.keys(NAMA_TABEL)
+const opsi = computed(() => Object.keys(NAMA_TABEL).map((t) => ({ value: t, label: `${namaTabel(t)} (${jumlah.value.get(t) ?? 0})` })))
 const teks = (v: unknown) => (v === null || v === undefined || v === '' ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 // Kolom mengikuti isi tabel yang sedang dibuka (tiap tabel desktop berbeda); id baris selalu pertama.
 const columns = computed(() => {
@@ -46,9 +47,7 @@ const columns = computed(() => {
       <FilterLaporan v-model="f" :muat="muat" tanpa-tanggal @kantor="kantor = new Map($event.map((k) => [k.kantor_id, k.nama]))">
         <template #cari>
           <Bidang label="Tabel" class="min-w-0 sm:max-w-xs sm:flex-1">
-            <select v-model="tabel" aria-label="Tabel data" data-testid="pilih-tabel" class="isian">
-              <option v-for="t in pilihan" :key="t" :value="t">{{ namaTabel(t) }} ({{ jumlah.get(t) ?? 0 }})</option>
-            </select>
+            <SelectDropdown v-model="tabel" :options="opsi" searchable mandatory-selected placeholder="Pilih tabel" data-testid="pilih-tabel" />
           </Bidang>
           <Bidang label="Cari isi" class="min-w-0 flex-1"><input v-model.lazy="cari" type="search" placeholder="Cari di semua kolom, lalu Enter" aria-label="Cari isi tabel" class="isian" /></Bidang>
         </template>
