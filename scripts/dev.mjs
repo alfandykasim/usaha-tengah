@@ -1,5 +1,5 @@
 // `pnpm dev` dari root repo: menyiapkan .env, menyalakan Postgres lokal (Docker), mengisi data contoh, lalu menjalankan
-// server Rust (port 3000, migrasi otomatis) dan web Vite (port 5173, hot reload) bersamaan. Ctrl+C menghentikan keduanya.
+// server Rust (port 3000, migrasi otomatis) dan web Vite (port 5173, hot reload); bila port terpakai, otomatis memakai port kosong berikutnya bersamaan. Ctrl+C menghentikan keduanya.
 // Hanya untuk pengembangan; produksi memakai docker/ (lihat docker/README.md).
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -69,7 +69,26 @@ log('mengisi data contoh (seed-dev)…')
 const seed = spawnSync('cargo', ['run', '--locked', '-q', '-p', 'usaha-pusat', '--', 'seed-dev'], { cwd: ROOT, stdio: 'inherit' })
 if (seed.status !== 0) log('seed-dev gagal (lanjut tanpa data contoh).')
 
-// 4. Server dan web bersamaan, log diberi awalan; Ctrl+C menghentikan keduanya.
+// 4. Port bebas: bila 3000 (server) atau 5173 (web) terpakai, pakai yang kosong berikutnya (+1, +2, …).
+const kosong = (p) =>
+  new Promise((ok) => {
+    const s = net.createServer()
+    s.once('error', () => ok(false))
+    s.once('listening', () => s.close(() => ok(true)))
+    s.listen(p, '0.0.0.0')
+  })
+const cariPort = async (awal, bukan = -1) => {
+  for (let p = awal; p < awal + 50; p++) if (p !== bukan && (await kosong(p))) return p
+  gagal(`Tidak ada port kosong dari ${awal} sampai ${awal + 49}.`)
+}
+const portServer = await cariPort(Number(env.PORT || process.env.PORT) || 3000)
+const portWeb = await cariPort(5173, portServer)
+if (portServer !== (Number(env.PORT) || 3000)) log(`port server ${env.PORT || 3000} terpakai, memakai ${portServer}`)
+if (portWeb !== 5173) log(`port web 5173 terpakai, memakai ${portWeb}`)
+process.env.PORT = String(portServer)
+process.env.API_TARGET = `http://localhost:${portServer}`
+
+// 5. Server dan web bersamaan, log diberi awalan; Ctrl+C menghentikan keduanya.
 const anak = []
 const jalankan = (nama, warna, cmd, args) => {
   // detached = grup proses sendiri, supaya menghentikan `cargo run`/`pnpm dev` ikut mematikan anak-anaknya (server, vite).
@@ -97,5 +116,5 @@ const akhiri = (kode = 0) => {
 process.on('SIGINT', () => akhiri())
 process.on('SIGTERM', () => akhiri())
 jalankan('server', '33', 'cargo', ['run', '--locked', '-p', 'usaha-pusat'])
-jalankan('web', '35', 'pnpm', ['--dir', 'web', 'dev'])
-setTimeout(() => log('web: http://localhost:5173 · server: http://localhost:3000 · login cepat: tombol "Masuk sebagai …" (DEV_LOGIN=1)'), 3000)
+jalankan('web', '35', 'pnpm', ['--dir', 'web', 'dev', '--port', String(portWeb), '--strictPort'])
+setTimeout(() => log(`web: http://localhost:${portWeb} · server: http://localhost:${portServer} · login cepat: tombol "Masuk sebagai …" (DEV_LOGIN=1)`), 3000)

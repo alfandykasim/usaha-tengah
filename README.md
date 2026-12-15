@@ -20,7 +20,7 @@ Rust (stable), Node 22 + pnpm (`corepack enable`), Docker, dan **ssh-agent aktif
 pnpm install   # memasang dependensi root dan web
 pnpm dev       # .env, Postgres (Docker), data contoh, server :3000, dan web :5173 sekaligus
 ```
-`pnpm dev` membuat `.env` dari `.env.example` bila belum ada (database lokal dan `DEV_LOGIN=1`), menyalakan atau membuat container `usaha-db` mengikuti port di `DATABASE_URL`, mengisi data contoh (`seed-dev`, aman diulang), lalu menjalankan server Rust dan web Vite dengan log berawalan `[server]` dan `[web]`. Buka http://localhost:5173 dan pakai tombol **Masuk sebagai …**. Ctrl+C menghentikan keduanya. Perintah lain: `pnpm dev:server`, `pnpm dev:web`, `pnpm seed`, `pnpm test`, `pnpm lint`, `pnpm build`, `pnpm e2e`.
+`pnpm dev` membuat `.env` dari `.env.example` bila belum ada (database lokal dan `DEV_LOGIN=1`), menyalakan atau membuat container `usaha-db` mengikuti port di `DATABASE_URL`, mengisi data contoh (`seed-dev`, aman diulang), lalu menjalankan server Rust dan web Vite dengan log berawalan `[server]` dan `[web]`. Bila port 3000 atau 5173 sudah terpakai, otomatis dipakai port kosong berikutnya (3001, 5174, …) dan alamat sebenarnya dicetak di log; proxy web ke server ikut menyesuaikan. Buka alamat web itu dan pakai tombol **Masuk sebagai …**. Ctrl+C menghentikan keduanya. Perintah lain: `pnpm dev:server`, `pnpm dev:web`, `pnpm seed`, `pnpm test`, `pnpm lint`, `pnpm build`, `pnpm e2e`.
 
 **Langkah manual** (bila ingin mengatur sendiri):
 

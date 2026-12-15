@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **`pnpm dev` memilih port kosong (#105):** bila port server (3000) atau web (5173) sudah terpakai, skrip otomatis memakai port kosong berikutnya dan mengarahkan proxy web ke port server yang baru (`API_TARGET` di `web/vite.config.ts`), alih-alih server berhenti dengan `Address already in use`.
 - **Pengembangan lebih mudah (#104):** dari root repo cukup `pnpm install` lalu `pnpm dev` (seperti UsahaKu). `scripts/dev.mjs` menyiapkan `.env`, menyalakan Postgres lewat Docker (container `usaha-db`, port mengikuti `DATABASE_URL`), mengisi data contoh, lalu menjalankan server Rust dan web Vite bersamaan; Ctrl+C menghentikan semuanya. Skrip tambahan: `dev:server`, `dev:web`, `seed`, `test`, `lint`, `build`, `e2e`.
 - **Ping kantor nonaktif (#103):** `POST /api/v2/sinkron/hubungkan` memuat `kantor.aktif`, dan kantor nonaktif tetap bisa memanggil `hubungkan`/`status` (sebelumnya `403`); hanya `push` yang ditolak `403 KANTOR_NONAKTIF`. Dengan begitu aplikasi desktop dapat memeriksa statusnya dan berhenti sinkron tanpa galat.
 - **Uji browser (#102):** `web/e2e/uji.mjs` disesuaikan dengan toast (galat login), dropdown pencarian (filter aksi audit), dan pesan Tersimpan; ditambah pemeriksaan Produk, Pelanggan, Semua data, Laundry, Data keuangan, Perlu perhatian, tab SMTP, dan halaman Lupa kata sandi. Hasil: 28 pemeriksaan lulus terhadap image produksi yang dibangun ulang (dengan `lettre` dan migrasi 0014–0016).
