@@ -4,7 +4,7 @@ import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
 
-interface Smtp { aktif: boolean; host: string; port: number; mode: string; username: string; ada_kata_sandi: boolean; dari_email: string; dari_nama: string; url_publik: string; enkripsi: boolean }
+interface Smtp { aktif: boolean; notifikasi: boolean; host: string; port: number; mode: string; username: string; ada_kata_sandi: boolean; dari_email: string; dari_nama: string; url_publik: string; enkripsi: boolean }
 const emit = defineEmits<{ keluar: [] }>()
 const f = ref<Smtp>()
 const kataSandi = ref('')
@@ -52,6 +52,7 @@ onMounted(muat)
       <p class="mt-1 text-sm text-muted-foreground">Dipakai untuk mengirim email atur ulang kata sandi. Berlaku untuk semua tenant.</p>
     </div>
     <label class="flex min-h-11 items-center gap-2 text-sm font-medium"><input v-model="f.aktif" type="checkbox" /> Aktifkan pengiriman email</label>
+    <label class="flex min-h-11 items-start gap-2 text-sm"><input v-model="f.notifikasi" type="checkbox" class="mt-1" :disabled="!f.aktif" data-testid="notifikasi-harian" /><span><span class="font-medium">Kirim ringkasan harian (sekitar 07.00 WIB)</span><span class="block text-muted-foreground">Pemilik: barang menipis dan kantor yang belum mengirim data &gt; 24 jam. Superadmin: daftar Perlu perhatian. Tanpa isi, tidak ada email.</span></span></label>
     <div class="grid gap-4 sm:grid-cols-2">
       <Bidang label="Host SMTP" hint="Contoh: smtp.gmail.com"><input v-model="f.host" class="isian" maxlength="253" autocomplete="off" /></Bidang>
       <Bidang label="Keamanan koneksi">

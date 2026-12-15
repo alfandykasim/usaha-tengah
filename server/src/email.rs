@@ -39,16 +39,17 @@ const TOKEN_TIDAK_VALID: ApiError = ApiError::new(
     "Tautan atur ulang tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
 );
 
-struct Smtp {
-    aktif: bool,
-    host: String,
+pub(crate) struct Smtp {
+    pub aktif: bool,
+    pub notifikasi: bool,
+    pub host: String,
     port: u16,
     mode: String,
     username: String,
     password: Option<String>,
     dari_email: String,
     dari_nama: String,
-    url_publik: String,
+    pub url_publik: String,
 }
 
 fn kunci(s: &AppState) -> Result<&SinkronKey, ApiError> {
@@ -59,11 +60,11 @@ fn kunci(s: &AppState) -> Result<&SinkronKey, ApiError> {
     ))
 }
 
-async fn muat(s: &AppState) -> Result<Smtp, ApiError> {
-    type Baris = (bool, String, i32, String, String, Option<Vec<u8>>, String, String, String);
-    let (aktif, host, port, mode, username, sandi, dari_email, dari_nama, url_publik): Baris =
+pub(crate) async fn muat(s: &AppState) -> Result<Smtp, ApiError> {
+    type Baris = (bool, String, i32, String, String, Option<Vec<u8>>, String, String, String, bool);
+    let (aktif, host, port, mode, username, sandi, dari_email, dari_nama, url_publik, notifikasi): Baris =
         sqlx::query_as(
-            "SELECT aktif, host, port, mode, username, password, dari_email, dari_nama, url_publik FROM pengaturan_smtp",
+            "SELECT aktif, host, port, mode, username, password, dari_email, dari_nama, url_publik, notifikasi FROM pengaturan_smtp",
         )
         .fetch_one(&s.db)
         .await?;
@@ -71,7 +72,7 @@ async fn muat(s: &AppState) -> Result<Smtp, ApiError> {
         Some(b) => Some(String::from_utf8(kunci(s)?.decrypt(CONTEXT, &b)?).map_err(|_| GALAT_SERVER)?),
         None => None,
     };
-    Ok(Smtp { aktif, host, port: port as u16, mode, username, password, dari_email, dari_nama, url_publik })
+    Ok(Smtp { aktif, notifikasi, host, port: port as u16, mode, username, password, dari_email, dari_nama, url_publik })
 }
 
 fn alamat(email: &str) -> bool {
@@ -86,7 +87,7 @@ fn pengirim(c: &Smtp) -> Result<Mailbox, String> {
 }
 
 /// Mengirim satu email teks lewat SMTP tersimpan. Galat dikembalikan sebagai teks untuk ditampilkan ke superadmin.
-async fn kirim(c: &Smtp, ke: &str, subjek: &str, isi: String) -> Result<(), String> {
+pub(crate) async fn kirim(c: &Smtp, ke: &str, subjek: &str, isi: String) -> Result<(), String> {
     let pesan = Message::builder()
         .from(pengirim(c)?)
         .to(ke.parse().map_err(|e| format!("Alamat tujuan tidak valid: {e}"))?)
@@ -108,13 +109,13 @@ async fn kirim(c: &Smtp, ke: &str, subjek: &str, isi: String) -> Result<(), Stri
 }
 
 async fn baca(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
-    let (aktif, host, port, mode, username, ada, dari_email, dari_nama, url_publik): (bool, String, i32, String, String, bool, String, String, String) =
-        sqlx::query_as("SELECT aktif, host, port, mode, username, password IS NOT NULL, dari_email, dari_nama, url_publik FROM pengaturan_smtp")
+    let (aktif, host, port, mode, username, ada, dari_email, dari_nama, url_publik, notifikasi): (bool, String, i32, String, String, bool, String, String, String, bool) =
+        sqlx::query_as("SELECT aktif, host, port, mode, username, password IS NOT NULL, dari_email, dari_nama, url_publik, notifikasi FROM pengaturan_smtp")
             .fetch_one(&s.db)
             .await?;
     Ok(ok(json!({
         "aktif": aktif, "host": host, "port": port, "mode": mode, "username": username, "ada_kata_sandi": ada,
-        "dari_email": dari_email, "dari_nama": dari_nama, "url_publik": url_publik, "enkripsi": s.sinkron_key.is_some(),
+        "dari_email": dari_email, "dari_nama": dari_nama, "url_publik": url_publik, "notifikasi": notifikasi, "enkripsi": s.sinkron_key.is_some(),
     })))
 }
 
@@ -122,6 +123,8 @@ async fn baca(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, A
 #[serde(deny_unknown_fields)]
 struct Simpan {
     aktif: bool,
+    #[serde(default)]
+    notifikasi: bool,
     host: String,
     port: i32,
     mode: String,
@@ -163,7 +166,7 @@ async fn simpan(
     };
     let mut tx = s.db.begin().await?;
     sqlx::query(
-        "UPDATE pengaturan_smtp SET aktif=$1, host=$2, port=$3, mode=$4, username=$5, dari_email=$6, dari_nama=$7, url_publik=$8,
+        "UPDATE pengaturan_smtp SET aktif=$1, host=$2, port=$3, mode=$4, username=$5, dari_email=$6, dari_nama=$7, url_publik=$8, notifikasi=$11,
          password = CASE WHEN $9 THEN $10 ELSE password END",
     )
     .bind(b.aktif)
@@ -176,6 +179,7 @@ async fn simpan(
     .bind(&url)
     .bind(sandi.is_some())
     .bind(sandi.flatten())
+    .bind(b.notifikasi && b.aktif)
     .execute(&mut *tx)
     .await?;
     catat(&mut *tx, Some(admin.user_id), "smtp.ubah", None, json!({ "aktif": b.aktif, "host": host }), &ip).await?;
@@ -302,6 +306,7 @@ mod tests {
     use crate::auth::sha256_hex;
     use sqlx::PgPool;
     use std::sync::Arc;
+    use uuid::Uuid;
     use tokio::{
         io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
         net::TcpListener,
@@ -464,5 +469,46 @@ mod tests {
         assert_eq!((st, b["data"]["diproses"].as_bool()), (StatusCode::OK, Some(true)));
         let n: i64 = sqlx::query_scalar("SELECT count(*) FROM reset_sandi").fetch_one(&db).await.unwrap();
         assert_eq!(n, 0);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn ringkasan_harian_dikirim_sekali_sehari_hanya_bila_ada_isi(db: PgPool) {
+        let (app, admin, mut rx) = siapkan(&db).await;
+        let mut s = AppState::baru(db.clone(), false);
+        s.sinkron_key = Some(Arc::new(SinkronKey::parse(&"ab".repeat(32)).unwrap()));
+        // Belum diaktifkan: tidak ada email.
+        assert_eq!(crate::ringkasan::kirim_ringkasan(&s, 0).await.unwrap(), 0);
+        let (st, _, _) = kirim_ke(
+            app.clone(),
+            "PUT",
+            "/api/v1/admin/smtp",
+            json!({ "aktif": true, "notifikasi": true, "host": "127.0.0.1", "port": sqlx::query_scalar::<_, i32>("SELECT port FROM pengaturan_smtp").fetch_one(&db).await.unwrap(),
+                    "mode": "none", "username": "", "dari_email": "noreply@x.id", "dari_nama": "UsahaKu", "url_publik": "https://app.x.id" }),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        // Pemilik punya barang menipis dan kantor yang lama tidak sinkron; superadmin ikut diberi tahu soal kantor itu.
+        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'").fetch_one(&db).await.unwrap();
+        let tenant = crate::tes_util::buat_tenant(&db, "Warung", pemilik).await;
+        let kantor: Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) VALUES ($1, 'Pusat') RETURNING id").bind(tenant).fetch_one(&db).await.unwrap();
+        sqlx::query("INSERT INTO data_sinkron (kantor_id, tabel, row_id, updated_at, data) VALUES ($1, 'products', 'p1', now(), '{\"name\":\"Kopi\",\"min_stock\":5,\"stock\":2}')")
+            .bind(kantor)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO status_sinkron (kantor_id, terakhir_sinkron) VALUES ($1, now() - interval '3 days') ON CONFLICT (kantor_id) DO UPDATE SET terakhir_sinkron = EXCLUDED.terakhir_sinkron")
+            .bind(kantor)
+            .execute(&db)
+            .await
+            .unwrap();
+        assert_eq!(crate::ringkasan::kirim_ringkasan(&s, 0).await.unwrap(), 2);
+        let surat = [rx.recv().await.unwrap(), rx.recv().await.unwrap()].join("\n");
+        assert!(surat.contains("Kopi") && surat.contains("24 jam"), "{surat}");
+        assert_eq!(crate::ringkasan::kirim_ringkasan(&s, 0).await.unwrap(), 0, "sekali per hari");
+        assert!(rx.try_recv().is_err());
+        // Jam belum tiba: tidak mengirim.
+        sqlx::query("DELETE FROM notifikasi_terkirim").execute(&db).await.unwrap();
+        assert_eq!(crate::ringkasan::kirim_ringkasan(&s, 25).await.unwrap(), 0);
     }
 }
