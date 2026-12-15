@@ -115,6 +115,48 @@ function server(role: string) {
             ],
           }),
         )
+      if (url.includes('/laporan/produk'))
+        return Promise.resolve(
+          ok({
+            produk: [
+              {
+                kantor_id: 'k1',
+                produk_id: '1',
+                nama: 'Kopi',
+                sku: 'K1',
+                barcode: '',
+                kategori: 'Minuman',
+                satuan: 'gelas',
+                harga: 12000,
+                modal: 8000,
+                stok: 3,
+                min_stok: 5,
+                melacak_stok: true,
+                menipis: true,
+              },
+            ],
+          }),
+        )
+      if (url.includes('/laporan/pelanggan'))
+        return Promise.resolve(
+          ok({
+            pelanggan: [
+              {
+                kantor_id: 'k1',
+                pelanggan_id: 'c1',
+                nama: 'Budi',
+                telepon: '0812',
+                alamat: '',
+                email: '',
+                no_member: 'M-1',
+                grup: '',
+                batas_kredit: 50000,
+                ulang_tahun: '',
+                catatan: '',
+              },
+            ],
+          }),
+        )
       return Promise.resolve(ok([]))
     }),
   )
@@ -184,4 +226,22 @@ test('superadmin punya menu Tenant & serial, Audit log, Landing page, tanpa menu
   await w.get('[data-testid=buka-landing]').trigger('click')
   await flushPromises()
   expect(w.find('[data-testid=admin-landing]').exists()).toBe(true)
+})
+
+test('menu Produk dan Pelanggan menampilkan daftar hanya-baca', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-produk]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-produk]').text()).toContain('Kopi')
+  expect(w.get('[data-testid=tabel-produk]').text()).toContain('Rp 12.000')
+  await w.get('[data-testid=buka-pelanggan]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-pelanggan]').text()).toContain('Budi')
+  expect(
+    w
+      .find('button[aria-label*="Tambah"], button[aria-label*="Hapus"]')
+      .exists(),
+  ).toBe(false)
 })

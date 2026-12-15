@@ -9,6 +9,8 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
+| GET | `/laporan/produk` | sama | Daftar barang (hanya baca): nama, SKU, barcode, kategori, satuan, harga jual/modal, stok. |
+| GET | `/laporan/pelanggan` | sama | Daftar pelanggan/member (hanya baca): nama, telepon, alamat, email, no. member, grup, batas kredit. |
 | GET | `/laporan/laba-rugi` | sama | Laba rugi periode, sama dengan laporan aplikasi desktop. `P41`, `P47` |
 | GET | `/laporan/jenis-usaha` | sama | Ringkasan laundry, kos, booking. `P43` |
 | GET | `/laporan/dasbor` | sama | Kartu Dasbor sama dengan ringkasan aplikasi desktop: pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis. `P55` |
@@ -96,6 +98,11 @@ plus `kantor_id`, `dari`, `sampai`, `kelompok`, `data_per`. Dihitung dari `payme
 ### GET /laporan/stok
 Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 `{ kantor_id, data_per, produk: [{ "kantor_id", "produk_id", "nama", "kategori", "stok", "min_stok", "menipis" }] }`: barang yang melacak stok dan belum dihapus; `stok` = jumlah semua `stock_moves`; `menipis` = `stok <= min_stok`; yang menipis dulu, lalu menurut nama; maks 500 baris.
+
+### GET /laporan/produk dan /laporan/pelanggan
+Parameter: `kantor_id?` saja. Daftar master dari data sinkron, **hanya dibaca**; web tidak mengubah data (ubah lewat aplikasi UsahaKu). Barang/pelanggan yang dihapus tidak tampil; maks 2000 baris, urut nama.
+- `produk`: `[{ kantor_id, produk_id, nama, sku, barcode, kategori, satuan, harga, modal, melacak_stok, stok (null bila tidak melacak stok), min_stok, menipis }]`.
+- `pelanggan`: `[{ kantor_id, pelanggan_id, nama, telepon, alamat, email, no_member, grup, batas_kredit, ulang_tahun, catatan }]`.
 
 ## Laporan keuangan (P41)
 
