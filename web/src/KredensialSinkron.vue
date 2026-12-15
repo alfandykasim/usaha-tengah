@@ -5,6 +5,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import { Badge, Button, SelectDropdown } from '@idds/vue'
 import Bidang from './Bidang.vue'
 import { api } from '@/lib/api'
+import { konfirmasi } from '@/lib/konfirmasi'
 
 interface Ikatan { mesin: string; terhubung_pada: string; terakhir_pada: string }
 interface Kantor { id: string; nama: string; aktif?: boolean; ikatan: Ikatan | null }
@@ -30,9 +31,6 @@ function masaToken(iso: string | null) {
   if (sisa <= 14) return { teks: `Berakhir ${sisa} hari lagi`, variant: 'warning' as const }
   return { teks: `Berlaku sampai ${new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'long' })}`, variant: 'success' as const }
 }
-const cabutId = ref('')
-const lepasId = ref('')
-const ulangKonfirmasi = ref(false)
 const origin = window.location.origin
 const cetak = ref<{ tenant: string; kantor: string; secret: string; token: string } | null>(null)
 
@@ -87,26 +85,27 @@ function buatToken() {
   })
 }
 
-function cabut(id: string) {
+async function cabut(t: Token) {
+  if (!(await konfirmasi({ judul: 'Cabut token?', pesan: `Semua perangkat yang memakai token "${t.nama}" berhenti mengirim data ke pusat.`, ok: 'Cabut token', bahaya: true }))) return
   void jalankan(async () => {
-    await api(`${base()}/token/${id}`, { method: 'DELETE' })
-    cabutId.value = ''
+    await api(`${base()}/token/${t.id}`, { method: 'DELETE' })
     token.value = ''
     await muat()
   })
 }
 
-function setAktif(k: Kantor, aktif: boolean) {
+async function setAktif(k: Kantor, aktif: boolean) {
+  if (!aktif && !(await konfirmasi({ judul: 'Nonaktifkan kantor?', pesan: `Kantor "${k.nama}" tidak akan menerima sinkron dari desktop. Kasir di desktop tetap berjalan; data lama tetap tersimpan dan bisa diaktifkan lagi.`, ok: 'Nonaktifkan' }))) return
   void jalankan(async () => {
     await api(`${base()}/kantor/${k.id}`, { method: 'PUT', body: JSON.stringify({ aktif }) })
     await muat()
   })
 }
 
-function lepas(id: string) {
+async function lepas(k: Kantor) {
+  if (!(await konfirmasi({ judul: 'Lepas ikatan?', pesan: `Database yang terikat ke kantor "${k.nama}" berhenti mengirim dan database lain bisa menyambung. Lakukan bila komputer diganti atau rusak.`, ok: 'Lepas ikatan', bahaya: true }))) return
   void jalankan(async () => {
-    await api(`${base()}/kantor/${id}/ikatan`, { method: 'DELETE' })
-    lepasId.value = ''
+    await api(`${base()}/kantor/${k.id}/ikatan`, { method: 'DELETE' })
     await muat()
   })
 }
@@ -128,9 +127,9 @@ function salin(value: string) {
 onMounted(() => void jalankan(muat))
 
 async function buatUlangKunci() {
+  if (!(await konfirmasi({ judul: 'Buat ulang Secret Key?', pesan: 'Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru.', ok: 'Buat ulang', bahaya: true }))) return
   await jalankan(async () => {
     secret.value = (await api<{ secret_key: string }>(`${base()}/secret-key`, { method: 'POST' })).secret_key
-    ulangKonfirmasi.value = false
   })
 }
 </script>
@@ -151,12 +150,7 @@ async function buatUlangKunci() {
         </div>
         <div class="action-group lg:justify-start">
           <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="tampilkanKunci">{{ secret ? 'Sembunyikan' : 'Tampilkan Secret Key' }}</Button>
-          <Button v-if="!ulangKonfirmasi" type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = true">Buat ulang</Button>
-        </div>
-        <div v-if="ulangKonfirmasi" class="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p class="min-w-0 flex-1">Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru. Lanjutkan?</p>
-          <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="ulangKonfirmasi = false">Batal</Button>
-          <Button type="button" :disabled="sibuk" @click="buatUlangKunci">Buat ulang</Button>
+          <Button type="button" hierarchy="secondary" :disabled="sibuk" @click="buatUlangKunci">Buat ulang</Button>
         </div>
       </section>
 
@@ -169,12 +163,7 @@ async function buatUlangKunci() {
           <template #aksi="{ row: k }">
             <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" :data-testid="`aktif-${k.id}`" @click="setAktif(k, k.aktif === false)">{{ k.aktif === false ? 'Aktifkan' : 'Nonaktifkan' }}</Button>
             <template v-if="k.ikatan">
-              <Button v-if="lepasId !== k.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = k.id">Lepas ikatan</Button>
-              <template v-else>
-                <span class="text-sm">Database yang terikat berhenti dan database lain bisa menyambung.</span>
-                <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepasId = ''">Batal</Button>
-                <Button type="button" size="sm" :disabled="sibuk" @click="lepas(k.id)">Lepas ikatan</Button>
-              </template>
+              <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepas(k)">Lepas ikatan</Button>
             </template>
           </template>
         </TabelRekaman>
@@ -212,12 +201,7 @@ async function buatUlangKunci() {
             <template v-else>{{ value }}</template>
           </template>
           <template #aksi="{ row: t }">
-            <Button v-if="cabutId !== t.id" type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = t.id">Cabut</Button>
-            <template v-else>
-              <span class="text-sm">Semua perangkat dengan token ini berhenti mengirim.</span>
-              <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabutId = ''">Batal</Button>
-              <Button type="button" size="sm" :disabled="sibuk" @click="cabut(t.id)">Cabut token</Button>
-            </template>
+            <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabut(t)">Cabut</Button>
           </template>
         </TabelRekaman>
         <p v-else class="text-sm text-muted-foreground">Belum ada Personal Token aktif.</p>

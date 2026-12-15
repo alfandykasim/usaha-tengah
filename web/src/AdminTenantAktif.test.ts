@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import Admin from './Admin.vue'
+import { jawabKonfirmasi } from './test-util'
 
 afterEach(() => vi.unstubAllGlobals())
 const ok = (data: unknown) => ({
@@ -57,16 +58,30 @@ test('tenant bisa dinonaktifkan; hanya yang belum berdata punya tombol Hapus dan
   // Yang sudah berdata tidak punya tombol Hapus.
   expect(w.find('[data-testid=hapus-b]').exists()).toBe(false)
   expect(w.text()).toContain('Hanya bisa dinonaktifkan')
-  // Nonaktifkan.
+  // Nonaktifkan: dialog konfirmasi dulu; Batal = tidak ada permintaan.
+  jawabKonfirmasi(false)
   await w.get('[data-testid=aktif-b]').trigger('click')
   await flushPromises()
+  expect(panggilan.some((p) => p.startsWith('PUT'))).toBe(false)
+  let tanya = jawabKonfirmasi(true)
+  await w.get('[data-testid=aktif-b]').trigger('click')
+  await flushPromises()
+  expect(tanya).toHaveBeenCalledWith(
+    expect.objectContaining({ judul: 'Nonaktifkan tenant?' }),
+  )
   expect(panggilan).toContain('PUT /api/v1/admin/tenant/b/aktif')
   expect(w.get('[data-testid=aktif-b]').text()).toBe('Aktifkan')
-  // Hapus: dua langkah.
+  // Hapus: dialog konfirmasi (merah); Batal = tidak ada permintaan.
+  jawabKonfirmasi(false)
   await w.get('[data-testid=hapus-a]').trigger('click')
-  expect(panggilan.some((p) => p.startsWith('DELETE'))).toBe(false)
-  await w.get('[data-testid=konfirmasi-hapus-a]').trigger('click')
   await flushPromises()
+  expect(panggilan.some((p) => p.startsWith('DELETE'))).toBe(false)
+  tanya = jawabKonfirmasi(true)
+  await w.get('[data-testid=hapus-a]').trigger('click')
+  await flushPromises()
+  expect(tanya).toHaveBeenCalledWith(
+    expect.objectContaining({ judul: 'Hapus tenant?', bahaya: true }),
+  )
   expect(panggilan).toContain('DELETE /api/v1/admin/tenant/a')
   expect(w.text()).not.toContain('Kosong')
 })

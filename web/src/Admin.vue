@@ -12,6 +12,7 @@ import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import { Alert, Badge, Button, SelectDropdown } from '@idds/vue'
 import { api } from '@/lib/api'
+import { konfirmasi } from '@/lib/konfirmasi'
 import { useParam } from '@/lib/rute'
 import GrafikBatang from './components/GrafikBatang.vue'
 import TabHalaman from './components/TabHalaman.vue'
@@ -140,11 +141,13 @@ function bukaFormulir() {
 }
 
 // Nonaktifkan/aktifkan langsung; hapus (hanya tenant yang belum berdata) meminta konfirmasi dulu di baris yang sama.
-const hapusId = ref('')
-const setAktif = (t: Tenant, aktif: boolean) =>
-  jalankan(() => api(`/admin/tenant/${t.id}/aktif`, { method: 'PUT', body: JSON.stringify({ aktif }), sukses: aktif ? `${t.nama} diaktifkan.` : `${t.nama} dinonaktifkan.` }))
+async function setAktif(t: Tenant, aktif: boolean) {
+  if (!aktif && !(await konfirmasi({ judul: 'Nonaktifkan tenant?', pesan: `${t.nama} tidak tampil bagi pemilik, tidak menerima sinkron, dan tidak ikut laporan. Datanya tetap tersimpan dan bisa diaktifkan lagi.`, ok: 'Nonaktifkan' }))) return
+  await jalankan(() => api(`/admin/tenant/${t.id}/aktif`, { method: 'PUT', body: JSON.stringify({ aktif }), sukses: aktif ? `${t.nama} diaktifkan.` : `${t.nama} dinonaktifkan.` }))
+}
 async function hapusTenant(t: Tenant) {
-  if (await jalankan(() => api(`/admin/tenant/${t.id}`, { method: 'DELETE', sukses: `${t.nama} dihapus.` }))) hapusId.value = ''
+  if (!(await konfirmasi({ judul: 'Hapus tenant?', pesan: `Hapus ${t.nama}? Tidak bisa dibatalkan. Akun pemiliknya hanya dinonaktifkan, tidak dihapus.`, ok: 'Hapus', bahaya: true }))) return
+  await jalankan(() => api(`/admin/tenant/${t.id}`, { method: 'DELETE', sukses: `${t.nama} dihapus.` }))
 }
 
 async function lihatSebagai(userId: string) {
@@ -201,14 +204,7 @@ onMounted(muat)
             <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
             <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
             <Button size="sm" hierarchy="secondary" :aria-label="`${t.aktif ? 'Nonaktifkan' : 'Aktifkan'} ${t.nama}`" :data-testid="`aktif-${t.id}`" @click="setAktif(t, !t.aktif)">{{ t.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
-            <template v-if="t.bisa_dihapus">
-              <Button v-if="hapusId !== t.id" size="sm" hierarchy="secondary" :aria-label="`Hapus ${t.nama}`" :data-testid="`hapus-${t.id}`" @click="hapusId = t.id">Hapus</Button>
-              <template v-else>
-                <span class="text-sm">Hapus {{ t.nama }} dan akun pemiliknya? Tidak bisa dibatalkan.</span>
-                <Button size="sm" hierarchy="secondary" @click="hapusId = ''">Batal</Button>
-                <Button size="sm" :data-testid="`konfirmasi-hapus-${t.id}`" @click="hapusTenant(t)">Hapus</Button>
-              </template>
-            </template>
+            <Button v-if="t.bisa_dihapus" size="sm" hierarchy="secondary" :aria-label="`Hapus ${t.nama}`" :data-testid="`hapus-${t.id}`" @click="hapusTenant(t)">Hapus</Button>
             <span v-else class="text-xs text-muted-foreground">Hanya bisa dinonaktifkan (sudah ada kantor, serial, atau data)</span>
           </template>
         </TabelRekaman>

@@ -4,7 +4,7 @@ import App from './App.vue'
 import Landing from './Landing.vue'
 import { kosong } from './lib/landing'
 import { KUERI_DESKTOP } from './lib/layout'
-import { pilih } from './test-util'
+import { jawabKonfirmasi, pilih } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -381,21 +381,23 @@ test('superadmin: formulir tenant di panel dan isiannya bertahan saat beralih la
   expect(w.find('[data-testid=lembar]').exists()).toBe(false)
 })
 
-test('superadmin mobile: mencabut serial lewat panel konfirmasi, bukan dialog peramban', async () => {
+test('superadmin mobile: mencabut serial lewat dialog konfirmasi aplikasi, bukan dialog peramban', async () => {
   layar('mobile')
   const posts = serverAdmin()
-  const konfirmasi = vi.fn(() => true)
-  vi.stubGlobal('confirm', konfirmasi)
+  const tanya = jawabKonfirmasi(true)
+  const bawaan = vi.fn(() => true)
+  vi.stubGlobal('confirm', bawaan)
   const w = pasang(App)
   await flushPromises()
   await w.get('[aria-label="Kelola Warung"]').trigger('click')
   await flushPromises()
   await w.get('[data-testid=tab-serial]').trigger('click')
   await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
-  expect(w.get('[data-testid=lembar]').text()).toContain('Cabut serial Warung?')
-  await w.get('[data-testid=konfirmasi-cabut]').trigger('click')
   await flushPromises()
-  expect(konfirmasi).not.toHaveBeenCalled()
+  expect(tanya).toHaveBeenCalledWith(
+    expect.objectContaining({ judul: 'Cabut serial?' }),
+  )
+  expect(bawaan).not.toHaveBeenCalled()
   expect(posts.at(-1)).toBe('/api/v1/admin/serial/s1/cabut')
   expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')
 })

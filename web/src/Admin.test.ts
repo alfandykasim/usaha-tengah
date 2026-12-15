@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.vue'
-import { adaToast, pantauToast, pilih } from './test-util'
+import { adaToast, jawabKonfirmasi, pantauToast, pilih } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -228,15 +228,21 @@ test('galat server saat mendaftarkan serial ditampilkan', async () => {
   expect(w.find('[data-testid=lembar] [role=alert]').exists()).toBe(false)
 })
 
-test('mencabut serial meminta konfirmasi di panel lalu memuat ulang', async () => {
+test('mencabut serial meminta konfirmasi lewat dialog lalu memuat ulang', async () => {
   const { posts } = serverPalsu()
   const w = mount(App)
   await flushPromises()
   await bukaTab(w, 'serial')
+  // Dijawab Batal: tidak ada yang dicabut.
+  let tanya = jawabKonfirmasi(false)
   await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
-  expect(w.get('[data-testid=lembar]').text()).toContain('Cabut serial Warung?')
+  await flushPromises()
+  expect(tanya).toHaveBeenCalledWith(
+    expect.objectContaining({ judul: 'Cabut serial?', bahaya: true }),
+  )
   expect(posts.some((p) => p.url.includes('/cabut'))).toBe(false)
-  await w.get('[data-testid=konfirmasi-cabut]').trigger('click')
+  tanya = jawabKonfirmasi(true)
+  await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
   await flushPromises()
   expect(posts.at(-1)?.url).toBe('/api/v1/admin/serial/s1/cabut')
   expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')

@@ -460,7 +460,8 @@ async fn set_tenant_aktif(
     Ok(ok(json!({ "aktif": b.aktif })))
 }
 
-/// Hapus tenant yang belum punya data (lihat `bisa_dihapus!`). Akun pemilik/manajer yang tidak punya tenant lain ikut dihapus.
+/// Hapus tenant yang belum punya data (lihat `bisa_dihapus!`). Akun pemilik/manajer yang tidak punya tenant lain
+/// **tidak dihapus**, hanya dinonaktifkan (sesinya dicabut); datanya tetap ada dan bisa diaktifkan kembali.
 async fn hapus_tenant(
     State(s): State<AppState>,
     Superadmin(admin): Superadmin,
@@ -481,15 +482,17 @@ async fn hapus_tenant(
     let anggota: Vec<Uuid> = sqlx::query_scalar("SELECT user_id FROM tenant_anggota WHERE tenant_id = $1").bind(tenant).fetch_all(&mut *tx).await?;
     sqlx::query("DELETE FROM impersonate_log WHERE tenant_id = $1").bind(tenant).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM tenants WHERE id = $1").bind(tenant).execute(&mut *tx).await?;
-    let akun = sqlx::query(
-        "DELETE FROM users u WHERE u.id = ANY($1::uuid[]) AND u.role <> 'superadmin' AND NOT EXISTS (SELECT 1 FROM tenant_anggota a WHERE a.user_id = u.id)",
+    let akun: Vec<Uuid> = sqlx::query_scalar(
+        "UPDATE users u SET aktif = false WHERE u.id = ANY($1::uuid[]) AND u.role <> 'superadmin' AND u.aktif
+           AND NOT EXISTS (SELECT 1 FROM tenant_anggota a WHERE a.user_id = u.id) RETURNING u.id",
     )
     .bind(&anggota)
-    .execute(&mut *tx)
+    .fetch_all(&mut *tx)
     .await?;
-    catat(&mut *tx, Some(admin.user_id), "tenant.hapus", Some(tenant.to_string()), json!({ "nama": nama, "akun_dihapus": akun.rows_affected() }), &ip).await?;
+    sqlx::query("DELETE FROM sesi WHERE user_id = ANY($1::uuid[])").bind(&akun).execute(&mut *tx).await?;
+    catat(&mut *tx, Some(admin.user_id), "tenant.hapus", Some(tenant.to_string()), json!({ "nama": nama, "akun_dinonaktifkan": akun.len() }), &ip).await?;
     tx.commit().await?;
-    Ok(ok(json!({ "dihapus": true, "akun_dihapus": akun.rows_affected() })))
+    Ok(ok(json!({ "dihapus": true, "akun_dinonaktifkan": akun.len() })))
 }
 
 pub fn routes() -> Router<AppState> {
@@ -1024,12 +1027,15 @@ mod tests {
             let (st, body) = panggil(&db, "DELETE", &url(id), json!({}), Some(&cookie)).await;
             assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::CONFLICT, Some("TENANT_PUNYA_DATA")), "{body}");
         }
-        // Yang belum berdata terhapus beserta akun pemilik yang tidak punya tenant lain.
+        // Yang belum berdata terhapus; akun pemilik yang tidak punya tenant lain dinonaktifkan, bukan dihapus.
         let (st, body) = panggil(&db, "DELETE", &url(&kosong), json!({}), Some(&cookie)).await;
         assert_eq!(st, StatusCode::OK, "{body}");
-        assert_eq!(body["data"]["akun_dihapus"], 1);
-        let sisa: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM tenants WHERE id = $1::uuid) + (SELECT count(*) FROM users WHERE email = 'a@x.id')").bind(&kosong).fetch_one(&db).await.unwrap();
-        assert_eq!(sisa, 0);
+        assert_eq!(body["data"]["akun_dinonaktifkan"], 1);
+        let tenant_ada: i64 = sqlx::query_scalar("SELECT count(*) FROM tenants WHERE id = $1::uuid").bind(&kosong).fetch_one(&db).await.unwrap();
+        assert_eq!(tenant_ada, 0);
+        // Akun pemilik tidak dihapus, hanya dinonaktifkan (tidak punya tenant lagi); akunnya masih ada.
+        let aktif: bool = sqlx::query_scalar("SELECT aktif FROM users WHERE email = 'a@x.id'").fetch_one(&db).await.unwrap();
+        assert!(!aktif);
         assert_eq!(panggil(&db, "DELETE", &url(&kosong), json!({}), Some(&cookie)).await.0, StatusCode::NOT_FOUND);
         let log: i64 = sqlx::query_scalar("SELECT count(*) FROM audit_log WHERE aksi IN ('tenant.hapus', 'tenant.nonaktif', 'tenant.aktif')").fetch_one(&db).await.unwrap();
         assert_eq!(log, 3);

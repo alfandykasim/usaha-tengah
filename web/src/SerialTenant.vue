@@ -7,6 +7,7 @@ import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import { api } from '@/lib/api'
+import { konfirmasi } from '@/lib/konfirmasi'
 
 export interface SerialTenant { id: string; nama: string; berakhir: string | null; status: string; maks_perangkat: number; perangkat_terpakai: number }
 
@@ -14,7 +15,6 @@ const props = defineProps<{ tenant: { id: string; nama: string }; serial: Serial
 const emit = defineEmits<{ berubah: []; keluar: [] }>()
 
 const formulir = ref<'' | 'buat' | 'daftar'>('')
-const akanDicabut = ref<SerialTenant | null>(null)
 const galat = ref('')
 const info = ref('')
 const sibuk = ref(false)
@@ -88,15 +88,13 @@ const kirimDaftar = async () => {
 
 const salin = () => void navigator.clipboard?.writeText(hasil.value)
 
-const cabut = async () => {
-  const s = akanDicabut.value
-  if (!s) return
-  const ok = await jalankan(async () => {
+const cabut = async (s: SerialTenant) => {
+  if (!(await konfirmasi({ judul: 'Cabut serial?', pesan: `Cabut serial ${s.nama}? Perangkat yang sudah terikat tidak bisa aktivasi ulang.`, ok: 'Cabut serial', bahaya: true }))) return
+  await jalankan(async () => {
     await api(`/admin/serial/${s.id}/cabut`, { method: 'POST' })
     info.value = 'Serial dicabut.'
     emit('berubah')
   })
-  if (ok) akanDicabut.value = null
 }
 </script>
 
@@ -114,7 +112,7 @@ const cabut = async () => {
     </div>
 
     <Alert v-if="info" role="status" variant="success" :message="info" />
-    <Alert v-if="galat && !formulir && !akanDicabut" role="alert" variant="critical" :message="galat" />
+    <Alert v-if="galat && !formulir" role="alert" variant="critical" :message="galat" />
 
     <div v-if="hasil" class="grid gap-2 rounded-xl border border-primary/40 bg-accent/50 p-4" role="status" data-testid="serial-baru">
       <Bidang label="Serial baru" hint="Salin sekarang; teks serial tidak bisa dilihat lagi."><textarea class="isian" readonly rows="3" :value="hasil"></textarea></Bidang>
@@ -131,7 +129,7 @@ const cabut = async () => {
         <template v-else>{{ value }}</template>
       </template>
       <template #aksi="{ row: s }">
-        <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" :aria-label="`Cabut serial ${s.nama}`" @click="akanDicabut = s">Cabut</Button>
+        <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" :aria-label="`Cabut serial ${s.nama}`" @click="cabut(s)">Cabut</Button>
       </template>
     </TabelRekaman>
 
@@ -162,17 +160,6 @@ const cabut = async () => {
           <Button type="submit" :disabled="sibuk">{{ sibuk ? 'Mendaftarkan…' : 'Daftarkan serial' }}</Button>
         </div>
       </form>
-    </Lembar>
-
-    <Lembar v-if="akanDicabut" judul="Cabut serial" @tutup="akanDicabut = null">
-      <div class="flex flex-col gap-3 text-sm">
-        <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
-        <p>Cabut serial <strong>{{ akanDicabut.nama }}</strong>? Perangkat yang sudah terikat tidak bisa aktivasi ulang.</p>
-      </div>
-      <template #aksi>
-        <Button type="button" hierarchy="secondary" @click="akanDicabut = null">Batal</Button>
-        <Button type="button" data-testid="konfirmasi-cabut" :disabled="sibuk" @click="cabut">Cabut serial</Button>
-      </template>
     </Lembar>
   </section>
 </template>

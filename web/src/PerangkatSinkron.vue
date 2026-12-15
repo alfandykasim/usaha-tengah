@@ -6,12 +6,12 @@ import KartuData from './components/KartuData.vue'
 import { Alert, Button } from '@idds/vue'
 import { ref } from 'vue'
 import { api } from '@/lib/api'
+import { konfirmasi } from '@/lib/konfirmasi'
 import { useMuat } from '@/lib/muat'
 
 interface Perangkat { tenant_id: string; tenant: string; kantor_id: string; kantor: string; mesin: string; terhubung_pada: string; terakhir_pada: string }
 const emit = defineEmits<{ keluar: [] }>()
 const { data, galat, muat } = useMuat<Perangkat[]>(() => '/admin/perangkat', [], () => emit('keluar'))
-const lepasId = ref('')
 const pesan = ref('')
 const kolom = [
   { label: 'Tenant', value: (p: Perangkat) => p.tenant },
@@ -23,10 +23,10 @@ const kolom = [
 const waktu = (iso: string) => new Date(iso).toLocaleString('id-ID')
 
 async function lepas(p: Perangkat) {
+  if (!(await konfirmasi({ judul: 'Lepas ikatan?', pesan: `Desktop yang terikat ke kantor "${p.kantor}" (${p.tenant}) berhenti mengirim; database lain bisa menyambung.`, ok: 'Lepas ikatan', bahaya: true }))) return
   pesan.value = ''
   try {
     await api(`/admin/tenant/${p.tenant_id}/sinkron/kantor/${p.kantor_id}/ikatan`, { method: 'DELETE' })
-    lepasId.value = ''
     await muat()
   } catch (e) {
     pesan.value = pesanInline(e)
@@ -40,12 +40,7 @@ async function lepas(p: Perangkat) {
     <KartuData :memuat="!data && !galat" :kosong="!!data && !data.length" pesan-kosong="Belum ada desktop yang tersambung.">
       <TabelRekaman data-testid="perangkat" resource="perangkat-sinkron" label="perangkat sinkron" judul="Daftar perangkat" :rows="data ?? []" :row-key="(p) => p.kantor_id" :columns="kolom">
         <template #aksi="{ row: p }">
-          <Button v-if="lepasId !== p.kantor_id" hierarchy="secondary" size="sm" @click="lepasId = p.kantor_id">Lepas ikatan</Button>
-          <template v-else>
-            <p class="text-sm">Desktop ini berhenti mengirim; database lain bisa menyambung.</p>
-            <Button hierarchy="secondary" size="sm" @click="lepasId = ''">Batal</Button>
-            <Button size="sm" @click="lepas(p)">Lepas ikatan</Button>
-          </template>
+          <Button hierarchy="secondary" size="sm" @click="lepas(p)">Lepas ikatan</Button>
         </template>
       </TabelRekaman>
     </KartuData>
