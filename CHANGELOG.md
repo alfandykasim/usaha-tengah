@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Cetak laporan (#86):** hasil Cetak / simpan PDF kini diawali kop berisi nama usaha dan waktu cetak (hanya tampil saat dicetak).
 - **Landing page (#85):** bagian muncul pelan saat digulir, parallax pada pratinjau dan latar hero (desktop), header mengecil dengan bayangan saat digulir, kartu fitur/harga terangkat saat disorot, bagian baru **Untuk usaha apa saja** (kasir, laundry, kos, booking), dan tombol WhatsApp melayang bila nomor diisi. Semua gerak hanya memakai transform/opacity dan mati bila pengguna memilih gerak dikurangi.
 - **Web (#84):** nomor versi (dari `web/package.json`) tampil di halaman Masuk, footer Landing page, dan footer sidebar panel.
 - **Uji browser (#83):** `scripts/uji-e2e.sh` membersihkan container dan file sementara dengan benar (jalur absolut; sebelumnya container uji tertinggal).

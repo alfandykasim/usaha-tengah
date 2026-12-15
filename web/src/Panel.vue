@@ -168,6 +168,10 @@ async function keluar() {
         <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ namaPeran[role] }}</Badge>
       </header>
       <slot name="spanduk" />
+      <div class="mb-4 hidden border-b pb-3 print:block" data-testid="kop-cetak">
+        <p class="text-lg font-bold">{{ tenant ?? 'UsahaKu' }}</p>
+        <p class="text-xs">Dicetak {{ new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) }}</p>
+      </div>
       <div id="konten-panel" class="panel-halaman" :class="!desktop && 'pb-24'" tabindex="-1"><slot /></div>
     </div>
     <!-- Mobile (gaya PWA): menu utama di bawah layar; sisanya lewat tab Lainnya yang membuka laci. -->
