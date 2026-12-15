@@ -4,6 +4,7 @@ import App from './App.vue'
 import Landing from './Landing.vue'
 import { kosong } from './lib/landing'
 import { KUERI_DESKTOP } from './lib/layout'
+import { pilih } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -189,7 +190,7 @@ test('filter: menutup tanpa Terapkan membuang draf, Terapkan memuat ulang, chip 
   expect(ringkas()).not.toContain('Kantor:')
 
   await w.get('[data-testid=buka-filter]').trigger('click')
-  await w.get('[data-testid=lembar] select[aria-label=Kantor]').setValue('k2')
+  await pilih(w, 'Kantor', 'k2')
   await w.get('[aria-label="Tutup panel"]').trigger('click')
   await flushPromises()
   expect(w.find('[data-testid=lembar]').exists()).toBe(false)
@@ -197,7 +198,7 @@ test('filter: menutup tanpa Terapkan membuang draf, Terapkan memuat ulang, chip 
   expect(urlRingkasan().some((url) => url.includes('k2'))).toBe(false)
 
   await w.get('[data-testid=buka-filter]').trigger('click')
-  await w.get('[data-testid=lembar] select[aria-label=Kantor]').setValue('k2')
+  await pilih(w, 'Kantor', 'k2')
   await w.get('[data-testid=terapkan-filter]').trigger('click')
   await flushPromises()
   expect(ringkas()).toContain('Cabang')

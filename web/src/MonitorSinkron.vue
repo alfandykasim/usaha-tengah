@@ -2,7 +2,7 @@
 import Paginasi from './components/Paginasi.vue'
 import { PER_HALAMAN } from '@/lib/paginasi'
 import HalamanPanel from './components/HalamanPanel.vue'
-import { Alert, Badge, Button } from '@idds/vue'
+import { Alert, Badge, Button, SelectDropdown } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useParam } from '@/lib/rute'
@@ -100,10 +100,7 @@ onMounted(refresh)
       <BilahAlat :chip="chipFilter" @hapus="hapusChip" @bersihkan="tenant = status = ''">
         <template #cari><Bidang label="Cari usaha atau kantor" class="min-w-0 flex-1"><input v-model="search" type="search" class="isian" /></Bidang></template>
         <Bidang label="Tenant">
-          <select v-model="tenant" aria-label="Tenant" class="isian">
-            <option value="">Semua tenant</option>
-            <option v-for="[id, name] in tenants" :key="id" :value="id">{{ name }}</option>
-          </select>
+          <SelectDropdown v-model="tenant" :options="[{ value: '', label: 'Semua tenant' }, ...[...tenants].map(([id, name]) => ({ value: id, label: name }))]" searchable mandatory-selected placeholder="Pilih tenant" aria-label="Tenant" />
         </Bidang>
         <Bidang label="Status">
           <select v-model="status" aria-label="Status" class="isian">

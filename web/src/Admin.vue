@@ -9,7 +9,7 @@ import DetailTenant from './DetailTenant.vue'
 import AdminLanding from './AdminLanding.vue'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
-import { Alert, Button } from '@idds/vue'
+import { Alert, Button, SelectDropdown } from '@idds/vue'
 import { api } from '@/lib/api'
 import { useParam } from '@/lib/rute'
 import GrafikBatang from './components/GrafikBatang.vue'
@@ -196,10 +196,7 @@ onMounted(muat)
     <template v-if="bagian === 'audit'">
       <BilahAlat :muat="muatAudit" :chip="filterAksi ? [{ kunci: 'aksi', label: `Aksi: ${filterAksi}` }] : []" @hapus="filterAksi = ''" @bersihkan="filterAksi = ''">
         <Bidang label="Jenis aksi">
-          <select v-model="filterAksi" aria-label="Filter aksi" class="isian">
-            <option value="">Semua aksi</option>
-            <option v-for="a in AKSI" :key="a" :value="a">{{ a }}</option>
-          </select>
+          <SelectDropdown v-model="filterAksi" :options="[{ value: '', label: 'Semua aksi' }, ...AKSI.map((a) => ({ value: a, label: a }))]" searchable mandatory-selected placeholder="Pilih aksi" aria-label="Filter aksi" />
         </Bidang>
       </BilahAlat>
       <GrafikBatang v-if="tabAudit === 'grafik'" judul="Catatan audit per jenis aksi" :data="perAksi" />

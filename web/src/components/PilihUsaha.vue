@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SelectDropdown } from '@idds/vue'
 import Bidang from '../Bidang.vue'
 import BilahAlat from './BilahAlat.vue'
 
@@ -11,9 +12,7 @@ const dipilih = defineModel<string>({ default: '' })
   <BilahAlat v-if="usaha.length > 1">
     <template #cari>
       <Bidang label="Usaha" class="min-w-0 flex-1">
-        <select v-model="dipilih" aria-label="Usaha" class="isian">
-          <option v-for="(u, i) in usaha" :key="u.id" :value="i === 0 ? '' : u.id">{{ u.nama }}</option>
-        </select>
+        <SelectDropdown v-model="dipilih" :options="usaha.map((u, i) => ({ value: i === 0 ? '' : u.id, label: u.nama }))" searchable mandatory-selected placeholder="Pilih usaha" aria-label="Usaha" />
       </Bidang>
     </template>
   </BilahAlat>
