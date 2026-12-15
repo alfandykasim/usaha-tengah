@@ -73,6 +73,8 @@ function bersihkan(el: Isian) {
   else el.removeAttribute('aria-describedby')
 }
 
+import { toastGalat } from './toast'
+
 /** Periksa satu form; true bila semua isian sah. Isian salah ditandai dan yang pertama difokuskan. */
 export function periksaForm(form: HTMLFormElement): boolean {
   const semua = [...form.elements].filter(adaIsian)
@@ -81,6 +83,12 @@ export function periksaForm(form: HTMLFormElement): boolean {
   salah.forEach(tandai)
   const pertama = salah[0]
   if (pertama) {
+    toastGalat(
+      salah.length > 1
+        ? `${pesanGalat(pertama)} (+${salah.length - 1} isian lain)`
+        : pesanGalat(pertama),
+      'Isian belum benar',
+    )
     pertama.scrollIntoView?.({ block: 'center' })
     pertama.focus({ preventScroll: true })
   }

@@ -1,9 +1,10 @@
-import { createApp } from 'vue'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
-import { setCustomTheme } from '@idds/vue'
+import { setCustomTheme, ToastProvider } from '@idds/vue'
+import { createApp, h } from 'vue'
+import PenyajiToast from './components/PenyajiToast.vue'
 import './style.css'
 import App from './App.vue'
 import { pasangValidasi } from './lib/validasi'
@@ -29,4 +30,7 @@ setCustomTheme({
 
 pasangValidasi()
 
-createApp(App).mount('#app')
+createApp({
+  render: () =>
+    h(ToastProvider, null, { default: () => [h(PenyajiToast), h(App)] }),
+}).mount('#app')
