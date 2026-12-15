@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Landing page (#85):** bagian muncul pelan saat digulir, parallax pada pratinjau dan latar hero (desktop), header mengecil dengan bayangan saat digulir, kartu fitur/harga terangkat saat disorot, bagian baru **Untuk usaha apa saja** (kasir, laundry, kos, booking), dan tombol WhatsApp melayang bila nomor diisi. Semua gerak hanya memakai transform/opacity dan mati bila pengguna memilih gerak dikurangi.
 - **Web (#84):** nomor versi (dari `web/package.json`) tampil di halaman Masuk, footer Landing page, dan footer sidebar panel.
 - **Uji browser (#83):** `scripts/uji-e2e.sh` membersihkan container dan file sementara dengan benar (jalur absolut; sebelumnya container uji tertinggal).
 - **Uji browser (#82):** `scripts/uji-e2e.sh` membangun image produksi, menjalankan compose sementara, dan menjalankan `web/e2e/uji.mjs` (Playwright, 22 pemeriksaan: superadmin, pemilik, Landing page termasuk seret mouse dan sentuh, ponsel) lalu membersihkan. `pnpm --dir web panduan:gambar` membuat ulang gambar Panduan dari tampilan terbaru.
