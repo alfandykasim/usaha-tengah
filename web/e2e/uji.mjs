@@ -37,9 +37,10 @@ const login = async (p, email, sandi) => {
 
 // ── Superadmin ──
 const { ctx: ctxA, p } = await baru()
-await cek('login salah menampilkan galat, login benar berhasil', async () => {
+await cek('login salah menampilkan toast galat, login benar berhasil', async () => {
   await login(p, EMAIL, 'salah-salah-1')
-  await p.getByRole('alert').waitFor({ timeout: 5000 })
+  await p.getByText('Email atau kata sandi salah').first().waitFor({ timeout: 5000 })
+  harus((await p.locator('form [role=alert]').count()) === 0, 'galat login masih tampil di dalam form')
   await p.getByLabel('Kata sandi').fill(SANDI)
   await p.getByRole('button', { name: 'Masuk', exact: true }).click()
   await p.waitForURL('**/panel/**', { timeout: 8000 })
@@ -77,11 +78,22 @@ await cek('pengguna tenant: cari dan reset kata sandi lewat drawer', async () =>
 await cek('audit log: filter berchip dan tab Grafik', async () => {
   await p.goto(`${BASE}/panel/audit`)
   await p.getByRole('button', { name: /^Filter/ }).click()
-  await p.getByLabel('Filter aksi').selectOption({ index: 1 })
+  await p.locator('[data-testid=lembar] [role=combobox]').first().click() // dropdown pencarian IDDS
+  await p.getByRole('option').nth(1).click()
   await p.getByRole('button', { name: 'Terapkan' }).click()
   await p.getByTestId('chip-filter').waitFor({ timeout: 5000 })
   await p.goto(`${BASE}/panel/audit?tab=grafik`)
   await p.getByTestId('grafik').waitFor({ timeout: 5000 })
+})
+await cek('superadmin: Perlu perhatian, tab SMTP, dan halaman Lupa kata sandi tampil', async () => {
+  await p.goto(`${BASE}/panel/perhatian`)
+  await p.getByRole('heading', { name: 'Perlu perhatian' }).waitFor({ timeout: 8000 })
+  await p.goto(`${BASE}/panel/sistem?tab=smtp`)
+  await p.getByText('Kirim email uji').first().waitFor({ timeout: 8000 })
+  const tamu = await baru()
+  await tamu.p.goto(`${BASE}/lupa-sandi`)
+  await tamu.p.getByRole('heading', { name: 'Lupa kata sandi' }).waitFor({ timeout: 8000 })
+  await tamu.ctx.close()
 })
 await cek('landing: panah, seret mouse, simpan, dan urutan bertahan', async () => {
   await p.goto(`${BASE}/panel/landing`)
@@ -103,7 +115,7 @@ await cek('landing: panah, seret mouse, simpan, dan urutan bertahan', async () =
   await p.waitForTimeout(500)
   harus((await p.getByLabel('Judul fitur').nth(0).inputValue()) === 'Fitur A', 'seret tidak memindahkan baris')
   await p.getByRole('button', { name: 'Simpan landing' }).click()
-  await p.getByText('Tersimpan.').waitFor({ timeout: 8000 })
+  await p.getByText('Tersimpan.', { exact: true }).waitFor({ timeout: 8000 })
   await p.reload()
   await p.getByLabel('Judul fitur').first().waitFor()
   harus((await p.getByLabel('Judul fitur').nth(0).inputValue()) === 'Fitur A', 'urutan tidak tersimpan')
@@ -166,7 +178,7 @@ await cek('semua tab Laporan keuangan terbuka tanpa galat', async () => {
     harus(!(await q.getByRole('alert').count()), `galat di tab ${t}`)
   }
 })
-for (const [slug, teks] of [['penjualan', 'Belum ada penjualan'], ['kas', 'Kas masuk'], ['stok', 'Cari barang'], ['kantor', 'Daftar kantor'], ['pengguna', 'Daftar pengguna'], ['pengaturan', 'Nama usaha'], ['aplikasi', 'Tampilan'], ['panduan', 'Masuk']]) {
+for (const [slug, teks] of [['penjualan', 'Belum ada penjualan'], ['kas', 'Kas masuk'], ['stok', 'Cari barang'], ['produk', 'Cari barang'], ['pelanggan', 'Cari pelanggan'], ['data', 'Cari isi'], ['laundry', 'Data laundry'], ['keuangan-data', 'Data keuangan'], ['kantor', 'Daftar kantor'], ['pengguna', 'Daftar pengguna'], ['pengaturan', 'Nama usaha'], ['aplikasi', 'Tampilan'], ['panduan', 'Masuk']]) {
   await cek(`halaman ${slug} tampil tanpa galat`, async () => {
     await q.goto(`${BASE}/panel/${slug}`)
     await q.getByText(teks).first().waitFor({ timeout: 8000 })
