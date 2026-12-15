@@ -54,4 +54,10 @@ test('galat pada permintaan yang mengubah data menampilkan toast merah dengan pe
   )
   await expect(api('/x', { method: 'POST' })).rejects.toThrow()
   expect(toast).not.toHaveBeenCalled()
+  await expect(api('/auth/login', { method: 'POST' })).rejects.toThrow()
+  expect(toast).toHaveBeenCalledWith({
+    state: 'destructive',
+    title: 'Gagal',
+    description: 'Silakan masuk lagi.',
+  })
 })

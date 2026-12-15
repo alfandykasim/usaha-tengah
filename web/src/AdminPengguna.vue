@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
@@ -45,7 +46,7 @@ function tangani(error: unknown) {
     emit('keluar')
     return
   }
-  galat.value = (error as Error).message
+  galat.value = pesanInline(error)
 }
 
 async function muat() {

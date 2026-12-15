@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import DaftarUrut from './components/DaftarUrut.vue'
 import { onMounted, ref } from 'vue'
 import Bidang from './Bidang.vue'
@@ -23,7 +24,7 @@ const keBaris = (t: string) => t.split('\n').map((s) => s.trim()).filter(Boolean
 
 function tangani(e: unknown) {
   if ((e as { status?: number }).status === 401) return emit('keluar')
-  galat.value = (e as Error).message
+  galat.value = pesanInline(e)
 }
 
 onMounted(async () => {

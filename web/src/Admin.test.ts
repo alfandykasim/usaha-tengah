@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.vue'
-import { pilih } from './test-util'
+import { adaToast, pantauToast, pilih } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -201,6 +201,7 @@ test('membuat tenant mengirim isian dan memuat ulang daftar', async () => {
 })
 
 test('galat server saat mendaftarkan serial ditampilkan', async () => {
+  const toast = pantauToast()
   serverPalsu()
   const w = mount(App)
   await flushPromises()
@@ -209,9 +210,10 @@ test('galat server saat mendaftarkan serial ditampilkan', async () => {
   await w.get('[data-testid=lembar] textarea').setValue('UK1.ngawur')
   await w.get('[data-testid=lembar] form').trigger('submit')
   await flushPromises()
-  expect(w.get('[data-testid=lembar] [role=alert]').text()).toBe(
-    'Serial tidak valid. Periksa lagi huruf dan angkanya.',
-  )
+  expect(
+    adaToast(toast, 'Serial tidak valid. Periksa lagi huruf dan angkanya.'),
+  ).toBe(true)
+  expect(w.find('[data-testid=lembar] [role=alert]').exists()).toBe(false)
 })
 
 test('mencabut serial meminta konfirmasi di panel lalu memuat ulang', async () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import TabelRekaman from './components/TabelRekaman.vue'
 import { nextTick, onMounted, ref } from 'vue'
 import { Badge, Button, SelectDropdown } from '@idds/vue'
@@ -42,7 +43,7 @@ async function jalankan(aksi: () => Promise<void>) {
   try {
     await aksi()
   } catch (error) {
-    galat.value = (error as Error).message
+    galat.value = pesanInline(error)
   } finally {
     sibuk.value = false
   }

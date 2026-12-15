@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline, toastGalat } from '@/lib/toast'
 import { ArrowLeft, Store } from '@lucide/vue'
 import { Alert, Button } from '@idds/vue'
 import { ref } from 'vue'
@@ -21,7 +22,7 @@ async function kirim() {
   if (sibuk.value) return
   galat.value = ''
   if (props.mode === 'atur' && sandi.value !== ulang.value) {
-    galat.value = 'Kata sandi dan pengulangannya tidak sama.'
+    toastGalat('Kata sandi dan pengulangannya tidak sama.')
     return
   }
   sibuk.value = true
@@ -30,7 +31,7 @@ async function kirim() {
     else await api('/auth/atur-ulang', { method: 'POST', body: JSON.stringify({ token, kata_sandi_baru: sandi.value }) })
     selesai.value = true
   } catch (e) {
-    galat.value = (e as Error).message
+    galat.value = pesanInline(e)
   } finally {
     sibuk.value = false
   }

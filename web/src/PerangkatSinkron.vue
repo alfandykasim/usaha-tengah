@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import TabelRekaman from './components/TabelRekaman.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
@@ -28,7 +29,7 @@ async function lepas(p: Perangkat) {
     lepasId.value = ''
     await muat()
   } catch (e) {
-    pesan.value = (e as Error).message
+    pesan.value = pesanInline(e)
   }
 }
 </script>

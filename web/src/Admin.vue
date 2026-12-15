@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import { ChevronRight, Plus } from '@lucide/vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import BilahAlat from './components/BilahAlat.vue'
@@ -91,7 +92,7 @@ const waktu = (c: Catatan) => c.waktu.replace('T', ' ').replace('Z', ' UTC')
 
 function tangani(e: unknown) {
   if ((e as { status?: number }).status === 401) return emit('keluar')
-  galat.value = (e as Error).message
+  galat.value = pesanInline(e)
 }
 
 const urlAudit = () => `/admin/audit-log${filterAksi.value ? `?aksi=${encodeURIComponent(filterAksi.value)}` : ''}`

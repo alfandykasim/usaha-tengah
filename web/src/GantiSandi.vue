@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline, toastGalat } from '@/lib/toast'
 import HalamanPanel from './components/HalamanPanel.vue'
 import { ref } from 'vue'
 import Bidang from './Bidang.vue'
@@ -18,7 +19,7 @@ async function kirim() {
   galat.value = ''
   berhasil.value = false
   if (baru.value !== ulang.value) {
-    galat.value = 'Kata sandi baru dan pengulangannya tidak sama.'
+    toastGalat('Kata sandi baru dan pengulangannya tidak sama.')
     return
   }
   try {
@@ -30,7 +31,7 @@ async function kirim() {
     berhasil.value = true
   } catch (e) {
     if ((e as { status?: number }).status === 401) return emit('keluar')
-    galat.value = (e as Error).message
+    galat.value = pesanInline(e)
   }
 }
 </script>

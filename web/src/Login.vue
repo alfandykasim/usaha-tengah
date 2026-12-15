@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import { version as versi } from '../package.json'
 import { onMounted, ref } from 'vue'
 import { Alert, Button } from '@idds/vue'
@@ -25,7 +26,7 @@ async function masukDev(email: string) {
     await api('/auth/dev/masuk', { method: 'POST', body: JSON.stringify({ email }) })
     emit('masuk')
   } catch (e) {
-    galat.value = (e as Error).message
+    galat.value = pesanInline(e)
   } finally {
     mengirim.value = false
   }
@@ -42,7 +43,7 @@ async function masuk() {
     })
     emit('masuk')
   } catch (e) {
-    galat.value = (e as Error).message
+    galat.value = pesanInline(e)
   } finally {
     mengirim.value = false
   }

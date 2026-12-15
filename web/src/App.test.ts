@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.vue'
+import { adaToast, pantauToast } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -34,7 +35,8 @@ test('tanpa sesi menampilkan landing, tombol Masuk membuka form login', async ()
   expect(w.find('h1').text()).toBe('Masuk')
 })
 
-test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
+test('tanpa sesi menampilkan login, galat server ditampilkan sebagai toast', async () => {
+  const toast = pantauToast()
   const fetchMock = vi.fn((url: string) =>
     Promise.resolve(
       url.includes('/auth/login')
@@ -50,7 +52,8 @@ test('tanpa sesi menampilkan login, galat server ditampilkan', async () => {
   await w.get('input[type=password]').setValue('salah')
   await w.get('form').trigger('submit')
   await flushPromises()
-  expect(w.get('[role=alert]').text()).toBe('Email atau kata sandi salah')
+  expect(adaToast(toast, 'Email atau kata sandi salah')).toBe(true)
+  expect(w.find('form [role=alert]').exists()).toBe(false)
 })
 
 test('dengan sesi menampilkan ringkasan laporan dalam rupiah', async () => {
@@ -144,6 +147,7 @@ test('server mati: login menampilkan pesan yang jelas, bukan "Terjadi kesalahan"
     status: 502,
     json: async () => Promise.reject(new Error('bukan JSON')),
   }
+  const toast = pantauToast()
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mati))
   const w = mount(App)
   await flushPromises()
@@ -152,14 +156,18 @@ test('server mati: login menampilkan pesan yang jelas, bukan "Terjadi kesalahan"
   await w.get('input[type=password]').setValue('x')
   await w.get('form').trigger('submit')
   await flushPromises()
-  expect(w.get('[role=alert]').text()).toContain('Server tidak terjangkau')
+  expect(adaToast(toast, 'Server tidak terjangkau')).toBe(true)
   vi.stubGlobal(
     'fetch',
     vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
   )
   await w.get('form').trigger('submit')
   await flushPromises()
-  expect(w.get('[role=alert]').text()).toContain('Server tidak terjangkau')
+  expect(
+    toast.mock.calls.filter(([o]) =>
+      String(o.description).includes('Server tidak terjangkau'),
+    ),
+  ).toHaveLength(2)
 })
 
 test('login dev: akun seed tampil bila server mengaktifkannya, klik masuk tanpa kata sandi', async () => {

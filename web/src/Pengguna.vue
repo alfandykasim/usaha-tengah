@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pesanInline } from '@/lib/toast'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
@@ -50,7 +51,7 @@ const KOLOM = [['superadmin', 'Superadmin'], ['owner', 'Pemilik'], ['manajer', '
 
 function tangani(e: unknown) {
   if ((e as { status?: number }).status === 401) return emit('keluar')
-  galat.value = (e as Error).message
+  galat.value = pesanInline(e)
 }
 async function muat() {
   try {
