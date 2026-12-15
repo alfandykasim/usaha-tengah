@@ -212,6 +212,42 @@ const SQL_STOK: &str = "WITH produk AS (
               'kategori', kategori, 'stok', stok, 'min_stok', min_stok, 'menipis', menipis)), '[]'::json) FROM hasil";
 
 
+const SQL_PRODUK: &str = "WITH stok AS (
+       SELECT m.kantor_id, m.data->>'product_id' AS produk_id, COALESCE(sum(angka(m.data->>'qty')), 0) AS stok
+       FROM data_sinkron m JOIN kantor k ON k.id = m.kantor_id
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR m.kantor_id = $2) AND m.tabel = 'stock_moves' AND NOT m.dihapus
+       GROUP BY 1, 2),
+     hasil AS (
+       SELECT d.kantor_id, d.row_id AS produk_id, d.data->>'name' AS nama, COALESCE(d.data->>'sku', '') AS sku,
+              COALESCE(d.data->>'barcode', '') AS barcode, COALESCE(d.data->>'category', '') AS kategori,
+              COALESCE(d.data->>'unit', 'pcs') AS satuan, COALESCE(angka(d.data->>'price'), 0) AS harga,
+              COALESCE(angka(d.data->>'cost'), 0) AS modal, COALESCE(angka(d.data->>'min_stock'), 0) AS min_stok,
+              COALESCE(d.data->>'track_stock', '1') NOT IN ('0', 'false') AS melacak,
+              COALESCE(angka(d.data->>'stock'), s.stok, 0) AS stok
+       FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+       LEFT JOIN stok s ON s.kantor_id = d.kantor_id AND s.produk_id = d.row_id
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'products' AND NOT d.dihapus
+         AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true')
+       ORDER BY 3, 2 LIMIT 2000)
+     SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'produk_id', produk_id, 'nama', nama, 'sku', sku,
+              'barcode', barcode, 'kategori', kategori, 'satuan', satuan, 'harga', harga, 'modal', modal, 'melacak_stok', melacak,
+              'stok', CASE WHEN melacak THEN stok END, 'min_stok', min_stok,
+              'menipis', melacak AND stok <= min_stok)), '[]'::json) FROM hasil";
+
+const SQL_PELANGGAN: &str = "WITH hasil AS (
+       SELECT d.kantor_id, d.row_id AS pelanggan_id, d.data->>'name' AS nama, COALESCE(d.data->>'phone', '') AS telepon,
+              COALESCE(d.data->>'address', '') AS alamat, COALESCE(d.data->>'email', '') AS email,
+              COALESCE(d.data->>'member_no', '') AS no_member, COALESCE(d.data->>'grp', '') AS grup,
+              COALESCE(angka(d.data->>'credit_limit'), 0) AS batas_kredit, COALESCE(d.data->>'birthday', '') AS ulang_tahun,
+              COALESCE(d.data->>'note', '') AS catatan
+       FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND d.tabel = 'customers' AND NOT d.dihapus
+         AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true')
+       ORDER BY 3, 2 LIMIT 2000)
+     SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'pelanggan_id', pelanggan_id, 'nama', nama, 'telepon', telepon,
+              'alamat', alamat, 'email', email, 'no_member', no_member, 'grup', grup, 'batas_kredit', batas_kredit,
+              'ulang_tahun', ulang_tahun, 'catatan', catatan)), '[]'::json) FROM hasil";
+
 // Kategori kas pemilik/pembiayaan: bukan pendapatan dan bukan biaya usaha (sama dengan OWNER_SQL di aplikasi).
 macro_rules! non_usaha {
     () => {
@@ -414,6 +450,42 @@ async fn stok(
     ))
 }
 
+/// Daftar master hanya-baca (tanpa tanggal): $1 tenant, $2 kantor.
+async fn master(
+    s: &AppState,
+    tenant: &[Uuid],
+    q: Result<Query<ParamKantor>, QueryRejection>,
+    sql: &'static str,
+    kunci: &str,
+) -> Result<Json<Value>, ApiError> {
+    let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
+    pastikan_kantor(&s.db, tenant, p.kantor_id).await?;
+    let baris: Value = sqlx::query_scalar(sql)
+        .bind(tenant)
+        .bind(p.kantor_id)
+        .fetch_one(&s.db)
+        .await?;
+    Ok(ok(
+        json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, tenant, p.kantor_id).await?, kunci: baris }),
+    ))
+}
+
+async fn produk(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    q: Result<Query<ParamKantor>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    master(&s, &tenant, q, SQL_PRODUK, "produk").await
+}
+
+async fn pelanggan(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    q: Result<Query<ParamKantor>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    master(&s, &tenant, q, SQL_PELANGGAN, "pelanggan").await
+}
+
 /// Query bertanggal tanpa $5 (kelompok): $1 tenant, $2 kantor, $3 dari, $4 sampai.
 async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(sql)
@@ -512,6 +584,8 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/penjualan", get(penjualan))
         .route("/laporan/kas", get(kas))
         .route("/laporan/stok", get(stok))
+        .route("/laporan/produk", get(produk))
+        .route("/laporan/pelanggan", get(pelanggan))
         .route("/admin/tenant/{id}/pratinjau", get(pratinjau))
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
@@ -926,6 +1000,83 @@ mod tests {
             hasil,
             [("Gula", 0, true), ("Kopi", 4, true), ("Teh", 20, false)]
         );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn daftar_produk_dan_pelanggan_hanya_baca(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, _) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "products", "p1", json!({ "name": "Kopi", "price": 12000, "cost": 8000, "category": "Minuman", "unit": "gelas", "min_stock": 5 })).await;
+        baris(
+            &db,
+            k,
+            "products",
+            "p2",
+            json!({ "name": "Jasa", "price": 5000, "track_stock": 0 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "products",
+            "p3",
+            json!({ "name": "Dihapus", "deleted": 1 }),
+        )
+        .await;
+        baris(&db, kb, "products", "px", json!({ "name": "Rahasia B" })).await;
+        baris(
+            &db,
+            k,
+            "stock_moves",
+            "m1",
+            json!({ "product_id": "p1", "qty": 3 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "customers",
+            "c1",
+            json!({ "name": "Budi", "phone": "0812", "member_no": "M-1", "credit_limit": 50000 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "customers",
+            "c2",
+            json!({ "name": "Ani", "deleted": 1 }),
+        )
+        .await;
+        baris(&db, kb, "customers", "cx", json!({ "name": "Rahasia B" })).await;
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/produk").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let p = body["data"]["produk"].as_array().unwrap();
+        assert_eq!(p.len(), 2, "{body}");
+        assert_eq!(
+            (
+                p[1]["nama"].as_str(),
+                p[1]["harga"].as_i64(),
+                p[1]["modal"].as_i64(),
+                p[1]["stok"].as_i64(),
+                p[1]["menipis"].as_bool()
+            ),
+            (Some("Kopi"), Some(12000), Some(8000), Some(3), Some(true))
+        );
+        assert!(p[0]["stok"].is_null(), "barang jasa tidak melacak stok");
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/pelanggan").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let c = body["data"]["pelanggan"].as_array().unwrap();
+        assert_eq!(c.len(), 1);
+        assert_eq!(
+            (
+                c[0]["nama"].as_str(),
+                c[0]["no_member"].as_str(),
+                c[0]["batas_kredit"].as_i64()
+            ),
+            (Some("Budi"), Some("M-1"), Some(50000))
+        );
+        assert!(!body.to_string().contains("Rahasia B"));
     }
 
     #[sqlx::test(migrations = "../migrations")]
