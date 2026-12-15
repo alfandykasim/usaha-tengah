@@ -10,6 +10,7 @@ import LaporanKeuangan from './LaporanKeuangan.vue'
 import Kantor from './Kantor.vue'
 import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
+import Data from './Data.vue'
 import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
 import Stok from './Stok.vue'
@@ -102,6 +103,7 @@ onMounted(muatSaya)
         <Kas v-else-if="halaman === 'kas'" @keluar="saya = false" />
         <Stok v-else-if="halaman === 'stok'" @keluar="saya = false" />
         <Produk v-else-if="halaman === 'produk'" @keluar="saya = false" />
+        <Data v-else-if="halaman === 'data'" @keluar="saya = false" />
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
