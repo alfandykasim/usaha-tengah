@@ -6,6 +6,9 @@ import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
+import PengaturanSmtp from './PengaturanSmtp.vue'
+import TabHalaman from './components/TabHalaman.vue'
+import { useParam } from '@/lib/rute'
 
 interface Settings {
   penerbit: { aktif: boolean; enkripsi: boolean; database: boolean; bawaan: boolean }
@@ -14,6 +17,8 @@ interface Settings {
 const sections = { penerbit: 'Penerbitan serial', skema: 'Versi skema sinkron' }
 type Section = keyof typeof sections
 const emit = defineEmits<{ keluar: [] }>()
+const TAB = [{ id: 'umum', label: 'Umum' }, { id: 'smtp', label: 'Email (SMTP)' }] as const
+const tab = useParam('tab', 'umum', true)
 const { desktop } = useLayout()
 const path = '/admin/pengaturan'
 const data = ref<Settings>()
@@ -73,6 +78,9 @@ onMounted(load)
 
 <template>
   <HalamanPanel judul="Pengaturan sistem" deskripsi="Perubahan langsung berlaku untuk semua tenant. Tanpa pengaturan di database, sistem mengikuti bawaan server (.env).">
+    <template #tab><TabHalaman v-model="tab" :tabs="TAB" label="Bagian pengaturan sistem" /></template>
+    <PengaturanSmtp v-if="tab === 'smtp'" @keluar="emit('keluar')" />
+    <template v-else>
     <p v-if="notice" role="status" class="text-sm text-green-800">{{ notice }}</p>
     <div v-if="!data && error" role="alert" class="space-y-3">
       <p class="text-destructive">{{ error }}</p>
@@ -116,5 +124,6 @@ onMounted(load)
         </div>
       </form>
     </Lembar>
+    </template>
   </HalamanPanel>
 </template>

@@ -83,3 +83,9 @@ Hanya sesi superadmin asli. Tanpa sesi mendapat 401 dan pengguna tenant mendapat
 - `PUT /admin/pengaturan` menerima satu aksi per permintaan. Contoh `{"aksi":"skema","min":1,"maks":1000}` dengan 1 ≤ min ≤ maks ≤ 9007199254740991 atau `{"aksi":"penerbit","kunci":"<64 karakter heksadesimal>"}` dengan pasangan kunci publik UsahaKu. Gunakan HTTPS di produksi.
 - `{"aksi":"reset_skema"}` atau `{"aksi":"reset_penerbit"}` menghapus penggantian terkait. Hasil sukses `200 {"data":{"tersimpan":true}}`. Kesalahan format permintaan mendapat 400, rentang atau pasangan kunci salah 422, enkripsi belum aktif 503. Audit `sistem.ubah` hanya mencatat nama aksi sebagai target.
 - Nilai database berlaku pada permintaan berikutnya di semua instans. Tanpa penggantian, gunakan `SKEMA_VERSI_MIN`, `SKEMA_VERSI_MAKS` dan `KUNCI_PENERBIT_SERIAL` saat proses dimulai. Kunci database yang gagal dibuka memblokir penerbitan sampai diperbaiki atau direset.
+
+## Pengaturan SMTP
+Hanya superadmin. SMTP global untuk email atur ulang kata sandi (`POST /auth/lupa-sandi`).
+- `GET /admin/smtp` → `{ aktif, host, port, mode, username, ada_kata_sandi, dari_email, dari_nama, url_publik, enkripsi }`. Kata sandi tidak pernah dikembalikan.
+- `PUT /admin/smtp` → body `{ aktif, host, port, mode (starttls|ssl|none), username, kata_sandi?, dari_email, dari_nama, url_publik }`. `kata_sandi` tidak dikirim = tetap, `""` = hapus, selain itu diganti (disimpan terenkripsi dengan `KUNCI_ENKRIPSI_SINKRON`; tanpa kunci → `503 ENKRIPSI_BELUM_AKTIF`). `aktif: true` mensyaratkan host, email pengirim, dan `url_publik` (dipakai pada tautan email; sengaja tidak diambil dari header permintaan). Tercatat di audit log `smtp.ubah` tanpa kata sandi.
+- `POST /admin/smtp/uji` body `{ ke }` → `{ terkirim, pesan }`: mengirim email uji dengan pengaturan tersimpan; galat SMTP dikembalikan sebagai `pesan` (status tetap 200).

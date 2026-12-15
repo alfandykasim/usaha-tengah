@@ -6,7 +6,7 @@ import Bidang from './Bidang.vue'
 import { ArrowLeft, Store } from '@lucide/vue'
 import { api } from '@/lib/api'
 
-const emit = defineEmits<{ masuk: []; kembali: [] }>()
+const emit = defineEmits<{ masuk: []; kembali: []; lupa: [] }>()
 const email = ref('')
 const kataSandi = ref('')
 const galat = ref('')
@@ -67,7 +67,7 @@ async function masuk() {
         <Bidang label="Kata sandi"><input v-model="kataSandi" type="password" autocomplete="current-password" required class="isian min-h-11" /></Bidang>
         <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
         <Button :disabled="mengirim" size="lg" type="submit">{{ mengirim ? 'Memproses…' : 'Masuk' }}</Button>
-        <p class="text-sm leading-relaxed text-muted-foreground">Lupa kata sandi? Hubungi pemilik usaha atau pengelola UsahaKu.</p>
+        <p class="text-sm leading-relaxed text-muted-foreground">Lupa kata sandi? <button type="button" class="font-semibold text-primary underline" data-testid="lupa-sandi" @click="emit('lupa')">Atur ulang lewat email</button></p>
         <div v-if="akunDev.length" data-testid="akun-dev" class="flex flex-col gap-2 border-t pt-4">
           <p class="text-xs font-medium text-muted-foreground">Masuk sebagai (khusus dev, tanpa kata sandi)</p>
           <Button v-for="a in akunDev" :key="a.email" :disabled="mengirim" hierarchy="secondary" size="sm" @click="masukDev(a.email)">

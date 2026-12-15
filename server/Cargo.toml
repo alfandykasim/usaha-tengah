@@ -22,6 +22,7 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 usahaku-protocol = { git = "ssh://git@gitlab.com/alfandy/usahaku.git", tag = "protocol-v0.2.0", version = "0.2.0" }
 uuid = { version = "1.29.3", features = ["serde"] }
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
 
 [dev-dependencies]
 flate2 = "1.1.11"
