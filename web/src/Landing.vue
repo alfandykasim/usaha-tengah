@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { version as versi } from '../package.json'
 import { ArrowRight, BarChart3, Building2, Check, CloudOff, HelpCircle, Home, Layers, Mail, Menu, MessageCircle, Package, RefreshCw, Store, Tag, Wallet } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Accordion, Badge, Button } from '@idds/vue'
@@ -221,6 +222,6 @@ function lompat(id: string) {
       </section>
     </main>
 
-    <footer class="border-t px-4 py-6 text-center text-sm text-muted-foreground">{{ k.footer || 'UsahaKu · kasir offline-first untuk usaha kecil' }}</footer>
+    <footer class="border-t px-4 py-6 text-center text-sm text-muted-foreground">{{ k.footer || 'UsahaKu · kasir offline-first untuk usaha kecil' }} · v{{ versi }}</footer>
   </div>
 </template>
