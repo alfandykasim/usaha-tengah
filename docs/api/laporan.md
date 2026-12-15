@@ -9,6 +9,7 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
+| GET | `/usaha` | owner, manajer | Usaha yang boleh dibaca akun, termasuk yang belum punya kantor: `[{ id, nama, kantor }]`. |
 | GET | `/laporan/produk` | sama | Daftar barang (hanya baca): nama, SKU, barcode, kategori, satuan, harga jual/modal, stok. |
 | GET | `/laporan/pelanggan` | sama | Daftar pelanggan/member (hanya baca): nama, telepon, alamat, email, no. member, grup, batas kredit. |
 | GET | `/laporan/laba-rugi` | sama | Laba rugi periode, sama dengan laporan aplikasi desktop. `P41`, `P47` |

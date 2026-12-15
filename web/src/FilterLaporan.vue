@@ -43,7 +43,13 @@ const labelPeriode = computed(() => {
   return f.value.dari === f.value.sampai ? tanggal(f.value.dari) : `${tanggal(f.value.dari)} – ${tanggal(f.value.sampai)}`
 })
 // Satu akun bisa memegang beberapa usaha: pilihan Usaha hanya muncul bila ada lebih dari satu.
-const usaha = computed(() => [...new Map(kantor.value.filter((k) => k.tenant_id).map((k) => [k.tenant_id, k.tenant ?? ''])).entries()])
+// Daftar usaha dari `/usaha` (termasuk usaha yang belum punya kantor); bila gagal, diturunkan dari daftar kantor.
+const usahaServer = ref<{ id: string; nama: string; kantor?: number }[]>([])
+const usaha = computed<[string, string][]>(() =>
+  usahaServer.value.length
+    ? usahaServer.value.map((u) => [u.id, u.kantor === 0 ? `${u.nama} (belum ada kantor)` : u.nama])
+    : [...new Map(kantor.value.filter((k) => k.tenant_id).map((k) => [k.tenant_id as string, k.tenant ?? ''])).entries()],
+)
 const kantorDari = (tenantId: string) => kantor.value.filter((k) => !tenantId || k.tenant_id === tenantId)
 const namaKantor = (k: Kantor) => (usaha.value.length > 1 && k.tenant ? `${k.nama} (${k.tenant})` : k.nama)
 // Ganti usaha: kantor yang bukan milik usaha itu dilepas supaya laporan tidak kosong secara tak terduga.
@@ -68,6 +74,8 @@ const chipLaporan = computed<ChipFilter[]>(() => {
 onMounted(async () => {
   const daftar = await api<Kantor[]>('/kantor').catch(() => [])
   kantor.value = Array.isArray(daftar) ? daftar : []
+  const u = await api<{ id: string; nama: string; kantor?: number }[]>('/usaha').catch(() => [])
+  usahaServer.value = Array.isArray(u) ? u.filter((x) => x?.id && x?.nama) : []
   emit('kantor', kantor.value)
 })
 </script>

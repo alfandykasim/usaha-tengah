@@ -377,6 +377,22 @@ async fn daftar_kantor(
     Ok(ok(data_per(&s.db, &tenant, None).await?))
 }
 
+/// Usaha yang boleh dibaca sesi ini, termasuk yang belum punya kantor (tidak muncul di `/kantor`).
+async fn daftar_usaha(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+) -> Result<Json<Value>, ApiError> {
+    let usaha: Value = sqlx::query_scalar(
+        "SELECT COALESCE(json_agg(json_build_object('id', t.id, 'nama', t.nama,
+                'kantor', (SELECT count(*) FROM kantor k WHERE k.tenant_id = t.id)) ORDER BY t.nama, t.id), '[]'::json)
+         FROM tenants t WHERE t.id = ANY($1::uuid[]) AND t.aktif",
+    )
+    .bind(&tenant)
+    .fetch_one(&s.db)
+    .await?;
+    Ok(ok(usaha))
+}
+
 async fn ringkasan(
     State(s): State<AppState>,
     TenantSesi(tenant): TenantSesi,
@@ -581,6 +597,7 @@ mod paritas;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/kantor", get(daftar_kantor))
+        .route("/usaha", get(daftar_usaha))
         .route("/laporan/ringkasan", get(ringkasan))
         .route("/laporan/penjualan", get(penjualan))
         .route("/laporan/kas", get(kas))
@@ -1105,6 +1122,18 @@ mod tests {
         let (_, body) = ambil(&db, Some(&cookie), "/api/v1/data").await;
         let hitung = |n: &str| body["data"]["tabel"].as_array().unwrap().iter().find(|t| t["nama"] == n).unwrap()["jumlah"].clone();
         assert_eq!((hitung("audit_log"), hitung("users"), hitung("loans")), (25.into(), 1.into(), 0.into()));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn daftar_usaha_memuat_usaha_tanpa_kantor(db: PgPool) {
+        let (_, cookie) = tenant(&db, "a@x.id", "A").await;
+        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'").fetch_one(&db).await.unwrap();
+        crate::tes_util::buat_tenant(&db, "Kosong", pemilik).await;
+        let (_, _) = tenant(&db, "b@x.id", "B").await;
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/usaha").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let nama: Vec<(&str, i64)> = body["data"].as_array().unwrap().iter().map(|u| (u["nama"].as_str().unwrap(), u["kantor"].as_i64().unwrap())).collect();
+        assert_eq!(nama, [("A", 1), ("Kosong", 0)]);
     }
 
     #[sqlx::test(migrations = "../migrations")]
