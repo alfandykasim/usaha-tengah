@@ -33,6 +33,8 @@ const AKSI = [
   'logout',
   'tenant.buat',
   'tenant.profil_ubah',
+  'pengguna.aktif',
+  'pengguna.nonaktif',
   'tenant.aktif',
   'tenant.nonaktif',
   'tenant.hapus',

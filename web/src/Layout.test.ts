@@ -423,7 +423,10 @@ test('superadmin mobile: reset kata sandi dibuka di panel terpisah', async () =>
   await w.get('[data-testid=buka-admin-pengguna]').trigger('click')
   await flushPromises()
   expect(w.find('input[type=password]').exists()).toBe(false)
-  await w.get('[data-testid=akun-tenant] li button').trigger('click')
+  await w
+    .findAll('[data-testid=akun-tenant] li button')
+    .find((b) => b.text() === 'Reset kata sandi')
+    ?.trigger('click')
   await flushPromises()
   expect(w.get('[data-testid=lembar]').text()).toContain('manajer@x.id')
   expect(document.activeElement).toBe(

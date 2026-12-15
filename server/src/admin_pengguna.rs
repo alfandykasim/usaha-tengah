@@ -23,12 +23,12 @@ use crate::{
 async fn daftar(State(state): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
     let data: Value = sqlx::query_scalar(
         "SELECT COALESCE(json_agg(json_build_object('id', u.id, 'email', u.email, 'role', u.role,
-                    'aktif', u.aktif, 'tenants', memberships.tenants) ORDER BY u.email), '[]'::json)
+                    'aktif', u.aktif, 'tenants', COALESCE(memberships.tenants, '[]'::json)) ORDER BY u.email), '[]'::json)
          FROM users u
          JOIN LATERAL (
              SELECT json_agg(json_build_object('id', t.id, 'nama', t.nama) ORDER BY t.nama, t.id) AS tenants
              FROM tenant_anggota a JOIN tenants t ON t.id = a.tenant_id WHERE a.user_id = u.id
-         ) memberships ON memberships.tenants IS NOT NULL
+         ) memberships ON true
          WHERE u.role IN ('owner', 'manajer')",
     )
     .fetch_one(&state.db)
@@ -86,10 +86,41 @@ async fn reset(
     Ok(ok(json!({ "id": id })))
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SetAktif {
+    aktif: bool,
+}
+
+/// Aktifkan atau nonaktifkan akun pemilik/manajer (termasuk yang tenantnya sudah dihapus). Menonaktifkan mencabut
+/// semua sesinya. Akun superadmin tidak bisa diubah dari sini, supaya tidak ada yang mengunci dirinya sendiri.
+async fn set_aktif(
+    State(state): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    id: Result<Path<Uuid>, PathRejection>,
+    body: Result<Json<SetAktif>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(id) = id.map_err(|_| TIDAK_DITEMUKAN)?;
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let mut tx = state.db.begin().await?;
+    sqlx::query_scalar::<_, Uuid>("UPDATE users SET aktif = $2 WHERE id = $1 AND role IN ('owner', 'manajer') RETURNING id")
+        .bind(id)
+        .bind(b.aktif)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(TIDAK_DITEMUKAN)?;
+    let sesi = if b.aktif { 0 } else { sqlx::query("DELETE FROM sesi WHERE user_id = $1").bind(id).execute(&mut *tx).await?.rows_affected() };
+    catat(&mut *tx, Some(admin.user_id), if b.aktif { "pengguna.aktif" } else { "pengguna.nonaktif" }, Some(id.to_string()), json!({ "sesi_dicabut": sesi }), &ip).await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "aktif": b.aktif })))
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/pengguna", get(daftar))
         .route("/admin/pengguna/{id}/reset-kata-sandi", post(reset))
+        .route("/admin/pengguna/{id}/aktif", axum::routing::put(set_aktif))
 }
 
 #[cfg(test)]
@@ -226,5 +257,34 @@ mod tests {
                 .await
                 .unwrap();
         assert_eq!(detail, json!({"sesi_dicabut": 2}));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn superadmin_menonaktifkan_dan_mengaktifkan_akun_tanpa_tenant(db: PgPool) {
+        use crate::tes_util::{buat_user, kirim_ke, masuk};
+        let admin_id = buat_user(&db, "admin@x.id", "superadmin").await;
+        let admin = masuk(&db, "admin@x.id").await;
+        let pemilik = buat_user(&db, "p@x.id", "owner").await; // tanpa tenant: tetap tampil di daftar
+        let token = masuk(&db, "p@x.id").await;
+        let url = format!("/api/v1/admin/pengguna/{pemilik}/aktif");
+        let (_, _, daftar) = kirim_ke(crate::tes_util::app_tes(&db), "GET", "/api/v1/admin/pengguna", json!({}), Some(&admin)).await;
+        assert_eq!(daftar["data"][0]["email"], "p@x.id");
+        assert_eq!(daftar["data"][0]["tenants"], json!([]));
+        let (st, _, _) = kirim_ke(crate::tes_util::app_tes(&db), "PUT", &url, json!({ "aktif": false }), Some(&admin)).await;
+        assert_eq!(st, 200);
+        // Sesi dicabut dan tidak bisa masuk lagi.
+        assert_eq!(kirim_ke(crate::tes_util::app_tes(&db), "GET", "/api/v1/auth/saya", json!({}), Some(&token)).await.0, 401);
+        let login = || kirim_ke(crate::tes_util::app_tes(&db), "POST", "/api/v1/auth/login", json!({ "email": "p@x.id", "kata_sandi": crate::tes_util::SANDI }), None);
+        assert_eq!(login().await.0, 401);
+        assert_eq!(kirim_ke(crate::tes_util::app_tes(&db), "PUT", &url, json!({ "aktif": true }), Some(&admin)).await.0, 200);
+        assert_eq!(login().await.0, 200);
+        // Superadmin tidak bisa diubah dari sini; pemilik biasa tidak boleh; ID asing 404.
+        let url_admin = format!("/api/v1/admin/pengguna/{admin_id}/aktif");
+        assert_eq!(kirim_ke(crate::tes_util::app_tes(&db), "PUT", &url_admin, json!({ "aktif": false }), Some(&admin)).await.0, 404);
+        let owner = masuk(&db, "p@x.id").await;
+        assert_eq!(kirim_ke(crate::tes_util::app_tes(&db), "PUT", &url, json!({ "aktif": false }), Some(&owner)).await.0, 403);
+        assert_eq!(kirim_ke(crate::tes_util::app_tes(&db), "PUT", &format!("/api/v1/admin/pengguna/{}/aktif", uuid::Uuid::nil()), json!({ "aktif": false }), Some(&admin)).await.0, 404);
+        let log: i64 = sqlx::query_scalar("SELECT count(*) FROM audit_log WHERE aksi IN ('pengguna.aktif', 'pengguna.nonaktif')").fetch_one(&db).await.unwrap();
+        assert_eq!(log, 2);
     }
 }

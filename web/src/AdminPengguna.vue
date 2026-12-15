@@ -10,6 +10,7 @@ import Bidang from './Bidang.vue'
 import Lembar from './Lembar.vue'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
+import { konfirmasi } from '@/lib/konfirmasi'
 
 interface Akun {
   id: string
@@ -62,11 +63,24 @@ async function muat() {
   }
 }
 
+async function setAktif(a: Akun) {
+  if (a.aktif && !(await konfirmasi({ judul: 'Nonaktifkan akun?', pesan: `${a.email} tidak bisa masuk lagi dan semua sesinya diakhiri. Akunnya tidak dihapus dan bisa diaktifkan kembali.`, ok: 'Nonaktifkan', bahaya: true }))) return
+  menyimpan.value = true
+  try {
+    await api(`/admin/pengguna/${a.id}/aktif`, { method: 'PUT', body: JSON.stringify({ aktif: !a.aktif }), sukses: a.aktif ? `${a.email} dinonaktifkan.` : `${a.email} diaktifkan.` })
+    await muat()
+  } catch (e) {
+    galat.value = pesanInline(e)
+  } finally {
+    menyimpan.value = false
+  }
+}
+
 const kolom = [
   { label: 'Email', value: (a: Akun) => a.email },
   { label: 'Peran', value: (a: Akun) => namaPeran[a.role] },
   { label: 'Status', value: (a: Akun) => (a.aktif ? 'Aktif' : 'Nonaktif') },
-  { label: 'Tenant', value: (a: Akun) => a.tenants.map((t) => t.nama).join(', ') },
+  { label: 'Tenant', value: (a: Akun) => a.tenants.map((t) => t.nama).join(', ') || 'Tanpa tenant' },
 ]
 async function buka(item: Akun) {
   sasaran.value = item
@@ -133,6 +147,7 @@ onMounted(muat)
           <template v-else>{{ value }}</template>
         </template>
         <template #aksi="{ row: item }">
+          <Button :disabled="menyimpan" hierarchy="secondary" size="sm" :data-testid="`aktif-${item.id}`" @click="setAktif(item)">{{ item.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
           <Button :disabled="menyimpan" hierarchy="secondary" size="sm" @click="buka(item)">Reset kata sandi</Button>
         </template>
       </TabelRekaman>

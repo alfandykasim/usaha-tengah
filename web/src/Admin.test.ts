@@ -315,7 +315,10 @@ test('superadmin mencari akun tenant dan mereset kata sandi akun terpilih', asyn
     'pemilik@x.id',
   )
   expect(w.get('[data-testid=akun-tenant]').text()).toContain('Nonaktif')
-  await w.get('[data-testid=akun-tenant] tbody button').trigger('click')
+  await w
+    .findAll('[data-testid=akun-tenant] tbody button')
+    .find((b) => b.text() === 'Reset kata sandi')
+    ?.trigger('click')
   await w.get('input[type=password]').setValue('sementara-2')
   await w.get('form').trigger('submit')
   await flushPromises()
