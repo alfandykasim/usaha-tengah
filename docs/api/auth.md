@@ -6,6 +6,8 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 | :--- | :--- | :--- | :--- |
 | POST | `/auth/login` | Publik (rate limit ketat) | Body `email` + `kata_sandi`; sukses → cookie sesi + isi seperti `/auth/saya`. `P3` |
 | POST | `/auth/logout` | Sesi | Menghapus sesi. `P3` |
+| POST | `/auth/lupa-sandi` | Publik | Body `email`. Mengirim tautan atur ulang lewat SMTP. Jawaban selalu `200 {"diproses":true}` (akun ada atau tidak, SMTP aktif atau tidak). Dibatasi 3 permintaan/jam per email dan 10/jam per IP (`429 TERLALU_SERING`). |
+| POST | `/auth/atur-ulang` | Publik | Body `token` + `kata_sandi_baru` (8–1024). Token sekali pakai, berlaku 60 menit; berhasil → semua sesi akun dicabut. Token salah/kedaluwarsa/terpakai → `422 TOKEN_TIDAK_VALID`. |
 | POST | `/auth/ganti-kata-sandi` | Sesi (bukan impersonate) | Body `kata_sandi_lama` + `kata_sandi_baru`. `P15` |
 | GET | `/auth/dev/akun` | **Hanya dev** (`DEV_LOGIN=1`) | Daftar akun seed (`*@contoh.id`): `email`, `role`. `P20` |
 | POST | `/auth/dev/masuk` | **Hanya dev** (`DEV_LOGIN=1`) | Body `email` akun seed → cookie sesi + isi seperti `/auth/saya`, tanpa kata sandi. `P20` |

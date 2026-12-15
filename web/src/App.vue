@@ -15,6 +15,7 @@ import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
 import Stok from './Stok.vue'
 import Login from './Login.vue'
+import PulihSandi from './PulihSandi.vue'
 import DasborAdmin from './DasborAdmin.vue'
 import PerangkatSinkron from './PerangkatSinkron.vue'
 import RiwayatSinkron from './RiwayatSinkron.vue'
@@ -127,7 +128,9 @@ onMounted(muatSaya)
     </Panel>
   </template>
   <template v-else-if="saya === false">
-    <Login v-if="bukaLogin" @masuk="muatSaya" @kembali="pindah('/')" />
+    <PulihSandi v-if="lokasi().path === '/lupa-sandi'" mode="lupa" @kembali="pindah('/masuk')" />
+    <PulihSandi v-else-if="lokasi().path === '/atur-ulang'" mode="atur" @kembali="pindah('/masuk')" />
+    <Login v-else-if="bukaLogin" @masuk="muatSaya" @kembali="pindah('/')" @lupa="pindah('/lupa-sandi')" />
     <Landing v-else @masuk="pindah('/masuk')" />
   </template>
 </template>

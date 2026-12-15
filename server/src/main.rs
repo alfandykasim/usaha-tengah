@@ -5,6 +5,7 @@ mod audit;
 mod auth;
 mod batas;
 mod devlogin;
+mod email;
 mod impersonate;
 mod kredensial;
 mod landing;
@@ -88,6 +89,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(devlogin::routes())
         .merge(admin::routes())
         .merge(system_settings::routes())
+        .merge(email::routes())
         .merge(admin_pengguna::routes())
         .merge(pantau::routes())
         .merge(audit::routes())
