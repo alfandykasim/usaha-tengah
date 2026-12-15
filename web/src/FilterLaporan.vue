@@ -50,11 +50,24 @@ const usaha = computed<[string, string][]>(() =>
     ? usahaServer.value.map((u) => [u.id, u.kantor === 0 ? `${u.nama} (belum ada kantor)` : u.nama])
     : [...new Map(kantor.value.filter((k) => k.tenant_id).map((k) => [k.tenant_id as string, k.tenant ?? ''])).entries()],
 )
-const kantorDari = (tenantId: string) => kantor.value.filter((k) => !tenantId || k.tenant_id === tenantId)
 const namaKantor = (k: Kantor) => (usaha.value.length > 1 && k.tenant ? `${k.nama} (${k.tenant})` : k.nama)
-// Ganti usaha: kantor yang bukan milik usaha itu dilepas supaya laporan tidak kosong secara tak terduga.
-const ubahUsaha = (target: Filter) => {
-  if (target.kantorId && !kantorDari(target.tenantId).some((k) => k.kantor_id === target.kantorId)) target.kantorId = ''
+// Satu dropdown untuk semua tingkat: gabungan, semua kantor satu usaha (`t:<id>`), atau satu kantor (`k:<id>`).
+const pilihanLingkup = computed(() => {
+  const opsi: { value: string; label: string }[] = []
+  const banyakUsaha = usaha.value.length > 1
+  opsi.push({ value: '', label: banyakUsaha ? 'Semua usaha dan kantor (gabungan)' : 'Semua kantor (gabungan)' })
+  if (!usaha.value.length) return [...opsi, ...kantor.value.map((k) => ({ value: `k:${k.kantor_id}`, label: k.nama }))]
+  for (const [id, nama] of usaha.value) {
+    const milik = kantor.value.filter((k) => k.tenant_id === id)
+    if (banyakUsaha) opsi.push({ value: `t:${id}`, label: milik.length ? `${nama} (semua kantor)` : nama })
+    opsi.push(...milik.map((k) => ({ value: `k:${k.kantor_id}`, label: banyakUsaha ? `${nama} › ${k.nama}` : k.nama })))
+  }
+  return opsi
+})
+const lingkup = (t: Filter) => (t.kantorId ? `k:${t.kantorId}` : t.tenantId ? `t:${t.tenantId}` : '')
+const ubahLingkup = (nilai: string | null) => {
+  const v = nilai ?? ''
+  draf.value = { ...draf.value, tenantId: v.startsWith('t:') ? v.slice(2) : '', kantorId: v.startsWith('k:') ? v.slice(2) : '' }
 }
 const labelKantor = computed(() => {
   const k = kantor.value.find((x) => x.kantor_id === f.value.kantorId)
@@ -99,11 +112,8 @@ onMounted(async () => {
         <Bidang label="Sampai"><input v-model="draf.sampai" type="date" aria-label="Sampai" class="isian" /></Bidang>
       </div>
     </template>
-    <Bidang v-if="usaha.length > 1" label="Usaha">
-      <SelectDropdown :model-value="draf.tenantId" :options="[{ value: '', label: 'Semua usaha (gabungan)' }, ...usaha.map(([id, nama]) => ({ value: id, label: nama }))]" searchable mandatory-selected placeholder="Pilih usaha" aria-label="Usaha" @update:model-value="draf.tenantId = $event ?? ''; ubahUsaha(draf)" />
-    </Bidang>
-    <Bidang label="Kantor">
-      <SelectDropdown v-model="draf.kantorId" :options="[{ value: '', label: 'Semua kantor (gabungan)' }, ...kantorDari(draf.tenantId).map((k) => ({ value: k.kantor_id, label: namaKantor(k) }))]" searchable mandatory-selected placeholder="Pilih kantor" aria-label="Kantor" />
+    <Bidang v-if="pilihanLingkup.length > 2" label="Usaha dan kantor">
+      <SelectDropdown :model-value="lingkup(draf)" :options="pilihanLingkup" searchable mandatory-selected placeholder="Pilih usaha atau kantor" aria-label="Kantor" @update:model-value="ubahLingkup" />
     </Bidang>
     <slot />
   </BilahAlat>
