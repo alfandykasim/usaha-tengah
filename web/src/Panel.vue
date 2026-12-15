@@ -2,6 +2,7 @@
 import { BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
+import { version as versi } from '../package.json'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
@@ -146,6 +147,7 @@ async function keluar() {
         <Button hierarchy="tertiary" class="panel-tautan" :class="[!desktop && 'min-h-11', ringkas && 'panel-tautan-ringkas']" aria-label="Keluar" @click="keluar">
           <LogOut :size="18" class="shrink-0" aria-hidden="true" /><span :class="ringkas && 'sr-only'">Keluar</span>
         </Button>
+        <p class="px-2 text-xs text-muted-foreground" :class="ringkas && 'sr-only'" data-testid="versi">Versi {{ versi }}</p>
       </div>
     </aside>
 

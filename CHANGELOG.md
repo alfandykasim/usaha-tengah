@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Web (#84):** nomor versi (dari `web/package.json`) tampil di halaman Masuk, footer Landing page, dan footer sidebar panel.
 - **Uji browser (#83):** `scripts/uji-e2e.sh` membersihkan container dan file sementara dengan benar (jalur absolut; sebelumnya container uji tertinggal).
 - **Uji browser (#82):** `scripts/uji-e2e.sh` membangun image produksi, menjalankan compose sementara, dan menjalankan `web/e2e/uji.mjs` (Playwright, 22 pemeriksaan: superadmin, pemilik, Landing page termasuk seret mouse dan sentuh, ponsel) lalu membersihkan. `pnpm --dir web panduan:gambar` membuat ulang gambar Panduan dari tampilan terbaru.
 - **Sisa pola admin-crud (#81):** tombol **Muat ulang** di bilah filter (laporan, Tenant, Pengguna, Audit log); filter admin tersimpan di URL (`?cari=`, `?peran=`, `?status=`, `?tenant=`, `?aksi=`); **pemilih kolom** pada tabel dengan lebih dari 5 kolom (disimpan per tabel di peramban, dengan 5 kolom utama, pilih semua, kosongkan semua); tab **Grafik** untuk Audit log (per jenis aksi) dan Monitor sinkron (per status), `?tab=grafik`. Grafik dihitung dari data yang sudah dimuat di peramban dan digambar tanpa pustaka grafik.

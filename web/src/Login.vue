@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { version as versi } from '../package.json'
 import { onMounted, ref } from 'vue'
 import { Alert, Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
@@ -74,6 +75,7 @@ async function masuk() {
           </Button>
         </div>
       </form>
+      <p class="mt-4 text-center text-xs text-muted-foreground" data-testid="versi">Versi {{ versi }}</p>
     </main>
   </div>
 </template>
