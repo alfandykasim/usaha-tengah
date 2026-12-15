@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { pesanInline, toastGalat } from '@/lib/toast'
-import { ArrowLeft, Store } from '@lucide/vue'
+import { ArrowLeft } from '@lucide/vue'
 import { Alert, Button } from '@idds/vue'
 import { ref } from 'vue'
 import Bidang from './Bidang.vue'
+import MerekAplikasi from './components/MerekAplikasi.vue'
 import { api } from '@/lib/api'
 import { lokasi } from '@/lib/rute'
 
@@ -42,7 +43,7 @@ async function kirim() {
   <div class="min-h-dvh bg-[#faf7fd]">
     <header class="border-b bg-white">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
-        <span class="flex items-center gap-2 font-bold"><Store :size="20" class="text-primary" aria-hidden="true" /> UsahaKu</span>
+        <span class="font-bold"><MerekAplikasi /></span>
         <Button hierarchy="tertiary" size="sm" :prefix-icon="ArrowLeft" @click="emit('kembali')">Kembali ke Masuk</Button>
       </div>
     </header>

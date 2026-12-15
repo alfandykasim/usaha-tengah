@@ -1,5 +1,6 @@
 mod admin;
 mod admin_pengguna;
+mod aplikasi;
 mod api;
 mod audit;
 mod auth;
@@ -91,6 +92,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(admin::routes())
         .merge(system_settings::routes())
         .merge(email::routes())
+        .merge(aplikasi::routes())
         .merge(admin_pengguna::routes())
         .merge(pantau::routes())
         .merge(audit::routes())

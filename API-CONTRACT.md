@@ -68,6 +68,7 @@ Galat:
 | Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (pemilik, manajer, superadmin via impersonate) | Internal |
 | Admin | [docs/api/admin.md](docs/api/admin.md) | Web (superadmin) | Internal |
 | Landing page | [docs/api/landing.md](docs/api/landing.md) | Publik (baca), superadmin (ubah) | Internal |
+| Identitas aplikasi (nama, deskripsi, logo) | [docs/api/aplikasi.md](docs/api/aplikasi.md) | Publik (baca), superadmin (ubah) | Internal |
 | Pengguna | [docs/api/pengguna.md](docs/api/pengguna.md) | Web (pemilik) | Internal |
 | Profil tenant | [docs/api/pengaturan.md](docs/api/pengaturan.md) | Web (pemilik) | Internal |
 

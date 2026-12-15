@@ -4,7 +4,8 @@ import { version as versi } from '../package.json'
 import { onMounted, ref } from 'vue'
 import { Alert, Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
-import { ArrowLeft, Store } from '@lucide/vue'
+import MerekAplikasi from './components/MerekAplikasi.vue'
+import { ArrowLeft } from '@lucide/vue'
 import { api } from '@/lib/api'
 
 const emit = defineEmits<{ masuk: []; kembali: []; lupa: [] }>()
@@ -54,7 +55,7 @@ async function masuk() {
   <div class="min-h-dvh bg-[#faf7fd]">
     <header class="border-b bg-white">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
-        <span class="flex items-center gap-2 font-bold"><Store :size="20" class="text-primary" aria-hidden="true" /> UsahaKu</span>
+        <span class="font-bold"><MerekAplikasi /></span>
         <Button hierarchy="tertiary" size="sm" :prefix-icon="ArrowLeft" @click="$emit('kembali')">Halaman depan</Button>
       </div>
     </header>

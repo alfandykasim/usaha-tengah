@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Store, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
+import { BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { version as versi } from '../package.json'
+import MerekAplikasi from './components/MerekAplikasi.vue'
+import { aplikasi } from '@/lib/aplikasi'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
@@ -125,8 +127,7 @@ async function keluar() {
     >
       <div class="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
         <div class="flex items-center gap-2">
-          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><Store :size="20" aria-hidden="true" /></span>
-          <span class="font-bold tracking-tight" :class="ringkas && 'sr-only'">UsahaKu</span>
+          <MerekAplikasi kotak="aksen" :tanpa-nama="ringkas" class="font-bold tracking-tight" />
         </div>
         <button v-if="!desktop" ref="tutupMenu" type="button" class="grid size-11 place-items-center rounded-lg hover:bg-accent" aria-label="Tutup menu" @click="terbuka = false"><X :size="18" aria-hidden="true" /></button>
       </div>
@@ -178,7 +179,7 @@ async function keluar() {
       </header>
       <slot name="spanduk" />
       <div class="mb-4 hidden border-b pb-3 print:block" data-testid="kop-cetak">
-        <p class="text-lg font-bold">{{ tenant ?? 'UsahaKu' }}</p>
+        <p class="text-lg font-bold">{{ tenant ?? aplikasi.nama }}</p>
         <p class="text-xs">Dicetak {{ new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) }}</p>
       </div>
       <div id="konten-panel" class="panel-halaman" :class="!desktop && 'pb-24'" tabindex="-1"><slot /></div>

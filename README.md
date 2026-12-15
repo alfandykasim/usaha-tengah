@@ -136,6 +136,7 @@ Kontrak lengkap: [docs/api/kredensial-sinkron.md](docs/api/kredensial-sinkron.md
 
 ## Pengaturan sistem lain
 
+- **Identitas aplikasi:** tab **Aplikasi** di Pengaturan sistem mengatur nama, deskripsi, dan logo (PNG/JPEG/WebP/SVG ≤ 512 KB) yang tampil di halaman Masuk, Landing page, sidebar, judul tab, dan ikon tab.
 - **Penerbitan serial:** kunci privat dari alat `buat-serial` UsahaKu (`~/.usahaku/serial-signing.key`), harus cocok dengan kunci publik aplikasi. Jangan membuat pasangan baru untuk aplikasi yang sudah beredar. Alternatif: `KUNCI_PENERBIT_SERIAL` di lingkungan, atau terbitkan luring lalu **Daftarkan serial**.
 - **Versi skema sinkron:** pastikan rentang mencakup semua versi kantor yang masih dipakai.
 

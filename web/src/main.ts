@@ -8,6 +8,7 @@ import PenyajiKonfirmasi from './components/PenyajiKonfirmasi.vue'
 import PenyajiToast from './components/PenyajiToast.vue'
 import './style.css'
 import App from './App.vue'
+import { muatAplikasi } from './lib/aplikasi'
 import { pasangValidasi } from './lib/validasi'
 
 setCustomTheme({
@@ -30,6 +31,7 @@ setCustomTheme({
 })
 
 pasangValidasi()
+void muatAplikasi()
 
 createApp({
   render: () =>
