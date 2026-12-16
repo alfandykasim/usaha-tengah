@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- Sistem & log: pulihkan database dari file cadangan `.dump` langsung dari menu (superadmin, konfirmasi ketik PULIHKAN). Satu transaksi, file rusak tidak mengubah data, cadangan versi lama otomatis dimigrasi (#124).
 - Kode cadangan verifikasi dua langkah: 10 kode sekali pakai tampil saat 2FA diaktifkan, bisa dipakai di langkah kode login saat ponsel hilang, dan bisa dibuat ulang dari Keamanan akun (#123).
 - Dasbor: grafik tren omzet bisa dikelompokkan Harian/Mingguan/Bulanan, dan grafik omzet kasir per kantor bila usaha punya lebih dari satu kantor (#122).
 

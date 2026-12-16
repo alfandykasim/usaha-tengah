@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import SistemLog from './SistemLog.vue'
+import { jawabKonfirmasi } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
@@ -61,4 +62,37 @@ test('Sistem & log menampilkan status server, log tersimpan, dan tautan unduh ca
   expect(diminta.some((u) => u.startsWith('/api/v1/admin/sistem/log'))).toBe(
     true,
   )
+})
+
+test('pulihkan cadangan butuh file, ketik PULIHKAN, dan konfirmasi; file dikirim mentah', async () => {
+  const kiriman: { url: string; init?: RequestInit }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') kiriman.push({ url, init })
+      if (url.includes('/admin/sistem/status')) return ok(null)
+      if (url.includes('/pulihkan')) return ok({ pulih: true, byte: 5 })
+      return ok({ tersimpan: [], terbaru: [] })
+    }),
+  )
+  const tanya = jawabKonfirmasi(true)
+  const w = mount(SistemLog)
+  await flushPromises()
+  const tombol = () => w.get('[data-testid=pulihkan] button[type=submit]')
+  expect(tombol().attributes('disabled')).toBeDefined()
+  const berkas = new File(['PGDMP…'], 'usaha.dump')
+  const input = w.get('[data-testid=berkas-cadangan]')
+  Object.defineProperty(input.element, 'files', { value: [berkas] })
+  await input.trigger('change')
+  await w.get('[data-testid=ketik-pulihkan]').setValue('pulihkan')
+  expect(tombol().attributes('disabled')).toBeDefined()
+  await w.get('[data-testid=ketik-pulihkan]').setValue('PULIHKAN')
+  await w.get('[data-testid=pulihkan]').trigger('submit')
+  await flushPromises()
+  expect(tanya).toHaveBeenCalledOnce()
+  expect(kiriman).toHaveLength(1)
+  expect(kiriman[0].init?.body).toBe(berkas)
+  expect(
+    (kiriman[0].init?.headers as Record<string, string>)['X-Konfirmasi'],
+  ).toBe('PULIHKAN')
 })

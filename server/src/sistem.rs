@@ -8,14 +8,17 @@ use std::{
 };
 
 use axum::{
+    body::Body,
     extract::{Query, State},
-    http::{header, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
+use futures_util::StreamExt;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use tokio::io::AsyncWriteExt;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tracing::{field::Field, Event, Level, Subscriber};
 use tracing_subscriber::{layer::Context, Layer};
@@ -279,11 +282,178 @@ async fn cadangan(
         .into_response())
 }
 
+const MAKS_PULIH: usize = 1024 * 1024 * 1024;
+/// Mengosongkan database sebelum dump diputar ulang: skema lain milik pengguna ini, lalu tabel, urutan, dan fungsi
+/// di `public` (bukan milik ekstensi). UNION dievaluasi dulu, jadi objek yang ikut terhapus CASCADE memakai IF EXISTS.
+const KOSONGKAN: &str = "DO $$ DECLARE q text; BEGIN
+  FOR q IN SELECT format('DROP SCHEMA IF EXISTS %I CASCADE', nspname) FROM pg_namespace
+      WHERE nspowner = current_user::regrole AND nspname <> 'public' AND nspname <> 'information_schema' AND nspname NOT LIKE 'pg\\_%'
+    UNION ALL SELECT format('DROP TABLE IF EXISTS public.%I CASCADE', tablename) FROM pg_tables WHERE schemaname = 'public'
+    UNION ALL SELECT format('DROP SEQUENCE IF EXISTS public.%I CASCADE', sequencename) FROM pg_sequences WHERE schemaname = 'public'
+    UNION ALL SELECT format('DROP FUNCTION IF EXISTS %s CASCADE', p.oid::regprocedure) FROM pg_proc p
+      WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f'
+        AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+  LOOP EXECUTE q; END LOOP; END $$";
+
+/// Memulihkan cadangan `.dump` (pg_dump format custom) yang diunggah sebagai badan permintaan. Satu transaksi:
+/// gagal di tengah → database tetap seperti semula. Lalu migrasi dijalankan agar cadangan lama mengikuti skema terbaru.
+/// Badan dialirkan langsung ke `pg_restore` (tidak ditampung di memori).
+async fn pulihkan(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Result<Json<Value>, ApiError> {
+    const GAGAL: ApiError = ApiError::new(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "PEMULIHAN_GAGAL",
+        "Cadangan tidak bisa dipulihkan; database tidak berubah. Lihat log sistem untuk rinciannya.",
+    );
+    if headers.get("x-konfirmasi").and_then(|v| v.to_str().ok()) != Some("PULIHKAN") {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "KONFIRMASI_DIPERLUKAN",
+            "Ketik PULIHKAN untuk mengonfirmasi bahwa seluruh data akan diganti isi cadangan.",
+        ));
+    }
+    let bukan_dump = ApiError::new(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "BUKAN_CADANGAN",
+        "File bukan cadangan database (.dump dari menu ini atau pg_dump --format=custom).",
+    );
+    let mut aliran = body.into_data_stream();
+    let mut awal = Vec::new();
+    while awal.len() < 5 {
+        match aliran.next().await {
+            Some(Ok(b)) => awal.extend_from_slice(&b),
+            Some(Err(_)) => return Err(crate::api::PERMINTAAN_SALAH),
+            None => break,
+        }
+    }
+    if !awal.starts_with(b"PGDMP") {
+        return Err(bukan_dump);
+    }
+    let url = std::env::var("DATABASE_URL").map_err(|_| GAGAL)?;
+    let jalankan = |e: std::io::Error| {
+        tracing::error!("pg_restore/psql tidak bisa dijalankan: {e}");
+        GAGAL
+    };
+    // pg_restore mengubah dump menjadi SQL; psql menjalankannya dalam satu transaksi setelah skema `public`
+    // dikosongkan, sehingga tabel dari versi lebih baru tidak tertinggal dan migrasi bisa jalan ulang.
+    // COMMIT hanya dikirim bila pg_restore selesai tanpa galat: dump terpotong/rusak → psql dihentikan → rollback.
+    let mut baca = tokio::process::Command::new("pg_restore")
+        .args(["--no-owner", "--no-privileges", "--file=-"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(jalankan)?;
+    let mut tulis = tokio::process::Command::new("psql")
+        .args(["--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", "--dbname", &url])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(jalankan)?;
+    let (mut sql, mut ke_psql) = (
+        baca.stdout.take().ok_or(GAGAL)?,
+        tulis.stdin.take().ok_or(GAGAL)?,
+    );
+    let salur = tokio::spawn(async move {
+        ke_psql
+            .write_all(format!("BEGIN;\n{KOSONGKAN};\n").as_bytes())
+            .await?;
+        tokio::io::copy(&mut sql, &mut ke_psql).await?;
+        Ok::<_, std::io::Error>(ke_psql)
+    });
+    let mut masuk = baca.stdin.take().ok_or(GAGAL)?;
+    let mut byte = awal.len();
+    // Gagal menulis = pg_restore sudah berhenti; alasannya dibaca dari stderr di bawah.
+    let mut tulis_ok = masuk.write_all(&awal).await.is_ok();
+    while tulis_ok {
+        match aliran.next().await {
+            Some(Ok(b)) => {
+                byte += b.len();
+                if byte > MAKS_PULIH {
+                    // kill_on_drop: psql terputus sebelum COMMIT, database tidak berubah.
+                    return Err(ApiError::new(
+                        StatusCode::PAYLOAD_TOO_LARGE,
+                        "CADANGAN_TERLALU_BESAR",
+                        "Cadangan lebih dari 1 GB; pulihkan lewat terminal dengan pg_restore.",
+                    ));
+                }
+                tulis_ok = masuk.write_all(&b).await.is_ok();
+            }
+            Some(Err(_)) => return Err(crate::api::PERMINTAAN_SALAH),
+            None => break,
+        }
+    }
+    drop(masuk);
+    let hasil_baca = baca.wait_with_output().await.map_err(jalankan)?;
+    let salur = salur.await.map_err(|_| GAGAL)?;
+    let lengkap = tulis_ok && hasil_baca.status.success();
+    if let (true, Ok(mut ke_psql)) = (lengkap, salur) {
+        if ke_psql.write_all(b"COMMIT;\n").await.is_ok() {
+            drop(ke_psql);
+            let hasil_tulis = tulis.wait_with_output().await.map_err(jalankan)?;
+            if !hasil_tulis.status.success() {
+                tracing::error!(
+                    "pemulihan gagal (psql): {}",
+                    String::from_utf8_lossy(&hasil_tulis.stderr).trim()
+                );
+                return Err(GAGAL);
+            }
+        } else {
+            let hasil_tulis = tulis.wait_with_output().await.map_err(jalankan)?;
+            tracing::error!(
+                "pemulihan gagal (psql): {}",
+                String::from_utf8_lossy(&hasil_tulis.stderr).trim()
+            );
+            return Err(GAGAL);
+        }
+    } else {
+        // Tanpa COMMIT: hentikan psql, transaksinya dibatalkan server.
+        tulis.start_kill().ok();
+        let psql = tulis.wait_with_output().await.map_err(jalankan)?;
+        tracing::error!(
+            "pemulihan gagal: {} {}",
+            String::from_utf8_lossy(&hasil_baca.stderr).trim(),
+            String::from_utf8_lossy(&psql.stderr).trim()
+        );
+        return Err(GAGAL);
+    }
+    if let Err(e) = sqlx::migrate!("../migrations").run(&s.db).await {
+        tracing::error!("migrasi setelah pemulihan gagal: {e}");
+        return Err(ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "PEMULIHAN_MIGRASI_GAGAL",
+            "Data sudah dipulihkan, tetapi skema tidak bisa diperbarui. Lihat log sistem.",
+        ));
+    }
+    tracing::warn!("database dipulihkan dari cadangan ({byte} byte)");
+    // Sesi dan audit log ikut diganti isi cadangan; catatan ini masuk ke database yang baru.
+    catat(
+        &s.db,
+        Some(admin.user_id),
+        "sistem.pulihkan",
+        None,
+        json!({ "byte": byte }),
+        &ip,
+    )
+    .await
+    .ok();
+    Ok(ok(json!({ "pulih": true, "byte": byte })))
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/sistem/status", get(status))
         .route("/admin/sistem/log", get(log).delete(hapus_log))
         .route("/admin/sistem/cadangan", get(cadangan))
+        .route("/admin/sistem/pulihkan", post(pulihkan))
 }
 
 #[cfg(test)]
@@ -292,6 +462,59 @@ mod tests {
 
     use super::*;
     use crate::tes_util::*;
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn pulihkan_butuh_superadmin_konfirmasi_dan_file_dump(db: PgPool) {
+        buat_user(&db, "a@x.id", "superadmin").await;
+        let p = buat_user(&db, "p@x.id", "owner").await;
+        buat_tenant(&db, "W", p).await;
+        let (admin, pemilik) = (masuk(&db, "a@x.id").await, masuk(&db, "p@x.id").await);
+        let kirim_pulih = |cookie: String, konfirmasi: Option<&'static str>, isi: &'static [u8]| {
+            let db = db.clone();
+            async move {
+                let mut h = vec![("cookie".to_string(), format!("sesi={cookie}"))];
+                if let Some(k) = konfirmasi {
+                    h.push(("x-konfirmasi".into(), k.into()));
+                }
+                let app = crate::app(AppState::baru(db, false), "/tidak-ada");
+                let (st, _, b) = kirim_mentah(
+                    app,
+                    "POST",
+                    "/api/v1/admin/sistem/pulihkan",
+                    isi.to_vec(),
+                    h,
+                )
+                .await;
+                (
+                    st,
+                    b["error"]["kode"].as_str().unwrap_or_default().to_string(),
+                )
+            }
+        };
+        assert_eq!(
+            kirim_pulih(pemilik, Some("PULIHKAN"), b"PGDMP").await.0,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            kirim_pulih(admin.clone(), None, b"PGDMP").await,
+            (StatusCode::BAD_REQUEST, "KONFIRMASI_DIPERLUKAN".into())
+        );
+        assert_eq!(
+            kirim_pulih(admin.clone(), Some("pulihkan"), b"PGDMP")
+                .await
+                .0,
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            kirim_pulih(admin, Some("PULIHKAN"), b"DROP TABLE users;").await,
+            (StatusCode::UNPROCESSABLE_ENTITY, "BUKAN_CADANGAN".into())
+        );
+        let jumlah: i64 = sqlx::query_scalar("SELECT count(*) FROM users")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(jumlah, 2, "database tidak tersentuh");
+    }
 
     #[sqlx::test(migrations = "../migrations")]
     async fn hanya_superadmin_dan_log_tersimpan_bisa_dicari_lalu_dihapus(db: PgPool) {

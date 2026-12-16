@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Badge, Button, SelectDropdown } from '@idds/vue'
 import { Activity, AlertTriangle, Clock, Database, Download, HardDrive, RefreshCw, Trash2 } from '@lucide/vue'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import Bidang from './Bidang.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
@@ -57,6 +57,27 @@ const kolom = [
 const opsiTingkat = [{ value: '', label: 'Semua tingkat' }, { value: 'ERROR', label: 'Galat (ERROR)' }, { value: 'WARN', label: 'Peringatan (WARN)' }, { value: 'INFO', label: 'Info (log terbaru saja)' }]
 const warna = (t: string): 'error' | 'warning' | 'neutral' => (t === 'ERROR' ? 'error' : t === 'WARN' ? 'warning' : 'neutral')
 
+// Pemulihan mengganti SELURUH data dengan isi cadangan (termasuk sesi login); konfirmasi ketik + dialog.
+const berkas = shallowRef<File | null>(null)
+const ketik = ref('')
+const memulihkan = ref(false)
+async function pulihkan() {
+  const f = berkas.value
+  if (!f || ketik.value !== 'PULIHKAN' || memulihkan.value) return
+  if (!(await konfirmasi({ judul: 'Pulihkan database dari cadangan?', pesan: `Semua data sekarang diganti isi ${f.name}. Data yang masuk setelah cadangan dibuat akan hilang. Unduh cadangan terbaru dulu bila ragu.`, ok: 'Pulihkan sekarang', bahaya: true }))) return
+  memulihkan.value = true
+  try {
+    await api('/admin/sistem/pulihkan', { method: 'POST', body: f, headers: { 'Content-Type': 'application/octet-stream', 'X-Konfirmasi': ketik.value }, sukses: 'Database dipulihkan dari cadangan. Masuk lagi bila diminta.' })
+    ketik.value = ''
+    berkas.value = null
+  } catch {
+    // Galat sudah tampil sebagai toast (api).
+  } finally {
+    memulihkan.value = false
+  }
+  await muat()
+}
+
 async function hapus() {
   if (!(await konfirmasi({ judul: 'Hapus semua log tersimpan?', pesan: 'Log galat dan peringatan di database dihapus. Tindakan ini dicatat di audit log.', ok: 'Hapus log', bahaya: true }))) return
   await api('/admin/sistem/log', { method: 'DELETE', sukses: 'Log tersimpan dihapus.' }).catch(() => {})
@@ -75,8 +96,19 @@ async function hapus() {
 
     <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-cadangan">
       <h2 id="h-cadangan" class="text-lg font-semibold">Cadangan database</h2>
-      <p class="text-sm text-muted-foreground">Unduh salinan lengkap database (format <code>pg_dump</code>) dan simpan di tempat aman di luar server. Pulihkan dengan <code>pg_restore</code> (lihat docs/operasi.md). Setiap unduhan dicatat di audit log.</p>
+      <p class="text-sm text-muted-foreground">Unduh salinan lengkap database (format <code>pg_dump</code>) dan simpan di tempat aman di luar server. Pulihkan lewat formulir di bawah. Setiap unduhan dan pemulihan dicatat di audit log.</p>
       <div><a href="/api/v1/admin/sistem/cadangan" download data-testid="unduh-cadangan" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"><Download :size="18" aria-hidden="true" />Unduh cadangan database</a></div>
+      <form class="mt-2 flex flex-col gap-3 border-t pt-4" data-testid="pulihkan" @submit.prevent="pulihkan">
+        <h3 class="font-semibold">Pulihkan dari cadangan</h3>
+        <p class="text-sm text-muted-foreground">Unggah file <code>.dump</code> dari tombol di atas. <strong class="text-red-700">Seluruh data sekarang diganti</strong> isi cadangan dalam satu transaksi: bila file rusak, database tidak berubah. Pengguna mungkin perlu masuk lagi.</p>
+        <Bidang label="File cadangan (.dump)">
+          <input type="file" accept=".dump,application/octet-stream" required class="text-sm" data-testid="berkas-cadangan" @change="berkas = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+        </Bidang>
+        <Bidang label="Ketik PULIHKAN untuk konfirmasi">
+          <input v-model="ketik" autocomplete="off" required class="isian" data-testid="ketik-pulihkan" />
+        </Bidang>
+        <div><Button type="submit" class="bg-red-600 text-white hover:bg-red-700" :disabled="!berkas || ketik !== 'PULIHKAN' || memulihkan">{{ memulihkan ? 'Memulihkan…' : 'Pulihkan database' }}</Button></div>
+      </form>
     </section>
 
     <section class="flex flex-col gap-3" aria-labelledby="h-log">
