@@ -13,6 +13,7 @@ import Penjualan from './Penjualan.vue'
 import Data from './Data.vue'
 import Perhatian from './Perhatian.vue'
 import PerhatianUsaha from './PerhatianUsaha.vue'
+import SistemLog from './SistemLog.vue'
 import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
 import Stok from './Stok.vue'
@@ -124,6 +125,7 @@ onMounted(muatSaya)
         <Dasbor v-else @keluar="saya = false" />
       </template>
       <SystemSettings v-else-if="halaman === 'sistem'" @keluar="saya = false" />
+      <SistemLog v-else-if="halaman === 'sistem-log'" @keluar="saya = false" />
       <AdminPengguna v-else-if="halaman === 'admin-pengguna'" @keluar="saya = false" />
       <DasborAdmin v-else-if="halaman === 'dasbor-admin'" @keluar="saya = false" />
       <PerangkatSinkron v-else-if="halaman === 'perangkat'" @keluar="saya = false" />

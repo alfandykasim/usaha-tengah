@@ -11,6 +11,8 @@ Jadwalkan harian dengan cron, mis. `0 2 * * * cd /opt/usaha && DATABASE_URL=... 
 - **Salinan di server yang sama bukan cadangan sungguhan.** Salin folder cadangan ke tempat lain (disk luar, penyimpanan awan) secara berkala.
 - Neon/Supabase: tetap buat cadangan sendiri; fitur bawaan paket gratis terbatas.
 
+- **Dari web:** superadmin → **Sistem & log** → **Unduh cadangan database** (berkas `pg_dump` format custom; image produksi sudah berisi `pg_dump` 17). Cara termudah untuk Fly/Render.
+
 ## Pulihkan
 ```bash
 pg_restore -d "$DATABASE_URL" --clean --if-exists usaha-YYYYMMDD-HHMMSS.dump
@@ -19,6 +21,7 @@ pg_restore -d "$DATABASE_URL" --clean --if-exists usaha-YYYYMMDD-HHMMSS.dump
 
 ## Pemantauan
 - **Hidup/mati:** pantau `GET /health` dari luar (UptimeRobot, Better Stack, atau cron `curl -fsS`). `200` = sehat; `503` = database tidak terjangkau. Pemantau berkala juga mencegah hosting gratis tidur.
+- **Dari web:** superadmin → **Sistem & log**: versi, lama menyala, memori, ukuran database, jumlah galat 24 jam, dan log (galat/peringatan tersimpan 30 hari di database; log terbaru sejak server menyala). Tanpa terminal.
 - **Log:** server menulis ke stdout; tingkat diatur `RUST_LOG` (`info` bawaan). `docker compose -p container-usahaku -f docker/docker-compose.prod.yml logs -f app`.
 - **Disk database:** pantau ukuran (`SELECT pg_size_pretty(pg_database_size('usaha'))`); batas gratis Neon sekitar 1 GB.
 - Pelacak galat (mis. Sentry) belum dipasang; tambahkan bila pelanggan sudah banyak.

@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+## 0.0.3 — 2026-12-16
+
+- **Menu Sistem & log (#121):** superadmin memantau production tanpa terminal: status server (versi, lama menyala, memori, database, galat 24 jam), log galat/peringatan tersimpan 30 hari di database (termasuk panic) dan log terbaru sejak server menyala, dengan filter, pencarian, dan Unduh CSV; tombol **Unduh cadangan database** (`pg_dump`, image kini berisi `postgresql-client` 17). Endpoint `/admin/sistem/status|log|cadangan`; migrasi `0019`.
 ## 0.0.2 — 2026-12-16
 
 - **Pengaturan awal (#120):** server tanpa superadmin menampilkan form **Pengaturan awal** di halaman Masuk untuk membuat superadmin pertama lalu langsung masuk; setelah ada superadmin, form dan endpoint tertutup. Endpoint `GET|POST /auth/awal`.

@@ -163,6 +163,14 @@ await cek('landing: isi paket dipindah antarpaket (mouse)', async () => {
   harus((await paket.nth(0).getByRole('textbox', { name: 'Isi paket' }).count()) === 0, 'isi tidak pindah dari paket 1')
   harus((await paket.nth(1).getByRole('textbox', { name: 'Isi paket' }).count()) === 2, 'isi tidak masuk paket 2')
 })
+await cek('Sistem & log: status server tampil dan cadangan database bisa diunduh', async () => {
+  await p.goto(`${BASE}/panel/sistem-log`)
+  await p.getByText('Versi server').first().waitFor({ timeout: 8000 })
+  const r = await p.request.get(`${BASE}/api/v1/admin/sistem/cadangan`)
+  harus(r.status() === 200, `status cadangan ${r.status()}`)
+  const isi = await r.body()
+  harus(isi.subarray(0, 5).toString() === 'PGDMP', 'bukan berkas pg_dump')
+})
 await cek('Lihat sebagai pemilik: spanduk lalu Berhenti', async () => {
   await p.goto(`${BASE}/panel/tenant`)
   await p.getByRole('button', { name: /Lihat sebagai pemilik@uji.id/ }).click()
