@@ -52,6 +52,27 @@ export const kueri = (f: Filter, tambahan: Record<string, string> = {}) => {
   return q.toString()
 }
 
+/** Rentang sama panjang tepat sebelum `f` (mis. 1–15 Des → 16–30 Nov), untuk perbandingan. */
+export const periodeSebelumnya = (f: Filter): Filter => {
+  const hari = (s: string) => Date.parse(`${s}T00:00:00Z`) / 86_400_000
+  const iso = (h: number) => new Date(h * 86_400_000).toISOString().slice(0, 10)
+  const [a, b] = [hari(f.dari), hari(f.sampai)]
+  return { ...f, dari: iso(a - (b - a) - 1), sampai: iso(a - 1) }
+}
+
+/** Keterangan perubahan dibanding periode sebelumnya; kosong selama pembanding belum dimuat. */
+export const perubahan = (kini: number, lalu: number | undefined) => {
+  if (lalu === undefined) return ''
+  if (lalu === 0)
+    return kini === 0
+      ? 'Sama dengan periode sebelumnya'
+      : 'Periode sebelumnya Rp 0'
+  const p = Math.round(((kini - lalu) / Math.abs(lalu)) * 100)
+  return p === 0
+    ? 'Sama dengan periode sebelumnya'
+    : `${p > 0 ? '▲' : '▼'} ${Math.abs(p)}% dari periode sebelumnya`
+}
+
 // Untuk laporan tanpa tanggal (stok, piutang, utang): hanya usaha dan kantor.
 export const kueriKantor = (f: Filter) => {
   const q = new URLSearchParams()

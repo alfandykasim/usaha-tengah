@@ -411,6 +411,7 @@ async fn monitor_sync(
                    s.skema_versi,
                    CASE
                        WHEN k.id IS NULL THEN 'tanpa_kantor'
+                       WHEN NOT k.aktif THEN 'nonaktif'
                        WHEN s.terakhir_sinkron IS NULL THEN 'belum_sinkron'
                        WHEN s.terakhir_sinkron < now() - interval '24 hours' THEN 'terlambat'
                        ELSE 'terbaru'

@@ -7,9 +7,9 @@ import { computed, ref } from 'vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
-import { filterAwal, kueri, useMuat } from '@/lib/muat'
+import { filterAwal, kueri, perubahan, periodeSebelumnya, useMuat } from '@/lib/muat'
 
-interface Kantor { kantor_id: string; nama: string; terakhir_sinkron: string | null }
+interface Kantor { kantor_id: string; nama: string; terakhir_sinkron: string | null; aktif?: boolean }
 interface Ringkasan {
   data_per: Kantor[]
   total: { omzet: number; jumlah_transaksi: number; kas_masuk: number; kas_keluar: number }
@@ -29,6 +29,9 @@ const dep = [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, (
 const ringkasan = useMuat<Ringkasan>(() => `/laporan/ringkasan?${kueri(f.value)}`, dep, () => emit('keluar'))
 // Angka kartu dan tabel dasbor sama dengan ringkasan di aplikasi desktop (pemasukan = semua pembayaran masuk).
 const dasbor = useMuat<{ dasbor: Dasbor }>(() => `/laporan/dasbor?${kueri(f.value)}`, dep, () => emit('keluar'))
+// Periode sebelumnya yang sama panjang, untuk keterangan naik/turun di kartu (galatnya tidak menghalangi dasbor).
+const banding = useMuat<{ dasbor: Dasbor }>(() => `/laporan/dasbor?${kueri(periodeSebelumnya(f.value))}`, dep, () => emit('keluar'))
+const lalu = computed(() => banding.data.value?.dasbor)
 
 const galat = computed(() => ringkasan.galat.value || dasbor.galat.value)
 const d = computed(() => dasbor.data.value?.dasbor)
@@ -36,9 +39,9 @@ const kartu = computed(() => {
   const x = d.value
   if (!x) return []
   const daftar = [
-    { label: 'Pemasukan', nilai: rupiah(x.pemasukan), ikon: ArrowDownLeft, ket: `${x.transaksi} transaksi` },
-    { label: 'Pengeluaran', nilai: rupiah(x.pengeluaran), ikon: ArrowUpRight },
-    { label: 'Laba kotor penjualan', nilai: rupiah(x.laba_kotor), ikon: TrendingUp },
+    { label: 'Pemasukan', nilai: rupiah(x.pemasukan), ikon: ArrowDownLeft, ket: [`${x.transaksi} transaksi`, perubahan(x.pemasukan, lalu.value?.pemasukan)].filter(Boolean).join(' · ') },
+    { label: 'Pengeluaran', nilai: rupiah(x.pengeluaran), ikon: ArrowUpRight, ket: perubahan(x.pengeluaran, lalu.value?.pengeluaran) },
+    { label: 'Laba kotor penjualan', nilai: rupiah(x.laba_kotor), ikon: TrendingUp, ket: perubahan(x.laba_kotor, lalu.value?.laba_kotor) },
     { label: 'Piutang pelanggan', nilai: rupiah(x.piutang), ikon: Wallet },
   ]
   if (x.laundry_berjalan) daftar.push({ label: 'Laundry belum diambil', nilai: String(x.laundry_berjalan), ikon: Shirt })
@@ -51,7 +54,7 @@ const periode = computed(() => ringkasan.data.value?.periode ?? [])
 const tertinggi = computed(() => Math.max(1, ...periode.value.map((p) => p.omzet)))
 const hari = (p: string) => new Date(`${p}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
 const puncak = computed(() => periode.value.find((p) => p.omzet === tertinggi.value))
-const ulangi = () => Promise.all([ringkasan.muat(), dasbor.muat()])
+const ulangi = () => Promise.all([ringkasan.muat(), dasbor.muat(), banding.muat()])
 const modul = computed(() => d.value?.per_modul ?? [])
 const terlaris = computed(() => d.value?.terlaris ?? [])
 const menipis = computed(() => d.value?.stok_menipis ?? [])
@@ -66,7 +69,7 @@ const kolomTerlaris = [
 ]
 const kolomSinkron = [
   { label: 'Kantor', value: (k: Kantor) => k.nama },
-  { label: 'Sinkron terakhir', value: (k: Kantor) => (k.terakhir_sinkron ? new Date(k.terakhir_sinkron).toLocaleString('id-ID') : 'Belum pernah sinkron') },
+  { label: 'Sinkron terakhir', value: (k: Kantor) => (k.aktif === false ? 'Nonaktif (tidak disinkron)' : k.terakhir_sinkron ? new Date(k.terakhir_sinkron).toLocaleString('id-ID') : 'Belum pernah sinkron') },
 ]
 const kolomStok = [
   { label: 'Barang', value: (r: Dasbor['stok_menipis'][number]) => r.nama },
@@ -128,7 +131,7 @@ const kolomStok = [
     <section v-if="ringkasan.data.value?.data_per.length" data-testid="status-kantor">
       <TabelRekaman resource="dasbor-sinkron" label="sinkronisasi kantor" judul="Sinkronisasi kantor" :rows="ringkasan.data.value.data_per" :row-key="(k) => k.kantor_id" :columns="kolomSinkron">
         <template #field="{ column, value }">
-          <Badge v-if="column === 'Sinkron terakhir' && value === 'Belum pernah sinkron'" variant="warning" size="sm">{{ value }}</Badge>
+          <Badge v-if="column === 'Sinkron terakhir' && (value === 'Belum pernah sinkron' || value === 'Nonaktif (tidak disinkron)')" :variant="value === 'Belum pernah sinkron' ? 'warning' : 'neutral'" size="sm">{{ value }}</Badge>
           <template v-else>{{ value }}</template>
         </template>
       </TabelRekaman>

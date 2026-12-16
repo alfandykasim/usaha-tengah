@@ -25,9 +25,10 @@ async fn ringkasan(State(s): State<AppState>, _: Superadmin) -> Result<Json<Valu
              'serial_dicabut', (SELECT count(*) FROM serial_terdaftar WHERE status = 'dicabut'),
              'kantor', (SELECT count(*) FROM kantor k JOIN tenants t ON t.id = k.tenant_id WHERE t.aktif),
              'kantor_terikat', (SELECT count(*) FROM ikatan_sinkron),
-             'sinkron_terlambat', (SELECT count(*) FROM status_sinkron WHERE terakhir_sinkron < now() - interval '24 hours'),
+             'sinkron_terlambat', (SELECT count(*) FROM status_sinkron x JOIN kantor k ON k.id = x.kantor_id
+                                   WHERE k.aktif AND x.terakhir_sinkron < now() - interval '24 hours'),
              'belum_sinkron', (SELECT count(*) FROM kantor k JOIN tenants t ON t.id = k.tenant_id
-                               WHERE t.aktif AND NOT EXISTS (SELECT 1 FROM status_sinkron x WHERE x.kantor_id = k.id)),
+                               WHERE t.aktif AND k.aktif AND NOT EXISTS (SELECT 1 FROM status_sinkron x WHERE x.kantor_id = k.id)),
              'serial_segera', (SELECT COALESCE(json_agg(q), '[]'::json) FROM (
                  SELECT l.id, t.nama AS tenant, l.nama_di_serial AS nama, l.berakhir::date::text AS berakhir
                  FROM serial_terdaftar l JOIN tenants t ON t.id = l.tenant_id
@@ -53,11 +54,11 @@ const SQL_NOTIFIKASI: &str = r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.te
            UNION ALL
              SELECT 3, 'sinkron_terlambat', t.nama, t.id, 'Kantor ' || k.nama || ' belum mengirim data lebih dari 24 jam.'
              FROM status_sinkron x JOIN kantor k ON k.id = x.kantor_id JOIN tenants t ON t.id = k.tenant_id
-             WHERE t.aktif AND x.terakhir_sinkron < now() - interval '24 hours'
+             WHERE t.aktif AND k.aktif AND x.terakhir_sinkron < now() - interval '24 hours'
            UNION ALL
              SELECT 4, 'token_segera', t.nama, t.id, 'Token ' || p.nama || ' (' || k.nama || ') berakhir ' || p.berakhir::date || '.'
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
-             WHERE t.aktif AND p.dicabut_pada IS NULL AND p.berakhir >= now() AND p.berakhir < now() + interval '14 days'
+             WHERE t.aktif AND k.aktif AND p.dicabut_pada IS NULL AND p.berakhir >= now() AND p.berakhir < now() + interval '14 days'
            ) q"#;
 
 /// Hal yang perlu ditindak superadmin (dipakai halaman Dasbor dan email ringkasan harian).
@@ -174,5 +175,13 @@ mod tests {
         assert!(r["data"].as_array().unwrap().iter().all(|x| x["tenant_id"] == json!(tenant)));
         let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/perangkat", json!({}), Some(&admin)).await;
         assert_eq!(r["data"][0]["mesin"], "Kasir 1");
+        // Kantor nonaktif memang tidak lagi mengirim data: tidak dianggap terlambat, Monitor menandainya nonaktif.
+        sqlx::query("UPDATE kantor SET aktif = false").execute(&db).await.unwrap();
+        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/notifikasi", json!({}), Some(&admin)).await;
+        assert!(r["data"].as_array().unwrap().iter().all(|x| x["jenis"] != "sinkron_terlambat"), "{r}");
+        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/ringkasan", json!({}), Some(&admin)).await;
+        assert_eq!(r["data"]["sinkron_terlambat"], 0);
+        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/monitor-sinkron", json!({}), Some(&admin)).await;
+        assert_eq!(r["data"][0]["status"], "nonaktif");
     }
 }

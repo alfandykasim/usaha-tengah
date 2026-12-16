@@ -118,6 +118,7 @@ async function simpan() {
     await api(`/admin/pengguna/${item.id}/reset-kata-sandi`, {
       method: 'POST',
       body: JSON.stringify({ kata_sandi: sandi.value }),
+      sukses: `Kata sandi ${item.email} direset.`,
     })
     tutup()
     info.value = `Kata sandi ${item.email} sudah direset dan semua sesinya diakhiri.`
