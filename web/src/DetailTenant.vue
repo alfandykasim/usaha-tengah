@@ -7,6 +7,7 @@ import TabelRekaman from './components/TabelRekaman.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuStat from './components/KartuStat.vue'
 import TabHalaman from './components/TabHalaman.vue'
+import Bidang from './Bidang.vue'
 import KredensialSinkron from './KredensialSinkron.vue'
 import SerialTenant from './SerialTenant.vue'
 import { api, rupiah } from '@/lib/api'
@@ -18,6 +19,9 @@ interface Detail {
   aktif: boolean
   email_kontak: string | null
   telepon: string | null
+  paket: string
+  maks_kantor: number | null
+  aktif_sampai: string | null
   pengguna: { id: string; email: string; role: 'owner' | 'manajer'; aktif: boolean }[]
   kantor: { id: string; nama: string; terakhir_sinkron: string | null }[]
   serial: { id: string; nama: string; berakhir: string | null; status: string; maks_perangkat: number; perangkat_terpakai: number }[]
@@ -57,6 +61,27 @@ async function load() {
   }
 }
 
+// Paket langganan: isian disalin dari data saat dimuat; kosong = tanpa batas.
+const paket = ref({ nama: '', maks: '', sampai: '' })
+watch(data, (d) => d && (paket.value = { nama: d.paket, maks: d.maks_kantor ? String(d.maks_kantor) : '', sampai: d.aktif_sampai ?? '' }))
+const menyimpanPaket = ref(false)
+async function simpanPaket() {
+  if (menyimpanPaket.value) return
+  menyimpanPaket.value = true
+  try {
+    await api(`/admin/tenant/${encodeURIComponent(props.tenantId)}/paket`, {
+      method: 'PUT',
+      body: JSON.stringify({ paket: paket.value.nama, maks_kantor: paket.value.maks ? Number(paket.value.maks) : null, aktif_sampai: paket.value.sampai || null }),
+      sukses: 'Paket langganan disimpan.',
+    })
+    await load()
+  } catch (e) {
+    if ((e as { status?: number }).status === 401) emit('keluar')
+  } finally {
+    menyimpanPaket.value = false
+  }
+}
+
 async function tambahPemilik() {
   pesanPemilik.value = ''
   try {
@@ -92,6 +117,14 @@ watch(() => props.tenantId, load, { immediate: true })
               <div><dt class="text-muted-foreground">Email kontak</dt><dd>{{ data.email_kontak ?? '—' }}</dd></div>
               <div><dt class="text-muted-foreground">Telepon</dt><dd>{{ data.telepon ?? '—' }}</dd></div>
             </dl>
+            <form class="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-3" data-testid="form-paket" @submit.prevent="simpanPaket">
+              <h3 class="font-semibold sm:col-span-3">Paket langganan</h3>
+              <Bidang label="Nama paket"><input v-model="paket.nama" required maxlength="60" class="isian" /></Bidang>
+              <Bidang label="Batas kantor" hint="Kosong = tanpa batas."><input v-model="paket.maks" type="number" min="1" inputmode="numeric" class="isian" data-testid="paket-maks" /></Bidang>
+              <Bidang label="Berlaku sampai" hint="Kosong = tanpa batas waktu."><input v-model="paket.sampai" type="date" class="isian" /></Bidang>
+              <p class="text-sm text-muted-foreground sm:col-span-3">Kantor baru (aktivasi perangkat) ditolak bila batas tercapai atau paket berakhir. Kantor yang sudah ada tetap sinkron. Pemilik diberi tahu 14 hari sebelum berakhir.</p>
+              <div class="sm:col-span-3"><Button type="submit" :disabled="menyimpanPaket">Simpan paket</Button></div>
+            </form>
             <a :href="`/api/v1/admin/tenant/${encodeURIComponent(tenantId)}/ekspor`" download data-testid="ekspor-tenant" class="mt-4 inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent">Unduh semua data usaha (.json)</a>
           </section>
           <section v-if="pratinjau?.total" class="kartu p-5 lg:col-span-2" aria-labelledby="pratinjau-judul" data-testid="pratinjau">

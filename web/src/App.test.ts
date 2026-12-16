@@ -284,7 +284,9 @@ test('pemilik dapat menyimpan profil usaha dan nama di sidebar ikut berubah', as
       .value,
   ).toBe('Toko Lama')
   expect(w.get('button[type=submit]').attributes('disabled')).toBeDefined()
-  expect(w.get('[data-testid=ekspor-usaha]').attributes('href')).toBe('/api/v1/usaha/ekspor')
+  expect(w.get('[data-testid=ekspor-usaha]').attributes('href')).toBe(
+    '/api/v1/usaha/ekspor',
+  )
   await w.get('input[autocomplete=organization]').setValue('Toko Baru')
   await w.get('input[type=email]').setValue('toko@contoh.id')
   await w.get('form').trigger('submit')

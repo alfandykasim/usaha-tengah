@@ -205,6 +205,7 @@ async fn aktivasi(
             .await?
             .ok_or(KANTOR_BUKAN_MILIK_TENANT)?,
         None => {
+            crate::paket::pastikan_slot_kantor(&mut tx, tenant_id).await?;
             // Nama kantor unik per tenant: perangkat baru dengan nama yang sudah ada diberi nomor ("Pusat (2)").
             let mut nama = kantor_nama.to_string();
             let mut n = 1;

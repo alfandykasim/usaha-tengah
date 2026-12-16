@@ -5,7 +5,8 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
 | GET | `/admin/tenant` | superadmin | Daftar tenant. `P4` |
-| GET | `/admin/tenant/{id}` | superadmin | Detail profil, pengguna, kantor, dan serial satu tenant. `P30` |
+| GET | `/admin/tenant/{id}` | superadmin | Detail profil, pengguna, kantor, dan serial satu tenant; juga `paket`, `maks_kantor`, `aktif_sampai` (juga di daftar `/admin/tenant`). `P30` |
+| PUT | `/admin/tenant/{id}/paket` | superadmin | Body `{paket, maks_kantor?, aktif_sampai?}` (nama 1–60 karakter; `maks_kantor` ≥ 1 atau null = tanpa batas; `aktif_sampai` `YYYY-MM-DD` atau null). Salah → `422 PAKET_TIDAK_VALID`. Kantor baru (`POST /admin/tenant/{id}/sinkron/kantor` dan aktivasi perangkat yang membuat kantor) ditolak `403 BATAS_KANTOR` bila jumlah kantor = batas, `403 PAKET_BERAKHIR` bila `aktif_sampai` lewat. Sinkron kantor yang ada tetap diterima. Notifikasi `paket_segera` (14 hari) / `paket_berakhir`; pemilik mendapat catatan `paket` di `/laporan/perhatian`. Audit `tenant.paket`. |
 | POST | `/admin/tenant` | superadmin | Buat tenant dan akun pemilik (email + kata sandi sementara). `P4` |
 | GET | `/admin/pengguna` | superadmin | Daftar pemilik dan manajer lintas tenant. `P25` |
 | POST | `/admin/pengguna/{id}/reset-kata-sandi` | superadmin | Reset kata sandi satu akun tenant dan akhiri sesinya. `P25` |

@@ -14,6 +14,7 @@ mod kredensial;
 mod landing;
 mod laporan;
 mod lisensi;
+mod paket;
 mod pantau;
 mod pengaturan;
 mod pengguna;
@@ -94,6 +95,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(devlogin::routes())
         .merge(dua_langkah::routes())
         .merge(admin::routes())
+        .merge(paket::routes())
         .merge(system_settings::routes())
         .merge(email::routes())
         .merge(aplikasi::routes())

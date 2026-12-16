@@ -467,6 +467,7 @@ async fn create_office(
     state.sinkron_key.as_ref().ok_or(UNAVAILABLE)?;
     let name = name(&input.nama)?;
     let mut tx = state.db.begin().await?;
+    crate::paket::pastikan_slot_kantor(&mut tx, tenant).await?;
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO kantor (tenant_id, nama) SELECT id, $2 FROM tenants WHERE id = $1 AND aktif RETURNING id",
     )

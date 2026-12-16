@@ -30,6 +30,18 @@ export const JENIS: Record<
     mendesak: true,
     tab: 'sinkron',
   },
+  paket_berakhir: {
+    label: 'Paket berakhir',
+    ikon: ShieldAlert,
+    mendesak: true,
+    tab: 'ringkasan',
+  },
+  paket_segera: {
+    label: 'Paket segera berakhir',
+    ikon: CalendarClock,
+    mendesak: false,
+    tab: 'ringkasan',
+  },
   token_segera: {
     label: 'Token segera berakhir',
     ikon: KeyRound,
