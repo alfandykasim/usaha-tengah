@@ -1,5 +1,6 @@
 //! Ringkasan harian lewat email (butuh SMTP aktif dan opsi "ringkasan harian"): superadmin menerima daftar
-//! "Perlu perhatian"; pemilik menerima barang yang menipis dan kantor yang belum mengirim data > 24 jam.
+//! "Perlu perhatian"; pemilik menerima "Perlu perhatian" usahanya (barang menipis, kantor yang belum mengirim data
+//! > 24 jam, selisih uang laci shift), sama dengan yang tampil di web.
 //! Satu email per akun per hari (tanggal WIB); tanpa isi tidak ada email.
 use std::time::Duration;
 
@@ -10,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     api::ApiError,
     email::{kirim, muat},
-    laporan::SQL_STOK,
+    laporan::daftar_perhatian,
     pantau::daftar_notifikasi,
     AppState,
 };
@@ -18,28 +19,21 @@ use crate::{
 const JAM_KIRIM_WIB: i32 = 7;
 
 async fn isi_pemilik(s: &AppState, user: Uuid) -> Result<Vec<String>, ApiError> {
-    let usaha: Vec<(Uuid, String)> = sqlx::query_as(
-        "SELECT t.id, t.nama FROM tenants t JOIN tenant_anggota a ON a.tenant_id = t.id WHERE a.user_id = $1 AND t.aktif ORDER BY t.nama",
+    let usaha: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT t.id FROM tenants t JOIN tenant_anggota a ON a.tenant_id = t.id WHERE a.user_id = $1 AND t.aktif ORDER BY t.id",
     )
     .bind(user)
     .fetch_all(&s.db)
     .await?;
-    let mut baris = Vec::new();
-    for (id, nama) in usaha {
-        let stok: Value = sqlx::query_scalar(SQL_STOK).bind(vec![id]).bind(None::<Uuid>).fetch_one(&s.db).await?;
-        for p in stok.as_array().into_iter().flatten().filter(|p| p["menipis"] == true) {
-            baris.push(format!("{nama} · Stok {} tinggal {} (minimum {}).", p["nama"].as_str().unwrap_or("?"), p["stok"], p["min_stok"]));
-        }
-        let lambat: Vec<String> = sqlx::query_scalar(
-            "SELECT k.nama FROM status_sinkron x JOIN kantor k ON k.id = x.kantor_id
-             WHERE k.tenant_id = $1 AND x.terakhir_sinkron < now() - interval '24 hours' ORDER BY k.nama",
-        )
-        .bind(id)
-        .fetch_all(&s.db)
-        .await?;
-        baris.extend(lambat.into_iter().map(|k| format!("{nama} · Kantor {k} belum mengirim data lebih dari 24 jam.")));
+    if usaha.is_empty() {
+        return Ok(Vec::new());
     }
-    Ok(baris)
+    let teks = |n: &Value, k: &str| n[k].as_str().unwrap_or("").to_string();
+    Ok(daftar_perhatian(&s.db, &usaha)
+        .await?
+        .iter()
+        .map(|n| format!("{} · {}: {}", teks(n, "tenant"), teks(n, "kantor"), teks(n, "pesan")))
+        .collect())
 }
 
 /// Mengirim ringkasan yang belum terkirim hari ini bila jam WIB sudah ≥ `jam_mulai`; mengembalikan jumlah email terkirim.

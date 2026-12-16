@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { Bell, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { version as versi } from '../package.json'
 import MerekAplikasi from './components/MerekAplikasi.vue'
@@ -8,7 +8,7 @@ import { aplikasi } from '@/lib/aplikasi'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'perhatian' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'perhatian' | 'perhatian-usaha' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -70,6 +70,7 @@ const menuPemilik = [
   { id: 'booking' as const, label: 'Booking', ikon: CalendarClock },
   { id: 'data' as const, label: 'Semua data', ikon: Database },
   { id: 'keuangan' as const, label: 'Laporan keuangan', ikon: Receipt },
+  { id: 'perhatian-usaha' as const, label: 'Perlu perhatian', ikon: BellRing },
   { id: 'kantor' as const, label: 'Kantor', ikon: Building2 },
 ]
 const menuKelola = [
@@ -102,6 +103,18 @@ function pilih(h: Halaman) {
   emit('pilih', h)
   terbuka.value = false
 }
+
+// Lonceng pemilik/manajer: jumlah catatan Perlu perhatian, dihitung saat panel dibuka dan saat halamannya dibuka.
+const jumlahPerhatian = ref(0)
+function hitungPerhatian() {
+  if (props.role === 'superadmin') return
+  api<unknown>('/laporan/perhatian')
+    .then((d) => (jumlahPerhatian.value = Array.isArray(d) ? d.length : 0))
+    .catch(() => {})
+}
+onMounted(hitungPerhatian)
+watch(() => props.halaman, (h) => h === 'perhatian-usaha' && hitungPerhatian())
+const labelLonceng = computed(() => (jumlahPerhatian.value ? `Perlu perhatian: ${jumlahPerhatian.value} catatan` : 'Perlu perhatian: tidak ada catatan'))
 
 async function keluar() {
   await api('/auth/logout', { method: 'POST' }).catch(() => {})
@@ -171,10 +184,18 @@ async function keluar() {
           <ChevronRight :size="14" class="text-muted-foreground" aria-hidden="true" />
           <span class="truncate font-semibold" aria-current="page">{{ judul }}</span>
         </nav>
+        <button v-if="role !== 'superadmin'" type="button" class="relative inline-flex rounded-lg p-2 hover:bg-accent" :aria-label="labelLonceng" :title="labelLonceng" data-testid="lonceng" @click="pilih('perhatian-usaha')">
+          <Bell :size="20" aria-hidden="true" />
+          <span v-if="jumlahPerhatian" class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" aria-hidden="true">{{ jumlahPerhatian > 99 ? '99+' : jumlahPerhatian }}</span>
+        </button>
         <Badge variant="brand" size="sm">{{ namaPeran[role] }}</Badge>
       </header>
       <header v-else class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4" data-testid="bilah-mobile">
         <p class="min-w-0 flex-1 truncate font-semibold" data-testid="judul-halaman">{{ judul }}</p>
+        <button v-if="role !== 'superadmin'" type="button" class="relative grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent" :aria-label="labelLonceng" data-testid="lonceng" @click="pilih('perhatian-usaha')">
+          <Bell :size="20" aria-hidden="true" />
+          <span v-if="jumlahPerhatian" class="absolute top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" aria-hidden="true">{{ jumlahPerhatian > 99 ? '99+' : jumlahPerhatian }}</span>
+        </button>
         <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ namaPeran[role] }}</Badge>
       </header>
       <slot name="spanduk" />

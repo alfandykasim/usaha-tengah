@@ -150,7 +150,7 @@ const SQL_KATEGORI: &str = per_barang!(
 );
 
 /// Penjualan per kasir (nota batal dihitung terpisah) dan riwayat shift beserta selisih uang laci.
-const SQL_KASIR: &str = concat!(
+pub(super) const SQL_KASIR: &str = concat!(
     "WITH t AS (
        SELECT d.kantor_id, d.row_id, d.data->>'user_id' AS uid, angka(d.data->>'amount') AS jumlah,
               COALESCE(d.data->>'voided_at', '') <> '' AS batal
