@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Receipt, Shi
 import { Alert, Badge, Button } from '@idds/vue'
 import { computed, ref } from 'vue'
 import TabelRekaman from './components/TabelRekaman.vue'
+import GrafikBatang from './components/GrafikBatang.vue'
 import FilterLaporan from './FilterLaporan.vue'
 import { rupiah } from '@/lib/api'
 import { filterAwal, kueri, perubahan, periodeSebelumnya, useMuat } from '@/lib/muat'
@@ -26,11 +27,16 @@ interface Dasbor {
 const emit = defineEmits<{ keluar: [] }>()
 const f = ref(filterAwal())
 const dep = [() => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId]
-const ringkasan = useMuat<Ringkasan>(() => `/laporan/ringkasan?${kueri(f.value)}`, dep, () => emit('keluar'))
+const kelompok = ref<'hari' | 'minggu' | 'bulan'>('hari')
+const KELOMPOK = [{ nilai: 'hari', label: 'Harian' }, { nilai: 'minggu', label: 'Mingguan' }, { nilai: 'bulan', label: 'Bulanan' }] as const
+const ringkasan = useMuat<Ringkasan>(() => `/laporan/ringkasan?${kueri(f.value, { kelompok: kelompok.value })}`, [...dep, kelompok], () => emit('keluar'))
 // Angka kartu dan tabel dasbor sama dengan ringkasan di aplikasi desktop (pemasukan = semua pembayaran masuk).
 const dasbor = useMuat<{ dasbor: Dasbor }>(() => `/laporan/dasbor?${kueri(f.value)}`, dep, () => emit('keluar'))
 // Periode sebelumnya yang sama panjang, untuk keterangan naik/turun di kartu (galatnya tidak menghalangi dasbor).
 const banding = useMuat<{ dasbor: Dasbor }>(() => `/laporan/dasbor?${kueri(periodeSebelumnya(f.value))}`, dep, () => emit('keluar'))
+// Omzet kasir per kantor; grafik hanya tampil bila usaha punya lebih dari satu kantor.
+const perKantor = useMuat<{ baris: { nama: string; penjualan: number }[] }>(() => `/laporan/penjualan?${kueri(f.value, { per: 'kantor' })}`, dep, () => emit('keluar'))
+const grafikKantor = computed(() => (perKantor.data.value?.baris ?? []).map((b) => ({ label: b.nama, nilai: b.penjualan })))
 const lalu = computed(() => banding.data.value?.dasbor)
 
 const galat = computed(() => ringkasan.galat.value || dasbor.galat.value)
@@ -52,9 +58,13 @@ const kartu = computed(() => {
 const NAMA_MODUL: Record<string, string> = { kasir: 'Penjualan kasir', paket: 'Paket & member', laundry: 'Laundry', kos: 'Sewa kos', booking: 'Booking', umum: 'Pemasukan lain', saldo: 'Isi saldo member' }
 const periode = computed(() => ringkasan.data.value?.periode ?? [])
 const tertinggi = computed(() => Math.max(1, ...periode.value.map((p) => p.omzet)))
-const hari = (p: string) => new Date(`${p}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+const hari = (p: string) =>
+  p.length === 7
+    ? new Date(`${p}-01T00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+    : `${kelompok.value === 'minggu' ? 'Minggu ' : ''}${new Date(`${p}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`
+const labelSumbu = (p: string) => (p.length === 7 ? new Date(`${p}-01T00:00`).toLocaleDateString('id-ID', { month: 'short' }) : p.slice(8))
 const puncak = computed(() => periode.value.find((p) => p.omzet === tertinggi.value))
-const ulangi = () => Promise.all([ringkasan.muat(), dasbor.muat(), banding.muat()])
+const ulangi = () => Promise.all([ringkasan.muat(), dasbor.muat(), banding.muat(), perKantor.muat()])
 const modul = computed(() => d.value?.per_modul ?? [])
 const terlaris = computed(() => d.value?.terlaris ?? [])
 const menipis = computed(() => d.value?.stok_menipis ?? [])
@@ -93,7 +103,10 @@ const kolomStok = [
 
     <section v-if="periode.length" class="kartu p-5" aria-labelledby="h-tren" data-testid="tren">
       <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="h-tren" class="text-lg font-semibold">Omzet per hari</h2>
+        <h2 id="h-tren" class="text-lg font-semibold">Tren omzet</h2>
+        <div class="flex gap-1" role="group" aria-label="Kelompokkan per">
+          <Button v-for="k in KELOMPOK" :key="k.nilai" size="sm" :hierarchy="kelompok === k.nilai ? 'primary' : 'secondary'" :aria-pressed="kelompok === k.nilai" :data-testid="`kelompok-${k.nilai}`" @click="kelompok = k.nilai">{{ k.label }}</Button>
+        </div>
         <p v-if="puncak" class="text-sm text-muted-foreground">Tertinggi <strong class="text-foreground tabular-nums">{{ rupiah(puncak.omzet) }}</strong> pada {{ hari(puncak.periode) }}</p>
       </div>
       <div class="overflow-x-auto pb-1">
@@ -103,13 +116,15 @@ const kolomStok = [
             <div class="flex h-36 items-end justify-center border-b bg-muted/60 px-1 sm:h-48" aria-hidden="true">
               <div class="w-full max-w-9 rounded-t bg-primary" :style="{ height: `${Math.max(0, (p.omzet / tertinggi) * 100)}%` }"></div>
             </div>
-            <span class="pt-1 text-xs text-muted-foreground" aria-hidden="true">{{ p.periode.slice(8) }}</span>
+            <span class="pt-1 text-xs text-muted-foreground" aria-hidden="true">{{ labelSumbu(p.periode) }}</span>
           </li>
         </ul>
       </div>
     </section>
 
     <p v-else-if="ringkasan.data.value" class="kartu p-5 text-sm text-muted-foreground">Belum ada data omzet pada periode ini.</p>
+
+    <GrafikBatang v-if="grafikKantor.length > 1" judul="Omzet kasir per kantor" :data="grafikKantor" :format="rupiah" data-testid="grafik-kantor" />
 
     <div v-if="modul.length || terlaris.length || menipis.length" class="grid gap-5 lg:grid-cols-2">
       <section v-if="modul.length" class="min-w-0" data-testid="per-modul">
