@@ -17,7 +17,7 @@ defineEmits<{ tutup: [] }>()
       <h2 id="p-masuk" class="text-lg font-semibold">1. Masuk</h2>
       <p>Buka alamat server pusat di peramban, isi <strong>email</strong> dan <strong>kata sandi</strong>, lalu tekan <strong>Masuk</strong>. Akun pemilik dibuatkan oleh penjual aplikasi dengan kata sandi sementara; ganti segera setelah masuk pertama kali.</p>
       <figure><img src="/panduan/masuk.png" alt="Halaman Masuk dengan isian email dan kata sandi" class="rounded border" /></figure>
-      <p class="text-sm text-gray-600">Bila muncul "Terlalu banyak percobaan", tunggu beberapa menit lalu coba lagi. Lupa kata sandi? Hubungi pemilik usaha atau superadmin untuk mereset kata sandi.</p>
+      <p class="text-sm text-muted-foreground">Bila muncul "Terlalu banyak percobaan", tunggu beberapa menit lalu coba lagi. Lupa kata sandi? Hubungi pemilik usaha atau superadmin untuk mereset kata sandi.</p>
     </section>
 
     <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sandi">

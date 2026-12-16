@@ -40,8 +40,8 @@ async function kirim() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-[#faf7fd]">
-    <header class="border-b bg-white">
+  <div class="min-h-dvh bg-muted">
+    <header class="border-b bg-background">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
         <span class="font-bold"><MerekAplikasi /></span>
         <Button hierarchy="tertiary" size="sm" :prefix-icon="ArrowLeft" @click="emit('kembali')">Kembali ke Masuk</Button>
