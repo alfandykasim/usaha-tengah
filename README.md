@@ -170,6 +170,95 @@ curl localhost:3000/health
 
 Panduan lengkap, cadangan, dan pembaruan: [docker/README.md](docker/README.md), [docs/deploy.md](docs/deploy.md), [docs/operasi.md](docs/operasi.md).
 
+## Deploy ke Fly.io
+
+Konfigurasi sudah ada di [`fly.toml`](fly.toml) (app `usaha-tengah`, wilayah Singapura `sin`, port 3000). Jalankan semua perintah dari root repo dan ganti:
+
+- `<app>`: nama app (unik di seluruh Fly; `fly launch` menyimpannya di `fly.toml`),
+- `<org>`: slug organisasi Fly Anda (lihat `fly orgs list`),
+- `<email>`: email akun superadmin.
+
+**1. Pasang flyctl dan masuk** (sekali per komputer)
+
+```bash
+curl -L https://fly.io/install.sh | sh
+export PATH="$HOME/.fly/bin:$PATH"    # tambahkan juga baris ini ke ~/.zshrc atau ~/.bashrc
+fly auth login
+```
+
+**2. Pertama kali: buat app dan database**
+
+```bash
+fly launch --no-deploy --copy-config --no-db --name <app> --org <org>   # app dari fly.toml, belum di-deploy
+fly mpg create --plan dev-256 --name <app>-db --region sin --org <org>   # paket Developer (termurah); catat ID cluster
+fly mpg attach <id-cluster> -a <app>                                     # mengisi rahasia DATABASE_URL
+```
+
+Keluaran `fly mpg create` memuat kata sandi database: jangan dibagikan. Daftar paket dan harganya: `fly mpg plans`.
+
+**3. Isi rahasia**
+
+```bash
+KUNCI=$(openssl rand -hex 32); echo "$KUNCI"    # salin kunci ini ke pengelola kata sandi SEKARANG
+fly secrets set -a <app> KUNCI_ENKRIPSI_SINKRON="$KUNCI" PUBLIC_URL=https://<app>.fly.dev PROXY_TERPERCAYA=true
+unset KUNCI
+```
+
+> **Cadangkan kunci enkripsi di luar Fly** (pengelola kata sandi, atau kertas di tempat aman). Fly tidak bisa menampilkannya lagi. Kunci ini wajib untuk sinkron desktop, kata sandi SMTP, dan verifikasi dua langkah; bila hilang atau diganti, semua yang sudah terenkripsi dengannya tidak bisa dibaca lagi.
+
+Opsional, untuk tombol **Buat serial** (isi berkas tidak tampil di layar; jangan ditampilkan atau di-commit):
+
+```bash
+fly secrets set -a <app> KUNCI_PENERBIT_SERIAL="$(cat ~/.usahaku/serial-signing.key)"
+```
+
+**4. Bangun dan deploy**
+
+Image dibangun di komputer sendiri, bukan di server Fly, karena dependensi `usahaku-protocol` ada di repo privat dan butuh ssh-agent.
+
+```bash
+ssh-add                                         # kunci SSH yang punya akses ke repo UsahaKu
+docker/build.sh                                 # membangun image usaha-pusat:production
+fly deploy --local-only --image usaha-pusat:production --ha=false -a <app>
+curl https://<app>.fly.dev/health               # sehat: {"data":{"status":"ok","db":"ok"}}
+fly logs -a <app>                               # bila gagal; Ctrl+C untuk berhenti
+```
+
+**5. Akun superadmin pertama**
+
+```bash
+read -rs SANDI    # ketik kata sandi superadmin (minimal 8 karakter, tidak tampil), lalu Enter
+printf '%s\n' "$SANDI" | fly ssh console -a <app> -C "/app/usaha-pusat buat-superadmin <email>"; unset SANDI
+```
+
+Buka `https://<app>.fly.dev`, masuk dengan akun itu, lalu nyalakan verifikasi dua langkah di **Keamanan akun**. Ponsel superadmin hilang:
+
+```bash
+fly ssh console -a <app> -C "/app/usaha-pusat reset-2fa <email>"
+```
+
+`fly ssh console` butuh mesin yang menyala. Bila mesin sedang tidur, bangunkan dulu dengan `curl https://<app>.fly.dev/health`.
+
+**Memperbarui versi**
+
+```bash
+git switch main && git pull
+fly mpg backup create <id-cluster>              # cadangan dulu; cek selesai dengan: fly mpg backup list <id-cluster>
+docker/build.sh
+fly deploy --local-only --image usaha-pusat:production --ha=false -a <app>
+```
+
+Migrasi database berjalan otomatis saat server mulai. Cadangan rutin dan pemulihan: [docs/operasi.md](docs/operasi.md) (dari komputer Anda, database Fly hanya bisa dijangkau lewat `fly mpg proxy <id-cluster>`).
+
+**Biaya dan batas**
+
+- `min_machines_running = 0` di `fly.toml` membuat mesin tidur saat sepi (lebih hemat; permintaan pertama sesudahnya lambat beberapa detik). Akibatnya **ringkasan harian 07.00 WIB bisa terlewat**. Bila email ringkasan dipakai, ubah ke `1` lalu deploy ulang.
+- Kredit awal Fly tanpa kartu kredit menghentikan mesin 5 menit setelah menyala. Untuk pemakaian sungguhan, tambahkan kartu.
+- Database Managed Postgres ditagih per bulan sesuai paket.
+- Alamat server disimpan di setiap UsahaKu desktop. Bila ingin memakai domain sendiri, pasang sebelum menyambungkan kantor (lihat [docs/deploy.md](docs/deploy.md) bagian 0).
+
+Hosting lain (Render, Cloud Run dengan Neon, server sendiri): [docs/deploy.md](docs/deploy.md).
+
 ## Pemecahan masalah pengembangan
 
 | Gejala | Tindakan |

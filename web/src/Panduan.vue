@@ -21,10 +21,29 @@ defineEmits<{ tutup: [] }>()
     </section>
 
     <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sandi">
-      <h2 id="p-sandi" class="text-lg font-semibold">2. Ganti kata sandi dan verifikasi dua langkah</h2>
-      <p>Tekan <strong>Keamanan akun</strong> di sidebar, isi kata sandi lama, kata sandi baru (minimal 8 karakter, harus berbeda), dan ulangi kata sandi baru, lalu <strong>Simpan</strong>. Setelah diganti, perangkat lain yang masih masuk dengan akun ini otomatis keluar.</p>
+      <h2 id="p-sandi" class="text-lg font-semibold">2. Keamanan akun: kata sandi dan verifikasi dua langkah</h2>
+      <p>Tekan <strong>Keamanan akun</strong> di sidebar (di ponsel: tab <strong>Lainnya</strong>). Halaman ini berisi dua bagian: <strong>Ganti kata sandi</strong> dan <strong>Verifikasi dua langkah</strong>.</p>
+      <h3 class="font-medium">Ganti kata sandi</h3>
+      <p>Isi kata sandi lama, kata sandi baru (minimal 8 karakter, harus berbeda), dan ulangi kata sandi baru, lalu <strong>Simpan</strong>. Setelah diganti, perangkat lain yang masih masuk dengan akun ini otomatis keluar.</p>
       <figure><img src="/panduan/ganti-sandi.png" alt="Formulir ganti kata sandi" class="rounded border" /></figure>
-      <p><strong>Verifikasi dua langkah</strong> (disarankan, terutama untuk superadmin): di halaman yang sama tekan <strong>Siapkan verifikasi dua langkah</strong>, pindai kode QR dengan aplikasi autentikator di ponsel (Google Authenticator, Microsoft Authenticator, Aegis), lalu masukkan kode 6 digit dan tekan <strong>Aktifkan</strong>. Sejak itu, setelah kata sandi benar, halaman Masuk meminta kode dari aplikasi tersebut. Ponsel hilang? Pemilik dan manajer minta superadmin menekan <strong>Reset 2FA</strong> di menu Pengguna; superadmin direset dari server dengan <code>usaha-pusat reset-2fa email</code>.</p>
+      <h3 class="font-medium">Menyalakan verifikasi dua langkah (2FA)</h3>
+      <p>Dengan verifikasi dua langkah, masuk butuh kata sandi <em>dan</em> kode 6 digit dari aplikasi di ponsel Anda. Kodenya berganti setiap 30 detik, jadi orang yang mengetahui kata sandi Anda tetap tidak bisa masuk. Disarankan untuk semua akun, terutama superadmin.</p>
+      <ol class="list-decimal pl-6">
+        <li>Pasang aplikasi autentikator gratis di ponsel: <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong>, atau <strong>Aegis</strong>.</li>
+        <li>Di halaman <strong>Keamanan akun</strong>, tekan <strong>Siapkan verifikasi dua langkah</strong>. Kode QR muncul.</li>
+        <li>Di aplikasi autentikator, pilih tambah akun lalu pindai kode QR itu. Kamera tidak bisa memindai? Ketik kunci huruf yang tampil di bawah kode QR.</li>
+        <li>Aplikasi menampilkan kode 6 digit. Ketik kode itu di isian <strong>Kode 6 digit</strong>, lalu tekan <strong>Aktifkan</strong>. Status berubah menjadi <strong>Aktif</strong>, dan akun ini otomatis keluar dari perangkat lain.</li>
+      </ol>
+      <figure><img src="/panduan/dua-langkah.png" alt="Kartu Verifikasi dua langkah: langkah memindai kode QR (disamarkan di gambar ini), kunci teks, isian Kode 6 digit, serta tombol Aktifkan dan Batal" class="rounded border" /></figure>
+      <h3 class="font-medium">Masuk setelah verifikasi dua langkah aktif</h3>
+      <p>Isi email dan kata sandi seperti biasa. Halaman berikutnya meminta <strong>Kode verifikasi</strong>: buka aplikasi autentikator, ketik kode 6 digit untuk akun ini, lalu tekan <strong>Verifikasi</strong>. Kode selalu salah? Pastikan jam ponsel diatur otomatis. Halaman kode berlaku 5 menit; setelah 5 kode salah, tunggu sekitar 15 menit lalu masuk lagi dari awal.</p>
+      <h3 class="font-medium">Mematikan atau pindah ponsel</h3>
+      <p>Di <strong>Keamanan akun</strong>, ketik kode dari aplikasi autentikator di isian <strong>Kode dari aplikasi autentikator</strong>, lalu tekan <strong>Matikan verifikasi dua langkah</strong>. Kode diminta supaya orang yang hanya tahu kata sandi Anda tidak bisa mematikannya. Ganti ponsel dan yang lama masih ada? Matikan dengan kode dari ponsel lama, lalu siapkan lagi di ponsel baru.</p>
+      <h3 class="font-medium">Ponsel hilang atau aplikasi terhapus</h3>
+      <ul class="list-disc pl-6">
+        <li><strong>Pemilik dan manajer</strong>: hubungi superadmin (penyedia aplikasi). Setelah memastikan itu memang Anda, superadmin menekan <strong>Reset 2FA</strong> pada akun Anda di menu <strong>Pengguna</strong>. Anda lalu bisa masuk dengan kata sandi saja; segera siapkan verifikasi dua langkah lagi.</li>
+        <li><strong>Akun superadmin</strong> direset oleh pengelola server dengan perintah <code>usaha-pusat reset-2fa &lt;email&gt;</code> (lihat README bagian Deploy ke Fly.io).</li>
+      </ul>
     </section>
 
     <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-laporan">
@@ -37,30 +56,57 @@ defineEmits<{ tutup: [] }>()
         <li><strong>Data terakhir tersinkron</strong>: kapan tiap kantor terakhir mengirim data. Laporan hanya sebaru data yang sudah dikirim aplikasi di kantor.</li>
       </ul>
       <figure><img src="/panduan/laporan.png" alt="Dasbor pemilik dengan filter periode, kartu pemasukan, pengeluaran, laba kotor, piutang, dan grafik omzet" class="rounded border" /></figure>
-      <p>Menu <strong>Laporan keuangan</strong> memuat tab: <strong>Laba rugi</strong> (penjualan, retur, harga pokok, biaya usaha; urutan dan posnya sama dengan laporan di aplikasi desktop), <strong>Transaksi</strong> (200 terbaru), <strong>Pembelian</strong>, <strong>Piutang pelanggan</strong>, <strong>Utang supplier</strong> (dikelompokkan umur 0–30, 31–60, dan di atas 60 hari), <strong>Arus kas</strong>, <strong>Saldo kas</strong>, <strong>Per barang</strong>, <strong>Per kategori</strong>, <strong>Jam ramai</strong>, <strong>Kasir &amp; shift</strong>, <strong>Pajak</strong>, dan <strong>Kerugian barang</strong>. Semuanya dari data yang sudah dikirim aplikasi di kantor. Bila akun Anda memegang lebih dari satu usaha, filter <strong>Usaha</strong> muncul: pilih <em>Semua usaha (gabungan)</em> untuk menjumlahkan laporan semua usaha, atau satu usaha saja. Serial dan sambungan sinkron tetap terpisah per usaha. Pada Penjualan, Laporan keuangan, Kas, Stok, Produk, Pelanggan, dan Semua data, tekan <strong>Unduh CSV (Excel)</strong> untuk membuka tabel di Excel (di Semua data yang diunduh adalah seluruh tabel sesuai filter, sampai 50.000 baris, bukan hanya halaman yang tampil), atau <strong>Cetak / simpan PDF</strong> lalu pilih Simpan sebagai PDF. Perbandingan antar kantor ada di Penjualan → Per kantor. Tab <strong>Laundry</strong> (omzet, pesanan express dan terlambat, kilo, upah borongan karyawan), <strong>Sewa kos</strong> (sewa diterima, ditagih, belum dibayar, per kamar), dan <strong>Booking</strong> (jadwal selesai, batal, tidak datang, per kapster dan layanan) angkanya sama dengan laporan di aplikasi desktop.</p>
+      <p>Menu <strong>Laporan keuangan</strong> memuat tab: <strong>Laba rugi</strong> (penjualan, retur, harga pokok, biaya usaha; urutan dan posnya sama dengan laporan di aplikasi desktop), <strong>Transaksi</strong> (200 terbaru), <strong>Pembelian</strong>, <strong>Piutang pelanggan</strong>, <strong>Utang supplier</strong> (dikelompokkan umur 0–30, 31–60, dan di atas 60 hari), <strong>Arus kas</strong>, <strong>Saldo kas</strong>, <strong>Per barang</strong>, <strong>Per kategori</strong>, <strong>Jam ramai</strong>, <strong>Kasir &amp; shift</strong>, <strong>Pajak</strong>, dan <strong>Kerugian barang</strong>. Semuanya dari data yang sudah dikirim aplikasi di kantor. Bila akun Anda memegang lebih dari satu usaha, filter <strong>Usaha</strong> muncul: pilih <em>Semua usaha (gabungan)</em> untuk menjumlahkan laporan semua usaha, atau satu usaha saja. Serial dan sambungan sinkron tetap terpisah per usaha. Perbandingan antar kantor ada di Penjualan → Per kantor. Tab <strong>Laundry</strong> (omzet, pesanan express dan terlambat, kilo, upah borongan karyawan), <strong>Sewa kos</strong> (sewa diterima, ditagih, belum dibayar, per kamar), dan <strong>Booking</strong> (jadwal selesai, batal, tidak datang, per kapster dan layanan) angkanya sama dengan laporan di aplikasi desktop.</p>
+    </section>
+
+    <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-ekspor">
+      <h2 id="p-ekspor" class="text-lg font-semibold">4. Unduh CSV (Excel) dan cetak PDF</h2>
+      <p>Tombol <strong>Unduh CSV (Excel)</strong> dan <strong>Cetak / simpan PDF</strong> ada di bagian atas halaman <strong>Penjualan</strong>, <strong>Kas</strong>, <strong>Stok</strong>, <strong>Produk</strong>, <strong>Pelanggan</strong>, <strong>Laporan keuangan</strong>, dan <strong>Semua data</strong> (juga Data keuangan, Pembelian, Laundry, Kos dan sewa, dan Booking).</p>
+      <ol class="list-decimal pl-6">
+        <li>Atur dulu <strong>Filter</strong> (tanggal, usaha, kantor) dan pencarian sampai tabel berisi data yang Anda inginkan.</li>
+        <li>Tekan <strong>Unduh CSV (Excel)</strong>. Berkas <code>.csv</code> terunduh dan bisa dibuka di Excel, Google Sheets, atau LibreOffice. Yang diunduh adalah semua baris sesuai filter, bukan hanya halaman yang tampil.</li>
+        <li>Di <strong>Semua data</strong>, seluruh tabel sesuai filter diambil dari server (sampai 50.000 baris). Tombolnya menampilkan <strong>Menyiapkan…</strong> sebentar; tunggu sampai berkas terunduh.</li>
+        <li>Untuk kertas atau PDF, tekan <strong>Cetak / simpan PDF</strong>. Di jendela cetak, pilih printer, atau pilih <strong>Simpan sebagai PDF</strong> sebagai tujuan. Hasil cetak diawali nama usaha dan waktu cetak.</li>
+      </ol>
+      <p>Di Laporan keuangan, tab <strong>Laba rugi</strong> hanya bisa dicetak; tab lainnya bisa diunduh dan dicetak.</p>
+      <p v-if="role === 'superadmin' && !impersonasi">Superadmin: kedua tombol juga ada di <strong>Perlu perhatian</strong>, <strong>Riwayat sinkron</strong>, dan <strong>Audit log</strong>.</p>
+    </section>
+
+    <section v-if="role === 'owner'" class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-perhatian">
+      <h2 id="p-perhatian" class="text-lg font-semibold">5. Perlu perhatian</h2>
+      <p>Ikon <strong>lonceng</strong> di bilah atas menampilkan angka merah: jumlah hal yang perlu Anda tindak lanjuti. Tekan lonceng, atau menu <strong>Perlu perhatian</strong> di sidebar, untuk melihat daftarnya. Daftar dihitung ulang setiap halaman dibuka; tekan <strong>Muat ulang</strong> untuk memperbaruinya. Bila semuanya beres, tampil "Tidak ada yang perlu diperhatikan. Semua aman."</p>
+      <ul class="list-disc pl-6">
+        <li><strong>Stok menipis</strong>: barang yang stoknya sama dengan atau di bawah stok minimum, per kantor. Tekan <strong>Lihat stok</strong> untuk membuka menu Stok yang sudah tersaring ke barang menipis di kantor itu.</li>
+        <li><strong>Sinkron terlambat</strong>: kantor yang lebih dari 24 jam tidak mengirim data, sehingga laporannya belum terbaru. Pastikan komputer kasir di kantor itu menyala, tersambung internet, dan UsahaKu terbuka. Tekan <strong>Lihat kantor</strong> untuk membuka menu Kantor.</li>
+        <li><strong>Selisih uang laci</strong>: shift kasir 7 hari terakhir yang uang lacinya saat tutup shift tidak sama dengan yang seharusnya (kurang atau lebih). Tekan <strong>Lihat shift</strong> untuk membuka Laporan keuangan → <strong>Kasir &amp; shift</strong> pada tanggal itu, lalu tanyakan ke kasir yang bertugas.</li>
+      </ul>
+      <figure><img src="/panduan/perhatian.png" alt="Halaman Perlu perhatian pemilik: lonceng berangka 2 di bilah atas, catatan Sinkron terlambat dengan tombol Lihat kantor, dan catatan Stok menipis dengan tombol Lihat stok" class="rounded border" /></figure>
+      <p>Pemilik juga menerima daftar yang sama lewat <strong>email ringkasan harian</strong> sekitar pukul 07.00 WIB, bila superadmin sudah mengatur email (SMTP) dan menyalakan ringkasan harian. Email hanya dikirim bila ada isinya.</p>
     </section>
 
     <template v-if="role === 'superadmin' && !impersonasi">
       <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-tenant">
-        <h2 id="p-tenant" class="text-lg font-semibold">4. Superadmin: tenant dan serial</h2>
-        <p>Buka <strong>Tenant</strong> di sidebar, lalu <strong>Kelola</strong> pada tenant, untuk mengelola usaha dan lisensinya (tab Ringkasan, Pengguna, Kantor, Serial, dan Sinkron). Cari pemilik atau manajer dan reset kata sandinya di menu <strong>Pengguna</strong>. Satu akun pemilik bisa memegang beberapa usaha: centang <strong>Pemilik sudah punya akun</strong> saat membuat tenant, atau pakai <strong>Hubungkan akun pemilik yang sudah ada</strong> di Detail tenant → Pengguna. Serial dan kredensial sinkron tetap diatur per tenant. Tab <strong>Ringkasan</strong> pada Detail tenant menampilkan omzet, transaksi, dan kas bulan ini sebagai pratinjau cepat.</p>
+        <h2 id="p-tenant" class="text-lg font-semibold">5. Superadmin: tenant dan serial</h2>
+        <p>Buka <strong>Tenant</strong> di sidebar, lalu <strong>Kelola</strong> pada tenant, untuk mengelola usaha dan lisensinya (tab Ringkasan, Pengguna, Kantor, Serial, dan Sinkron). Satu akun pemilik bisa memegang beberapa usaha: centang <strong>Pemilik sudah punya akun</strong> saat membuat tenant, atau pakai <strong>Hubungkan akun pemilik yang sudah ada</strong> di Detail tenant → Pengguna. Serial dan kredensial sinkron tetap diatur per tenant. Tab <strong>Ringkasan</strong> pada Detail tenant menampilkan omzet, transaksi, dan kas bulan ini sebagai pratinjau cepat.</p>
         <ol class="list-decimal pl-6">
           <li><strong>Membuat tenant</strong>: tekan <strong>Tambah tenant</strong>, isi nama usaha, email pemilik, dan kata sandi sementara (minimal 8 karakter), lalu <strong>Buat tenant</strong>. Berikan email dan kata sandi itu ke pelanggan.</li>
           <li><strong>Membuat serial</strong>: buka tab <strong>Serial</strong> pada tenant, tekan <strong>Buat serial</strong>, isi nama di serial, tanggal berakhir, dan maksimum perangkat, lalu <strong>Buat serial</strong>. Serial langsung terdaftar dan hanya tampil sekali: salin untuk pelanggan. Kartu ini butuh <code>KUNCI_PENERBIT_SERIAL</code> di server.</li>
           <li><strong>Mendaftarkan serial</strong> yang dibuat di luar web: di tab <strong>Serial</strong> tempel serial <code>UK1.…</code> yang dibuat dengan alat <code>buat-serial</code>, atur maksimum perangkat, lalu <strong>Daftarkan serial</strong>. Server hanya menyimpan sidik jarinya, bukan teks serial.</li>
           <li><strong>Mencabut serial</strong>: tekan <strong>Cabut</strong> di daftar serial dan setujui konfirmasinya. Perangkat yang terikat tidak bisa aktivasi atau sinkron lagi; data yang sudah tersinkron tetap ada.</li>
+          <li><strong>Menonaktifkan tenant</strong>: di daftar Tenant tekan <strong>Nonaktifkan</strong> dan setujui konfirmasinya. Tenant nonaktif tidak tampil bagi pemiliknya, tidak menerima sinkron, dan tidak ikut laporan; datanya tetap tersimpan. Tekan <strong>Aktifkan</strong> untuk memulihkannya. Kolom <strong>Status</strong> menunjukkan Aktif atau Nonaktif.</li>
+          <li><strong>Menghapus tenant</strong>: tombol <strong>Hapus</strong> hanya muncul untuk tenant yang belum berdata (belum pernah menerima data sinkron, dan belum punya kantor atau belum punya serial), misalnya tenant yang salah dibuat. Penghapusan tidak bisa dibatalkan; akun pemiliknya hanya dinonaktifkan, tidak dihapus. Tenant yang sudah berdata cukup dinonaktifkan.</li>
         </ol>
-        <figure><img src="/panduan/superadmin.png" alt="Halaman Tenant superadmin: daftar tenant dengan tombol Kelola dan Lihat sebagai" class="rounded border" /></figure>
+        <figure><img src="/panduan/superadmin.png" alt="Halaman Tenant superadmin: daftar tenant dengan kolom Status serta tombol Kelola, Lihat sebagai, dan Nonaktifkan" class="rounded border" /></figure>
       </section>
 
       <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-lihat">
-        <h2 id="p-lihat" class="text-lg font-semibold">5. Superadmin: Lihat sebagai pemilik</h2>
+        <h2 id="p-lihat" class="text-lg font-semibold">6. Superadmin: Lihat sebagai pemilik</h2>
         <p>Tekan <strong>Lihat sebagai</strong> di samping pemilik untuk membuka laporan tenant itu selama 1 jam. Di atas halaman muncul spanduk kuning; tekan <strong>Berhenti</strong> untuk kembali ke akun superadmin. Setiap kali dimulai, kejadiannya tercatat di audit log, dan selama mode ini kata sandi pemilik tidak bisa diubah.</p>
         <figure><img src="/panduan/lihat-sebagai.png" alt="Spanduk kuning 'Anda melihat sebagai' di atas Dasbor tenant, dengan tombol Berhenti" class="rounded border" /></figure>
       </section>
 
       <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sinkron">
-        <h2 id="p-sinkron" class="text-lg font-semibold">6. Superadmin: sinkron laporan UsahaKu</h2>
+        <h2 id="p-sinkron" class="text-lg font-semibold">7. Superadmin: sinkron laporan UsahaKu</h2>
         <p>Buka <strong>Tenant</strong>, tekan <strong>Kelola</strong> pada tenant, lalu buka tab <strong>Sinkron</strong>. Bila kartu menampilkan "belum diaktifkan", isi <code>KUNCI_ENKRIPSI_SINKRON</code> di server (<code>openssl rand -hex 32</code>) dan jalankan ulang server.</p>
         <ol class="list-decimal pl-6">
           <li>Tekan <strong>Tampilkan Secret Key</strong> untuk melihat kunci usaha (<strong>Buat ulang</strong> bila bocor; semua desktop harus diisi kunci baru). Tekan <strong>Tambah kantor</strong> bila kantornya belum ada.</li>
@@ -71,7 +117,7 @@ defineEmits<{ tutup: [] }>()
       </section>
 
       <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-pantau">
-        <h2 id="p-pantau" class="text-lg font-semibold">Superadmin: dasbor, riwayat, dan perangkat sinkron</h2>
+        <h2 id="p-pantau" class="text-lg font-semibold">8. Superadmin: dasbor, riwayat, dan perangkat sinkron</h2>
         <ul class="list-disc pl-6">
           <li><strong>Dasbor</strong>: kartu <strong>Perlu perhatian</strong> menampilkan serial kedaluwarsa atau segera berakhir, kantor yang tidak sinkron lebih dari 24 jam, dan token yang segera berakhir. Di bawahnya jumlah tenant, serial aktif atau hampir habis, kantor terhubung, serta sinkron yang terlambat lebih dari 24 jam. Daftar serial yang segera berakhir ada di bawahnya.</li>
           <li><strong>Riwayat sinkron</strong>: 200 pengiriman terakhir dengan jumlah data diterima, dilewati (sudah ada), dan ditolak. Angka ditolak berwarna merah; periksa versi UsahaKu di kantor itu.</li>
@@ -80,8 +126,29 @@ defineEmits<{ tutup: [] }>()
       </section>
 
       <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-audit">
-        <h2 id="p-audit" class="text-lg font-semibold">7. Superadmin: audit log</h2>
+        <h2 id="p-audit" class="text-lg font-semibold">9. Superadmin: audit log</h2>
         <p>Menu <strong>Audit log</strong> di sidebar superadmin mencatat siapa melakukan apa dan kapan (login, ganti kata sandi, tenant, serial, impersonate, aktivasi perangkat). Pilih aksi di filter untuk menyaring. Kata sandi dan teks serial tidak pernah dicatat.</p>
+      </section>
+
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-pengguna">
+        <h2 id="p-pengguna" class="text-lg font-semibold">10. Superadmin: menu Pengguna</h2>
+        <p>Menu <strong>Pengguna</strong> memuat semua akun pemilik dan manajer dari semua tenant. Cari dengan email atau nama usaha, atau saring menurut peran. Kolom <strong>2FA</strong> menunjukkan apakah akun sudah menyalakan verifikasi dua langkah. Tombol di kolom Aksi:</p>
+        <ul class="list-disc pl-6">
+          <li><strong>Reset kata sandi</strong>: untuk pengguna yang lupa kata sandi. Isi kata sandi sementara (minimal 8 karakter), tekan <strong>Reset dan akhiri sesi</strong>, lalu sampaikan kata sandi itu secara pribadi dan minta segera diganti.</li>
+          <li><strong>Nonaktifkan</strong>: akun tidak bisa masuk lagi dan semua sesinya diakhiri, tetapi tidak dihapus. Tekan <strong>Aktifkan</strong> untuk memulihkannya. Akun yang tenantnya sudah dihapus tampil dengan keterangan "Tanpa tenant" supaya tetap bisa diaktifkan lagi.</li>
+          <li><strong>Reset 2FA</strong> (hanya muncul bila verifikasi dua langkah akun itu aktif): untuk pengguna yang kehilangan ponsel atau aplikasi autentikatornya. Pastikan dulu identitasnya, misalnya lewat telepon ke nomor yang sudah Anda kenal. Setelah direset, akun masuk dengan kata sandi saja sampai pemiliknya menyiapkan verifikasi dua langkah lagi. Akun superadmin tidak ada di menu ini; direset dari server dengan <code>usaha-pusat reset-2fa &lt;email&gt;</code>.</li>
+        </ul>
+      </section>
+
+      <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sistem">
+        <h2 id="p-sistem" class="text-lg font-semibold">11. Superadmin: pengaturan sistem</h2>
+        <p>Menu <strong>Pengaturan sistem</strong> berlaku untuk semua tenant dan langsung aktif tanpa menjalankan ulang server. Isinya tiga tab:</p>
+        <ul class="list-disc pl-6">
+          <li><strong>Umum</strong>: kunci penerbit serial (untuk tombol Buat serial) dan rentang versi skema UsahaKu yang diterima saat sinkron.</li>
+          <li><strong>Aplikasi</strong>: identitas yang tampil di halaman Masuk, Landing page, sidebar, judul tab, dan ikon tab peramban. Isi <strong>Nama aplikasi</strong> (maksimal 60 karakter) dan <strong>Deskripsi singkat</strong> (maksimal 200 karakter), lalu <strong>Simpan</strong>. Untuk logo, tekan <strong>Unggah logo</strong> (atau <strong>Ganti logo</strong>) dan pilih berkas PNG, JPEG, WebP, atau SVG paling besar 512 KB. <strong>Hapus logo</strong> mengembalikan ikon bawaan.</li>
+          <li><strong>Email (SMTP)</strong>: server email untuk atur ulang kata sandi lewat email dan ringkasan harian sekitar 07.00 WIB.</li>
+        </ul>
+        <figure><img src="/panduan/aplikasi.png" alt="Pengaturan sistem tab Aplikasi: isian Nama aplikasi dan Deskripsi singkat, tombol Simpan, serta bagian Logo dengan tombol Unggah logo" class="rounded border" /></figure>
       </section>
     </template>
 
