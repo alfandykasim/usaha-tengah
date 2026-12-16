@@ -107,7 +107,7 @@ async function hapus() {
         <Bidang label="Ketik PULIHKAN untuk konfirmasi">
           <input v-model="ketik" autocomplete="off" required class="isian" data-testid="ketik-pulihkan" />
         </Bidang>
-        <div><Button type="submit" class="bg-red-600 text-white hover:bg-red-700" :disabled="!berkas || ketik !== 'PULIHKAN' || memulihkan">{{ memulihkan ? 'Memulihkan…' : 'Pulihkan database' }}</Button></div>
+        <div><Button type="submit" class="bg-red-600 text-white hover:bg-red-600/90" :disabled="!berkas || ketik !== 'PULIHKAN' || memulihkan">{{ memulihkan ? 'Memulihkan…' : 'Pulihkan database' }}</Button></div>
       </form>
     </section>
 

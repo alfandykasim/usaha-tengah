@@ -5,6 +5,16 @@
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UsahaCentrall</title>
+    <script>
+      // Terapkan tema sebelum tampilan pertama agar tidak berkedip (sama dengan lib/tampilan.ts).
+      try {
+        var t = localStorage.getItem('tema')
+        var g = t === 'gelap' || (t !== 'terang' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', g)
+        document.documentElement.dataset.theme = g ? 'dark' : 'light'
+        if (localStorage.getItem('bahasa') === 'en') document.documentElement.lang = 'en'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

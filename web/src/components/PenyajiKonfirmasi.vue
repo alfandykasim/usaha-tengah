@@ -11,7 +11,7 @@ pasangKonfirmasi((o) =>
     message: o.pesan,
     confirmText: o.ok ?? 'Ya, lanjutkan',
     cancelText: o.batal ?? 'Batal',
-    confirmClassName: o.bahaya ? 'bg-red-600 hover:bg-red-700 text-white' : undefined,
+    confirmClassName: o.bahaya ? 'bg-red-600 hover:bg-red-600/90 text-white' : undefined,
   }),
 )
 onBeforeUnmount(() => pasangKonfirmasi(null))

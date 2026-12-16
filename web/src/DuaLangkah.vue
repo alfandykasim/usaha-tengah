@@ -110,7 +110,7 @@ const matikan = () =>
   <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="judul-2fa" data-testid="dua-langkah">
     <div class="flex flex-wrap items-center gap-2">
       <h2 id="judul-2fa" class="text-lg font-semibold">Verifikasi dua langkah</h2>
-      <span v-if="aktif !== null" role="status" :class="['rounded-full px-2 py-0.5 text-xs font-medium', aktif ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700']">{{ aktif ? 'Aktif' : 'Belum aktif' }}</span>
+      <span v-if="aktif !== null" role="status" :class="['rounded-full px-2 py-0.5 text-xs font-medium', aktif ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground']">{{ aktif ? 'Aktif' : 'Belum aktif' }}</span>
     </div>
     <p class="text-sm text-muted-foreground">Selain kata sandi, masuk juga meminta kode 6 digit dari aplikasi autentikator di ponsel (Google Authenticator, Microsoft Authenticator, Aegis, dan sejenisnya). Akun tetap aman walau kata sandi diketahui orang lain.</p>
 
@@ -142,7 +142,7 @@ const matikan = () =>
         <li>Masukkan kode 6 digit yang muncul di aplikasi, lalu tekan <strong>Aktifkan</strong>.</li>
       </ol>
       <img :src="gambarQr" alt="Kode QR untuk aplikasi autentikator" width="200" height="200" class="rounded border bg-white p-2" />
-      <p class="text-sm">Tidak bisa memindai? Ketik kunci ini: <code data-testid="kunci-2fa" class="break-all rounded bg-gray-100 px-1 font-mono">{{ kunciTeks }}</code></p>
+      <p class="text-sm">Tidak bisa memindai? Ketik kunci ini: <code data-testid="kunci-2fa" class="break-all rounded bg-muted px-1 font-mono">{{ kunciTeks }}</code></p>
       <Bidang label="Kode 6 digit">
         <input v-model="kode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required aria-label="Kode 6 digit" class="isian tracking-widest" />
       </Bidang>

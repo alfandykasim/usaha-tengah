@@ -93,6 +93,8 @@ test('pulihkan cadangan butuh file, ketik PULIHKAN, dan konfirmasi; file dikirim
   expect(kiriman).toHaveLength(1)
   expect(kiriman[0].init?.body).toBe(berkas)
   expect(
-    (kiriman[0].init?.headers as Record<string, string>)['X-Konfirmasi'],
+    (kiriman[0].init?.headers as Record<string, string> | undefined)?.[
+      'X-Konfirmasi'
+    ],
   ).toBe('PULIHKAN')
 })

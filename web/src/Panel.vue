@@ -7,6 +7,7 @@ import MerekAplikasi from './components/MerekAplikasi.vue'
 import { aplikasi } from '@/lib/aplikasi'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
+import { t } from '@/lib/tampilan'
 
 export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'perhatian' | 'perhatian-usaha' | 'sistem-log' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
@@ -98,7 +99,7 @@ const menu = computed(() => [
 ])
 // Empat menu pertama jadi tab bawah; sisanya (Pengaturan, Panduan, Ganti sandi, Keluar) di laci Lainnya.
 const tabBawah = computed(() => menu.value.slice(0, 4))
-const judul = computed(() => menu.value.find((m) => m.id === props.halaman)?.label)
+const judul = computed(() => t(menu.value.find((m) => m.id === props.halaman)?.label ?? ''))
 
 function pilih(h: Halaman) {
   emit('pilih', h)
@@ -115,7 +116,7 @@ function hitungPerhatian() {
 }
 onMounted(hitungPerhatian)
 watch(() => props.halaman, (h) => h === 'perhatian-usaha' && hitungPerhatian())
-const labelLonceng = computed(() => (jumlahPerhatian.value ? `Perlu perhatian: ${jumlahPerhatian.value} catatan` : 'Perlu perhatian: tidak ada catatan'))
+const labelLonceng = computed(() => (jumlahPerhatian.value ? t('Perlu perhatian: {n} catatan', { n: jumlahPerhatian.value }) : t('Perlu perhatian: tidak ada catatan')))
 
 async function keluar() {
   await api('/auth/logout', { method: 'POST' }).catch(() => {})
@@ -125,7 +126,7 @@ async function keluar() {
 
 <template>
   <div class="min-h-dvh bg-muted" :class="desktop && 'flex'" :data-tata="desktop ? 'desktop' : 'mobile'">
-    <a href="#konten-panel" class="sr-only z-[60] rounded-lg bg-background p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Lewati ke konten</a>
+    <a href="#konten-panel" class="sr-only z-[60] rounded-lg bg-background p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">{{ t('Lewati ke konten') }}</a>
     <div v-if="!desktop && terbuka" class="fixed inset-0 z-40 bg-black/40" aria-hidden="true" @click="terbuka = false"></div>
     <aside
       id="sidebar-panel"
@@ -134,7 +135,7 @@ async function keluar() {
       :class="desktop
         ? ['sticky top-0 h-dvh shrink-0 transition-[width] motion-reduce:transition-none', ciut ? 'w-[4.5rem]' : 'w-64']
         : ['fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transition-transform motion-reduce:transition-none', terbuka ? 'visible translate-x-0' : 'invisible -translate-x-full']"
-      aria-label="Navigasi panel"
+      :aria-label="t('Navigasi panel')"
       :role="terbuka ? 'dialog' : undefined"
       :aria-modal="terbuka || undefined"
       @keydown="tanganiMenu"
@@ -143,45 +144,45 @@ async function keluar() {
         <div class="flex items-center gap-2">
           <MerekAplikasi kotak="aksen" :tanpa-nama="ringkas" class="font-bold tracking-tight" />
         </div>
-        <button v-if="!desktop" ref="tutupMenu" type="button" class="grid size-11 place-items-center rounded-lg hover:bg-accent" aria-label="Tutup menu" @click="terbuka = false"><X :size="18" aria-hidden="true" /></button>
+        <button v-if="!desktop" ref="tutupMenu" type="button" class="grid size-11 place-items-center rounded-lg hover:bg-accent" :aria-label="t('Tutup menu')" @click="terbuka = false"><X :size="18" aria-hidden="true" /></button>
       </div>
-      <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="Menu utama">
-        <p class="px-3 pt-2 pb-1 text-xs font-semibold text-muted-foreground" :class="ringkas && 'sr-only'">{{ role === 'superadmin' ? 'Administrasi' : 'Ruang kerja' }}</p>
+      <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3" :aria-label="t('Menu utama')">
+        <p class="px-3 pt-2 pb-1 text-xs font-semibold text-muted-foreground" :class="ringkas && 'sr-only'">{{ t(role === 'superadmin' ? 'Administrasi' : 'Ruang kerja') }}</p>
         <Button
           v-for="m in menu"
           :key="m.id"
           hierarchy="tertiary"
           :data-testid="m.tid"
           :aria-current="halaman === m.id ? 'page' : undefined"
-          :aria-label="m.label"
-          :title="ringkas ? m.label : undefined"
+          :aria-label="t(m.label)"
+          :title="ringkas ? t(m.label) : undefined"
           class="panel-tautan shrink-0"
           :class="[desktop ? 'min-h-10' : 'min-h-11', halaman === m.id && 'panel-tautan-aktif', ringkas && 'panel-tautan-ringkas']"
           @click="pilih(m.id)"
         >
           <component :is="m.ikon" :size="18" class="shrink-0" aria-hidden="true" />
-          <span :class="ringkas && 'sr-only'">{{ m.label }}</span>
+          <span :class="ringkas && 'sr-only'">{{ t(m.label) }}</span>
         </Button>
       </nav>
       <div class="flex shrink-0 flex-col gap-2 border-t p-3">
         <div class="px-2 text-xs" :class="ringkas && 'sr-only'">
-          <p class="truncate font-semibold">{{ tenant ?? 'Superadmin' }}</p>
+          <p class="truncate font-semibold">{{ tenant ?? t('Superadmin') }}</p>
           <p class="mt-1 truncate text-muted-foreground">{{ email }}</p>
         </div>
-        <Button hierarchy="tertiary" class="panel-tautan" :class="[!desktop && 'min-h-11', ringkas && 'panel-tautan-ringkas']" aria-label="Keluar" @click="keluar">
-          <LogOut :size="18" class="shrink-0" aria-hidden="true" /><span :class="ringkas && 'sr-only'">Keluar</span>
+        <Button hierarchy="tertiary" class="panel-tautan" :class="[!desktop && 'min-h-11', ringkas && 'panel-tautan-ringkas']" :aria-label="t('Keluar')" @click="keluar">
+          <LogOut :size="18" class="shrink-0" aria-hidden="true" /><span :class="ringkas && 'sr-only'">{{ t('Keluar') }}</span>
         </Button>
-        <p class="px-2 text-xs text-muted-foreground" :class="ringkas && 'sr-only'" data-testid="versi">Versi {{ versi }}</p>
+        <p class="px-2 text-xs text-muted-foreground" :class="ringkas && 'sr-only'" data-testid="versi">{{ t('Versi') }} {{ versi }}</p>
       </div>
     </aside>
 
     <div class="min-w-0 flex-1" :inert="terbuka || undefined">
       <header v-if="desktop" class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background px-6" data-testid="bilah-desktop">
-        <button type="button" class="inline-flex rounded-lg p-2 hover:bg-accent" :aria-label="ciut ? 'Lebarkan sidebar' : 'Ciutkan sidebar'" @click="ciut = !ciut">
+        <button type="button" class="inline-flex rounded-lg p-2 hover:bg-accent" :aria-label="t(ciut ? 'Lebarkan sidebar' : 'Ciutkan sidebar')" @click="ciut = !ciut">
           <PanelLeftOpen v-if="ciut" :size="20" aria-hidden="true" /><PanelLeftClose v-else :size="20" aria-hidden="true" />
         </button>
-        <nav aria-label="Jejak halaman" class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span class="text-muted-foreground">Panel</span>
+        <nav :aria-label="t('Jejak halaman')" class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <span class="text-muted-foreground">{{ t('Panel') }}</span>
           <ChevronRight :size="14" class="text-muted-foreground" aria-hidden="true" />
           <span class="truncate font-semibold" aria-current="page">{{ judul }}</span>
         </nav>
@@ -189,7 +190,7 @@ async function keluar() {
           <Bell :size="20" aria-hidden="true" />
           <span v-if="jumlahPerhatian" class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" aria-hidden="true">{{ jumlahPerhatian > 99 ? '99+' : jumlahPerhatian }}</span>
         </button>
-        <Badge variant="brand" size="sm">{{ namaPeran[role] }}</Badge>
+        <Badge variant="brand" size="sm">{{ t(namaPeran[role]) }}</Badge>
       </header>
       <header v-else class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4" data-testid="bilah-mobile">
         <p class="min-w-0 flex-1 truncate font-semibold" data-testid="judul-halaman">{{ judul }}</p>
@@ -197,7 +198,7 @@ async function keluar() {
           <Bell :size="20" aria-hidden="true" />
           <span v-if="jumlahPerhatian" class="absolute top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" aria-hidden="true">{{ jumlahPerhatian > 99 ? '99+' : jumlahPerhatian }}</span>
         </button>
-        <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ namaPeran[role] }}</Badge>
+        <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ t(namaPeran[role]) }}</Badge>
       </header>
       <slot name="spanduk" />
       <div class="mb-4 hidden border-b pb-3 print:block" data-testid="kop-cetak">
@@ -207,7 +208,7 @@ async function keluar() {
       <div id="konten-panel" class="panel-halaman" :class="!desktop && 'pb-24'" tabindex="-1"><slot /></div>
     </div>
     <!-- Mobile (gaya PWA): menu utama di bawah layar; sisanya lewat tab Lainnya yang membuka laci. -->
-    <nav v-if="!desktop" class="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]" aria-label="Menu bawah" data-testid="menu-bawah" :inert="terbuka || undefined">
+    <nav v-if="!desktop" class="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]" :aria-label="t('Menu bawah')" data-testid="menu-bawah" :inert="terbuka || undefined">
       <button
         v-for="m in tabBawah"
         :key="m.id"
@@ -218,10 +219,10 @@ async function keluar() {
         :class="halaman === m.id ? 'text-primary' : 'text-muted-foreground'"
         @click="pilih(m.id)"
       >
-        <component :is="m.ikon" :size="22" aria-hidden="true" /><span class="max-w-full truncate">{{ m.label }}</span>
+        <component :is="m.ikon" :size="22" aria-hidden="true" /><span class="max-w-full truncate">{{ t(m.label) }}</span>
       </button>
-      <button ref="tombolMenu" type="button" class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-muted-foreground" :aria-expanded="terbuka" aria-controls="sidebar-panel" aria-label="Buka menu" @click="terbuka = true">
-        <Menu :size="22" aria-hidden="true" /><span>Lainnya</span>
+      <button ref="tombolMenu" type="button" class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-muted-foreground" :aria-expanded="terbuka" aria-controls="sidebar-panel" :aria-label="t('Buka menu')" @click="terbuka = true">
+        <Menu :size="22" aria-hidden="true" /><span>{{ t('Lainnya') }}</span>
       </button>
     </nav>
   </div>

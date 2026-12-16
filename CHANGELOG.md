@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Pengaturan tampilan (#126):** mode gelap (Terang / Gelap / Ikuti sistem) dan pilihan bahasa Indonesia / English, tersimpan per browser. Pilihannya ada di halaman Masuk dan di Keamanan akun; tema diterapkan sebelum tampilan pertama sehingga tidak berkedip. Bahasa English baru mencakup kerangka aplikasi (menu panel, header, halaman Masuk termasuk langkah 2FA dan pengaturan awal); halaman lain tetap bahasa Indonesia.
+
 ## 0.0.4 — 2026-12-16
 
 - Sistem & log: pulihkan database dari file cadangan `.dump` langsung dari menu (superadmin, konfirmasi ketik PULIHKAN). Satu transaksi, file rusak tidak mengubah data, cadangan versi lama otomatis dimigrasi (#124).
