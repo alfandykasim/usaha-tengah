@@ -53,7 +53,9 @@ impl FromRequestParts<AppState> for Pengelola {
         // Akun yang memegang beberapa usaha memilih usahanya lewat `?usaha=<id>`; tanpa itu dipakai usaha pertama.
         // Usaha di luar keanggotaan akun ditolak (tidak pernah jatuh ke usaha lain).
         let pilihan = parts.uri.query().and_then(|q| {
-            q.split('&').find_map(|kv| kv.strip_prefix("usaha=")).map(|v| v.parse::<Uuid>())
+            q.split('&')
+                .find_map(|kv| kv.strip_prefix("usaha="))
+                .map(|v| v.parse::<Uuid>())
         });
         let pilihan = match pilihan {
             Some(Ok(id)) => Some(id),
@@ -459,27 +461,68 @@ mod tests {
         let (a, a_id, tenant_a) = tenant(&db, "a@x.id").await;
         let (_, _, tenant_b) = tenant(&db, "b@x.id").await;
         let (_, _, tenant_c) = tenant(&db, "c@x.id").await;
-        sqlx::query("INSERT INTO tenant_anggota (user_id, tenant_id) VALUES ($1, $2)").bind(a_id).bind(tenant_b).execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO tenant_anggota (user_id, tenant_id) VALUES ($1, $2)")
+            .bind(a_id)
+            .bind(tenant_b)
+            .execute(&db)
+            .await
+            .unwrap();
         let daftar = |q: String| {
             let (db, a) = (db.clone(), a.clone());
-            async move { panggil(&db, "GET", &format!("/api/v1/pengguna{q}"), json!(null), Some(&a)).await }
+            async move {
+                panggil(
+                    &db,
+                    "GET",
+                    &format!("/api/v1/pengguna{q}"),
+                    json!(null),
+                    Some(&a),
+                )
+                .await
+            }
         };
-        let emails = |b: &Value| -> Vec<String> { b["data"].as_array().unwrap().iter().map(|x| x["email"].as_str().unwrap().to_string()).collect() };
+        let emails = |b: &Value| -> Vec<String> {
+            b["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x["email"].as_str().unwrap().to_string())
+                .collect()
+        };
         // Tanpa pilihan: usaha pertama (urut id). Dengan pilihan: usaha itu.
         let pertama = tenant_a.min(tenant_b);
         let (_, b0) = daftar(String::new()).await;
         let (_, ba) = daftar(format!("?usaha={tenant_a}")).await;
         let (_, bb) = daftar(format!("?usaha={tenant_b}")).await;
-        assert_eq!(emails(&b0), emails(&if pertama == tenant_a { ba.clone() } else { bb.clone() }));
+        assert_eq!(
+            emails(&b0),
+            emails(&if pertama == tenant_a {
+                ba.clone()
+            } else {
+                bb.clone()
+            })
+        );
         assert_eq!(emails(&ba), ["a@x.id"]);
         let mut email_b = emails(&bb);
         email_b.sort();
         assert_eq!(email_b, ["a@x.id", "b@x.id"]);
         // Usaha yang bukan keanggotaan akun, atau nilai tak valid, ditolak (tidak jatuh ke usaha lain).
-        assert_eq!(daftar(format!("?usaha={tenant_c}")).await.0, StatusCode::FORBIDDEN);
-        assert_eq!(daftar("?usaha=bukan-uuid".into()).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(
+            daftar(format!("?usaha={tenant_c}")).await.0,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            daftar("?usaha=bukan-uuid".into()).await.0,
+            StatusCode::FORBIDDEN
+        );
         // Menambah pengguna masuk ke usaha yang dipilih saja.
-        let (st, _) = panggil(&db, "POST", &format!("/api/v1/pengguna?usaha={tenant_b}"), json!({ "email": "baru@x.id", "kata_sandi": "sementara-1", "role": "manajer" }), Some(&a)).await;
+        let (st, _) = panggil(
+            &db,
+            "POST",
+            &format!("/api/v1/pengguna?usaha={tenant_b}"),
+            json!({ "email": "baru@x.id", "kata_sandi": "sementara-1", "role": "manajer" }),
+            Some(&a),
+        )
+        .await;
         assert_eq!(st, StatusCode::CREATED);
         let di: Vec<Uuid> = sqlx::query_scalar("SELECT a.tenant_id FROM tenant_anggota a JOIN users u ON u.id = a.user_id WHERE u.email = 'baru@x.id'").fetch_all(&db).await.unwrap();
         assert_eq!(di, vec![tenant_b]);

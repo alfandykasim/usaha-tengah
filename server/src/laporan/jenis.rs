@@ -134,5 +134,8 @@ macro_rules! laporan {
 laporan! { laundry => SQL_LAUNDRY, kos => SQL_KOS, booking => SQL_BOOKING }
 
 pub(super) fn routes() -> Router<AppState> {
-    Router::new().route("/laporan/laundry", get(laundry)).route("/laporan/kos", get(kos)).route("/laporan/booking", get(booking))
+    Router::new()
+        .route("/laporan/laundry", get(laundry))
+        .route("/laporan/kos", get(kos))
+        .route("/laporan/booking", get(booking))
 }

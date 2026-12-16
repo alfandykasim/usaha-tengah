@@ -12,6 +12,9 @@ const aktif = ref<boolean | null>(null)
 const setel = ref<{ rahasia: string; qr_svg: string } | null>(null)
 const kode = ref('')
 const mengirim = ref(false)
+// Kode cadangan hanya terlihat sekali, tepat setelah dibuat; server menyimpan hash-nya saja.
+const cadangan = ref<string[]>([])
+const sisa = ref(0)
 
 const gambarQr = computed(() =>
   setel.value ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(setel.value.qr_svg)}` : '',
@@ -21,7 +24,9 @@ const kunciTeks = computed(() => setel.value?.rahasia.match(/.{1,4}/g)?.join(' '
 
 onMounted(async () => {
   try {
-    aktif.value = (await api<{ dua_langkah: boolean }>('/auth/saya')).dua_langkah
+    const saya = await api<{ dua_langkah: boolean; kode_cadangan_sisa?: number }>('/auth/saya')
+    aktif.value = saya.dua_langkah
+    sisa.value = saya.kode_cadangan_sisa ?? 0
   } catch (e) {
     if ((e as { status?: number }).status === 401) emit('keluar')
   }
@@ -49,17 +54,42 @@ const mulai = () =>
 const aktifkan = () =>
   kirim(async () => {
     try {
-      await api('/auth/2fa/aktifkan', {
+      const hasil = await api<{ kode_cadangan: string[] }>('/auth/2fa/aktifkan', {
         method: 'POST',
         body: JSON.stringify({ kode: kode.value }),
         sukses: 'Verifikasi dua langkah aktif. Sesi di perangkat lain diakhiri.',
       })
+      cadangan.value = hasil.kode_cadangan
+      sisa.value = hasil.kode_cadangan.length
     } finally {
       kode.value = ''
     }
     aktif.value = true
     setel.value = null
   })
+
+const cadanganBaru = () =>
+  kirim(async () => {
+    try {
+      const hasil = await api<{ kode_cadangan: string[] }>('/auth/2fa/kode-cadangan', {
+        method: 'POST',
+        body: JSON.stringify({ kode: kode.value }),
+        sukses: 'Kode cadangan baru dibuat. Kode lama tidak berlaku lagi.',
+      })
+      cadangan.value = hasil.kode_cadangan
+      sisa.value = hasil.kode_cadangan.length
+    } finally {
+      kode.value = ''
+    }
+  })
+
+function unduhCadangan() {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([`Kode cadangan verifikasi dua langkah (sekali pakai)\n\n${cadangan.value.join('\n')}\n`], { type: 'text/plain' }))
+  a.download = 'kode-cadangan-2fa.txt'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
 
 const matikan = () =>
   kirim(async () => {
@@ -84,11 +114,26 @@ const matikan = () =>
     </div>
     <p class="text-sm text-muted-foreground">Selain kata sandi, masuk juga meminta kode 6 digit dari aplikasi autentikator di ponsel (Google Authenticator, Microsoft Authenticator, Aegis, dan sejenisnya). Akun tetap aman walau kata sandi diketahui orang lain.</p>
 
+    <div v-if="cadangan.length" class="flex flex-col gap-3 rounded border border-amber-300 bg-amber-50 p-4" data-testid="kode-cadangan">
+      <p class="text-sm"><strong>Simpan kode cadangan ini sekarang</strong> (cetak atau simpan di tempat aman). Bila ponsel hilang, masukkan salah satunya di langkah kode saat masuk. Tiap kode hanya bisa dipakai sekali dan tidak akan ditampilkan lagi.</p>
+      <ul class="grid grid-cols-2 gap-1 font-mono text-sm sm:grid-cols-5" role="list">
+        <li v-for="k in cadangan" :key="k">{{ k }}</li>
+      </ul>
+      <div class="flex flex-wrap gap-2">
+        <Button type="button" hierarchy="secondary" size="sm" @click="unduhCadangan">Unduh .txt</Button>
+        <Button type="button" size="sm" data-testid="tutup-cadangan" @click="cadangan = []">Sudah saya simpan</Button>
+      </div>
+    </div>
+
     <form v-if="aktif" class="flex flex-col gap-3" @submit.prevent="matikan">
-      <Bidang label="Kode dari aplikasi autentikator" hint="Diperlukan untuk mematikan verifikasi dua langkah.">
+      <p class="text-sm" data-testid="sisa-cadangan">Sisa kode cadangan: <strong>{{ sisa }}</strong><span v-if="sisa <= 3" class="text-amber-700"> — buat kode baru sebelum habis.</span></p>
+      <Bidang label="Kode dari aplikasi autentikator" hint="Diperlukan untuk mematikan verifikasi dua langkah atau membuat kode cadangan baru.">
         <input v-model="kode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required aria-label="Kode untuk mematikan" class="isian tracking-widest" />
       </Bidang>
-      <div><Button type="submit" hierarchy="secondary" :disabled="mengirim" :size="desktop ? 'md' : 'lg'">Matikan verifikasi dua langkah</Button></div>
+      <div :class="desktop ? 'flex gap-2' : 'flex flex-col gap-2'">
+        <Button type="button" :disabled="mengirim || !kode" :size="desktop ? 'md' : 'lg'" data-testid="buat-cadangan" @click="cadanganBaru">Buat kode cadangan baru</Button>
+        <Button type="submit" hierarchy="secondary" :disabled="mengirim" :size="desktop ? 'md' : 'lg'">Matikan verifikasi dua langkah</Button>
+      </div>
     </form>
 
     <form v-else-if="setel" class="flex flex-col gap-3" data-testid="setel-2fa" @submit.prevent="aktifkan">

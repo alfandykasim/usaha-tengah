@@ -30,6 +30,7 @@ const KONTEKS: &[u8] = b"usahaku:totp:v1";
 const LANGKAH_DETIK: u64 = 30;
 const MASA_TANTANGAN_MENIT: i32 = 5;
 const MAKS_PERCOBAAN: i32 = 5;
+const JUMLAH_CADANGAN: usize = 10;
 
 const KODE_SALAH: ApiError = ApiError::new(
     StatusCode::UNPROCESSABLE_ENTITY,
@@ -146,6 +147,52 @@ fn periksa(s: &AppState, user: Uuid, rahasia: &[u8], masukan: &str) -> Result<u6
     langkah.ok_or(KODE_SALAH)
 }
 
+/// 10 kode cadangan baru: 8 huruf base32 (40 bit) ditampilkan `ABCD-EFGH`. Hasil: (teks untuk pengguna, hash tersimpan).
+fn buat_cadangan() -> Result<(Vec<String>, Vec<String>), ApiError> {
+    let (mut teks, mut hash) = (Vec::new(), Vec::new());
+    for _ in 0..JUMLAH_CADANGAN {
+        let mut b = [0u8; 5];
+        getrandom::fill(&mut b).map_err(|_| GALAT_SERVER)?;
+        let k = base32(&b);
+        hash.push(sha256_hex(&k));
+        teks.push(format!("{}-{}", &k[..4], &k[4..]));
+    }
+    Ok((teks, hash))
+}
+
+/// Masukan berbentuk kode cadangan (bukan kode 6 digit) → hash-nya; tanda hubung, spasi, dan huruf kecil diabaikan.
+fn hash_cadangan(masukan: &str) -> Option<String> {
+    let k: String = masukan
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect::<String>()
+        .to_ascii_uppercase();
+    (k.len() == 8
+        && k.bytes()
+            .all(|b| b.is_ascii_uppercase() || (b'2'..=b'7').contains(&b)))
+    .then(|| sha256_hex(&k))
+}
+
+/// Seperti `periksa`, untuk kode cadangan (penghitung salah yang sama). Kode baru dihapus saat sesi dibuat.
+async fn periksa_cadangan(s: &AppState, user: Uuid, hash: &str) -> Result<(), ApiError> {
+    let k = format!("2fa:{user}");
+    if s.pembatas.terkunci(&k) {
+        return Err(TERLALU_SERING);
+    }
+    let ada: bool = sqlx::query_scalar("SELECT $2 = ANY(kode_cadangan) FROM users WHERE id = $1")
+        .bind(user)
+        .bind(hash)
+        .fetch_one(&s.db)
+        .await?;
+    if ada {
+        s.pembatas.berhasil(&k);
+        Ok(())
+    } else {
+        s.pembatas.gagal(&k);
+        Err(KODE_SALAH)
+    }
+}
+
 async fn muat(s: &AppState, user: Uuid) -> Result<(Option<Vec<u8>>, bool), ApiError> {
     Ok(
         sqlx::query_as("SELECT totp_rahasia, totp_aktif FROM users WHERE id = $1")
@@ -214,8 +261,12 @@ async fn verifikasi(
     .fetch_optional(&s.db)
     .await?
     .ok_or(TANTANGAN_TIDAK_VALID)?;
-    let rahasia = buka(&s, user_id, &tersimpan)?;
-    let langkah = match periksa(&s, user_id, &rahasia, &b.kode) {
+    let cadangan = hash_cadangan(&b.kode);
+    let hasil = match &cadangan {
+        Some(h) => periksa_cadangan(&s, user_id, h).await.map(|()| 0),
+        None => periksa(&s, user_id, &buka(&s, user_id, &tersimpan)?, &b.kode),
+    };
+    let langkah = match hasil {
         Ok(l) => l,
         Err(e) => {
             sqlx::query("UPDATE tantangan_login SET percobaan = percobaan + 1 WHERE id_hash = $1")
@@ -243,15 +294,21 @@ async fn verifikasi(
     if dipakai == 0 {
         return Err(TANTANGAN_TIDAK_VALID);
     }
-    // Kode yang sudah dipakai (mis. diintip dari layar) tidak berlaku lagi.
-    sqlx::query_scalar::<_, Uuid>(
-        "UPDATE users SET totp_langkah = $2 WHERE id = $1 AND aktif AND totp_aktif AND totp_langkah < $2 RETURNING id",
-    )
-    .bind(user_id)
-    .bind(langkah as i64)
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or(KODE_SALAH)?;
+    // Kode yang sudah dipakai (mis. diintip dari layar) tidak berlaku lagi; kode cadangan dihapus.
+    let terpakai = match &cadangan {
+        Some(h) => sqlx::query_scalar::<_, Uuid>(
+            "UPDATE users SET kode_cadangan = array_remove(kode_cadangan, $2)
+             WHERE id = $1 AND aktif AND totp_aktif AND $2 = ANY(kode_cadangan) RETURNING id",
+        )
+        .bind(user_id)
+        .bind(h),
+        None => sqlx::query_scalar::<_, Uuid>(
+            "UPDATE users SET totp_langkah = $2 WHERE id = $1 AND aktif AND totp_aktif AND totp_langkah < $2 RETURNING id",
+        )
+        .bind(user_id)
+        .bind(langkah as i64),
+    };
+    terpakai.fetch_optional(&mut *tx).await?.ok_or(KODE_SALAH)?;
     buka_sesi(
         &s,
         tx,
@@ -259,7 +316,7 @@ async fn verifikasi(
         email,
         role,
         &ip,
-        json!({ "dua_langkah": true }),
+        json!({ "dua_langkah": true, "kode_cadangan": cadangan.is_some() }),
     )
     .await
 }
@@ -317,15 +374,17 @@ async fn aktifkan(
         &buka(&s, sesi.user_id, &tersimpan)?,
         &b.kode,
     )?;
+    let (kode_cadangan, hash) = buat_cadangan()?;
     let mut tx = s.db.begin().await?;
     // Rahasia harus yang tadi diperiksa (bukan hasil "mulai" lain yang terjadi bersamaan).
     sqlx::query_scalar::<_, Uuid>(
-        "UPDATE users SET totp_aktif = true, totp_langkah = $3
+        "UPDATE users SET totp_aktif = true, totp_langkah = $3, kode_cadangan = $4
          WHERE id = $1 AND NOT totp_aktif AND totp_rahasia = $2 RETURNING id",
     )
     .bind(sesi.user_id)
     .bind(&tersimpan)
     .bind(langkah as i64)
+    .bind(&hash)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(BELUM_DIMULAI)?;
@@ -346,7 +405,53 @@ async fn aktifkan(
     )
     .await?;
     tx.commit().await?;
-    Ok(ok(json!({ "dua_langkah": true })))
+    Ok(ok(
+        json!({ "dua_langkah": true, "kode_cadangan": kode_cadangan }),
+    ))
+}
+
+/// Mengganti semua kode cadangan (yang lama tidak berlaku); butuh kode dari aplikasi autentikator.
+async fn cadangan_baru(
+    State(s): State<AppState>,
+    KlienIp(ip): KlienIp,
+    sesi: Sesi,
+    body: Result<Json<Kode>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    if sesi.impersonated_by.is_some() {
+        return Err(DILARANG);
+    }
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let (tersimpan, aktif) = muat(&s, sesi.user_id).await?;
+    let tersimpan = tersimpan.filter(|_| aktif).ok_or(BELUM_AKTIF)?;
+    let langkah = periksa(
+        &s,
+        sesi.user_id,
+        &buka(&s, sesi.user_id, &tersimpan)?,
+        &b.kode,
+    )?;
+    let (kode_cadangan, hash) = buat_cadangan()?;
+    let mut tx = s.db.begin().await?;
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE users SET kode_cadangan = $3, totp_langkah = $2
+         WHERE id = $1 AND totp_aktif AND totp_langkah < $2 RETURNING id",
+    )
+    .bind(sesi.user_id)
+    .bind(langkah as i64)
+    .bind(&hash)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(KODE_SALAH)?;
+    catat(
+        &mut *tx,
+        Some(sesi.user_id),
+        "dua_langkah.kode_cadangan_baru",
+        None,
+        json!({}),
+        &ip,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "kode_cadangan": kode_cadangan })))
 }
 
 async fn nonaktifkan(
@@ -369,7 +474,7 @@ async fn nonaktifkan(
     )?;
     let mut tx = s.db.begin().await?;
     sqlx::query_scalar::<_, Uuid>(
-        "UPDATE users SET totp_aktif = false, totp_rahasia = NULL, totp_langkah = 0
+        "UPDATE users SET totp_aktif = false, totp_rahasia = NULL, totp_langkah = 0, kode_cadangan = '{}'
          WHERE id = $1 AND totp_aktif AND totp_langkah < $2 RETURNING id",
     )
     .bind(sesi.user_id)
@@ -396,6 +501,7 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/2fa/mulai", post(mulai))
         .route("/auth/2fa/aktifkan", post(aktifkan))
         .route("/auth/2fa/nonaktifkan", post(nonaktifkan))
+        .route("/auth/2fa/kode-cadangan", post(cadangan_baru))
 }
 
 #[cfg(test)]
@@ -511,6 +617,10 @@ mod tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body["data"]["kode_cadangan"].as_array().map(Vec::len),
+            Some(JUMLAH_CADANGAN)
+        );
         (r, dipakai)
     }
 
@@ -591,6 +701,97 @@ mod tests {
             aksi.contains(&"dua_langkah.aktif".into()) && aksi.contains(&"login.2fa_gagal".into()),
             "{aksi:?}"
         );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn kode_cadangan_sekali_pakai_dan_bisa_diganti(db: PgPool) {
+        let app = app_2fa(&db);
+        let user = buat_user(&db, "pemilik@x.id", "owner").await;
+        let cookie = masuk(&db, "pemilik@x.id").await;
+        // Kode cadangan dikembalikan saat aktif; nyalakan() membuang respons, jadi minta set baru dengan kode TOTP.
+        let (r, _) = nyalakan(&app, &db, user, &cookie).await;
+        let baru = |kode: String| {
+            let (app, cookie) = (app.clone(), cookie.clone());
+            async move {
+                kirim_ke(
+                    app,
+                    "POST",
+                    "/api/v1/auth/2fa/kode-cadangan",
+                    json!({ "kode": kode }),
+                    Some(&cookie),
+                )
+                .await
+            }
+        };
+        let (status, _, body) = baru(kode_ke(&r, 1)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let kode: Vec<String> =
+            serde_json::from_value(body["data"]["kode_cadangan"].clone()).unwrap();
+        assert_eq!(kode.len(), JUMLAH_CADANGAN);
+        assert!(
+            kode[0].len() == 9 && kode[0].as_bytes()[4] == b'-',
+            "{kode:?}"
+        );
+        // Kode TOTP yang sama tidak bisa dipakai ulang untuk mengganti lagi.
+        assert_eq!(
+            baru(kode_ke(&r, 1)).await.0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+        let tersimpan: Vec<String> = sqlx::query_scalar("SELECT unnest(kode_cadangan) FROM users")
+            .fetch_all(&db)
+            .await
+            .unwrap();
+        assert_eq!(tersimpan.len(), JUMLAH_CADANGAN);
+        assert!(
+            tersimpan.contains(&sha256_hex(&kode[0].replace('-', ""))),
+            "yang tersimpan hanya hash"
+        );
+
+        let tantangan = |b: serde_json::Value| b["data"]["tantangan"].as_str().unwrap().to_string();
+        // Huruf kecil dan tanpa tanda hubung tetap diterima; kode yang sama ditolak setelah dipakai.
+        let masukan = kode[0].replace('-', " ").to_lowercase();
+        let (status, ada_cookie, body) = langkah2(
+            &app,
+            &tantangan(login(&app, "pemilik@x.id").await.2),
+            &masukan,
+        )
+        .await;
+        assert_eq!((status, ada_cookie), (StatusCode::OK, true), "{body}");
+        let (status, _, body) = langkah2(
+            &app,
+            &tantangan(login(&app, "pemilik@x.id").await.2),
+            &kode[0],
+        )
+        .await;
+        assert_eq!(
+            (status, body["error"]["kode"].as_str()),
+            (StatusCode::UNPROCESSABLE_ENTITY, Some("KODE_SALAH"))
+        );
+        let (_, _, saya) = kirim_ke(
+            app.clone(),
+            "GET",
+            "/api/v1/auth/saya",
+            json!(null),
+            Some(&cookie),
+        )
+        .await;
+        assert_eq!(saya["data"]["kode_cadangan_sisa"], 9);
+
+        // Setelah diganti, kode lama tidak berlaku.
+        // Kode langkah berikutnya sudah dipakai di atas; anggap waktu sudah berjalan.
+        sqlx::query("UPDATE users SET totp_langkah = 0")
+            .execute(&db)
+            .await
+            .unwrap();
+        let (status, _, _) = baru(kode_ke(&r, 0)).await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _, _) = langkah2(
+            &app,
+            &tantangan(login(&app, "pemilik@x.id").await.2),
+            &kode[1],
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     }
 
     #[sqlx::test(migrations = "../migrations")]

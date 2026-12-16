@@ -211,7 +211,6 @@ pub(crate) const SQL_STOK: &str = "WITH produk AS (
      SELECT COALESCE(json_agg(json_build_object('kantor_id', kantor_id, 'produk_id', produk_id, 'nama', nama,
               'kategori', kategori, 'stok', stok, 'min_stok', min_stok, 'menipis', menipis)), '[]'::json) FROM hasil";
 
-
 const SQL_PRODUK: &str = "WITH stok AS (
        SELECT m.kantor_id, m.data->>'product_id' AS produk_id, COALESCE(sum(angka(m.data->>'qty')), 0) AS stok
        FROM data_sinkron m JOIN kantor k ON k.id = m.kantor_id
@@ -339,7 +338,11 @@ async fn konteks(
 }
 
 /// Kantor milik tenant lain dan kantor yang tidak ada sama-sama 404, agar keberadaannya tidak bocor.
-async fn pastikan_kantor(db: &PgPool, tenant: &[Uuid], kantor: Option<Uuid>) -> Result<(), ApiError> {
+async fn pastikan_kantor(
+    db: &PgPool,
+    tenant: &[Uuid],
+    kantor: Option<Uuid>,
+) -> Result<(), ApiError> {
     let Some(kantor) = kantor else { return Ok(()) };
     let ada: Option<i32> =
         sqlx::query_scalar("SELECT 1 FROM kantor WHERE id = $1 AND tenant_id = ANY($2::uuid[])")
@@ -513,7 +516,11 @@ async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value,
         .await?)
 }
 
-async fn jenis_usaha(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn jenis_usaha(
+    State(s): State<AppState>,
+    TenantSesi(t): TenantSesi,
+    q: Result<Query<Param>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     daftar_tanggal(s, t, q, SQL_JENIS_USAHA, "ringkasan").await
 }
 
@@ -535,9 +542,18 @@ async fn pratinjau(
     .fetch_one(&s.db)
     .await?;
     let tenant = vec![tenant];
-    let k = Konteks { tenant: tenant.clone(), kantor: None, dari, sampai, kelompok: "bulan".into(), per: "hari".into() };
+    let k = Konteks {
+        tenant: tenant.clone(),
+        kantor: None,
+        dari,
+        sampai,
+        kelompok: "bulan".into(),
+        per: "hari".into(),
+    };
     let hasil = jalankan(&s.db, SQL_RINGKASAN, &k).await?;
-    Ok(ok(json!({ "dari": k.dari, "sampai": k.sampai, "total": hasil["total"], "data_per": data_per(&s.db, &tenant, None).await? })))
+    Ok(ok(
+        json!({ "dari": k.dari, "sampai": k.sampai, "total": hasil["total"], "data_per": data_per(&s.db, &tenant, None).await? }),
+    ))
 }
 
 async fn daftar_tanggal(
@@ -555,11 +571,19 @@ async fn daftar_tanggal(
     })))
 }
 
-async fn transaksi(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn transaksi(
+    State(s): State<AppState>,
+    TenantSesi(t): TenantSesi,
+    q: Result<Query<Param>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     daftar_tanggal(s, t, q, SQL_TRANSAKSI, "baris").await
 }
 
-async fn pembelian(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn pembelian(
+    State(s): State<AppState>,
+    TenantSesi(t): TenantSesi,
+    q: Result<Query<Param>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     daftar_tanggal(s, t, q, SQL_PEMBELIAN, "baris").await
 }
 
@@ -862,8 +886,22 @@ mod tests {
         let (k, cookie) = tenant(&db, "a@x.id", "A").await;
         isi_contoh(&db, k).await;
         // Seperti laporan aplikasi, barang yang terjual harus ada di daftar barang.
-        baris(&db, k, "products", "p-1", json!({ "name": "Kopi", "category": "Minuman", "cost": 2000 })).await;
-        baris(&db, k, "products", "p-2", json!({ "name": "Teh", "category": "Minuman", "cost": 1000 })).await;
+        baris(
+            &db,
+            k,
+            "products",
+            "p-1",
+            json!({ "name": "Kopi", "category": "Minuman", "cost": 2000 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "products",
+            "p-2",
+            json!({ "name": "Teh", "category": "Minuman", "cost": 1000 }),
+        )
+        .await;
         let (_, hari) = ambil(
             &db,
             Some(&cookie),
@@ -1108,9 +1146,21 @@ mod tests {
         for i in 0..25 {
             baris(&db, k, "audit_log", &format!("a{i}"), json!({ "action": format!("aksi{i}"), "created_at": format!("2026-12-01 10:{i:02}:00") })).await;
         }
-        baris(&db, k, "users", "u1", json!({ "name": "Kasir", "password_hash": "rahasia123", "pin": "1234" })).await;
+        baris(
+            &db,
+            k,
+            "users",
+            "u1",
+            json!({ "name": "Kasir", "password_hash": "rahasia123", "pin": "1234" }),
+        )
+        .await;
         baris(&db, kb, "audit_log", "b1", json!({ "action": "milik-B" })).await;
-        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/data/audit_log?halaman=3&per=10").await;
+        let (st, body) = ambil(
+            &db,
+            Some(&cookie),
+            "/api/v1/data/audit_log?halaman=3&per=10",
+        )
+        .await;
         assert_eq!(st, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["total"], 25);
         assert_eq!(body["data"]["baris"].as_array().unwrap().len(), 5);
@@ -1118,24 +1168,50 @@ mod tests {
         assert_eq!(body["data"]["total"], 1);
         let (_, body) = ambil(&db, Some(&cookie), "/api/v1/data/users").await;
         let teks = body.to_string();
-        assert!(teks.contains("Kasir") && !teks.contains("rahasia123") && !teks.contains("1234"), "{teks}");
-        assert!(!ambil(&db, Some(&cookie), "/api/v1/data/audit_log").await.1.to_string().contains("milik-B"));
+        assert!(
+            teks.contains("Kasir") && !teks.contains("rahasia123") && !teks.contains("1234"),
+            "{teks}"
+        );
+        assert!(!ambil(&db, Some(&cookie), "/api/v1/data/audit_log")
+            .await
+            .1
+            .to_string()
+            .contains("milik-B"));
         let (st, _) = ambil(&db, Some(&cookie), "/api/v1/data/pg_user").await;
         assert_eq!(st, StatusCode::BAD_REQUEST);
         let (_, body) = ambil(&db, Some(&cookie), "/api/v1/data").await;
-        let hitung = |n: &str| body["data"]["tabel"].as_array().unwrap().iter().find(|t| t["nama"] == n).unwrap()["jumlah"].clone();
-        assert_eq!((hitung("audit_log"), hitung("users"), hitung("loans")), (25.into(), 1.into(), 0.into()));
+        let hitung = |n: &str| {
+            body["data"]["tabel"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|t| t["nama"] == n)
+                .unwrap()["jumlah"]
+                .clone()
+        };
+        assert_eq!(
+            (hitung("audit_log"), hitung("users"), hitung("loans")),
+            (25.into(), 1.into(), 0.into())
+        );
     }
 
     #[sqlx::test(migrations = "../migrations")]
     async fn daftar_usaha_memuat_usaha_tanpa_kantor(db: PgPool) {
         let (_, cookie) = tenant(&db, "a@x.id", "A").await;
-        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'").fetch_one(&db).await.unwrap();
+        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
         crate::tes_util::buat_tenant(&db, "Kosong", pemilik).await;
         let (_, _) = tenant(&db, "b@x.id", "B").await;
         let (st, body) = ambil(&db, Some(&cookie), "/api/v1/usaha").await;
         assert_eq!(st, StatusCode::OK, "{body}");
-        let nama: Vec<(&str, i64)> = body["data"].as_array().unwrap().iter().map(|u| (u["nama"].as_str().unwrap(), u["kantor"].as_i64().unwrap())).collect();
+        let nama: Vec<(&str, i64)> = body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|u| (u["nama"].as_str().unwrap(), u["kantor"].as_i64().unwrap()))
+            .collect();
         assert_eq!(nama, [("A", 1), ("Kosong", 0)]);
     }
 
@@ -1385,13 +1461,34 @@ mod tests {
         tx(&db, k, "t6", ("keluar", "pembelian", ""), 3_000, w).await;
         // Piutang pelanggan: 8.000 belum lunas, dibayar 3.000.
         baris(&db, k, "transactions", "t7", json!({ "kind": "masuk", "module": "kasir", "category": "", "amount": 8000, "paid": 0, "customer_id": "c1", "created_at": "2026-12-01 08:00:00", "voided_at": null })).await;
-        baris(&db, k, "customers", "c1", json!({ "name": "Bu Ani", "phone": "0811" })).await;
+        baris(
+            &db,
+            k,
+            "customers",
+            "c1",
+            json!({ "name": "Bu Ani", "phone": "0811" }),
+        )
+        .await;
         bayar(&db, k, "y1", "t7", "tunai", 3_000, w).await;
         // Utang supplier: pembelian 7.000 belum lunas, dibayar 2.000.
         baris(&db, k, "transactions", "t8", json!({ "kind": "keluar", "module": "pembelian", "category": "", "amount": 7000, "paid": 0, "created_at": "2026-12-02 08:00:00", "voided_at": null })).await;
         baris(&db, k, "purchases", "pb1", json!({ "supplier_id": "s1", "total": 7000, "transaction_id": "t8", "created_at": "2026-12-02 08:00:00" })).await;
-        baris(&db, k, "suppliers", "s1", json!({ "name": "CV Sumber", "phone": "0822" })).await;
-        baris(&db, k, "purchase_items", "pi1", json!({ "purchase_id": "pb1", "product_id": "p", "qty": 1, "cost": 7000 })).await;
+        baris(
+            &db,
+            k,
+            "suppliers",
+            "s1",
+            json!({ "name": "CV Sumber", "phone": "0822" }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "purchase_items",
+            "pi1",
+            json!({ "purchase_id": "pb1", "product_id": "p", "qty": 1, "cost": 7000 }),
+        )
+        .await;
         bayar(&db, k, "y2", "t8", "tunai", 2_000, w).await;
 
         let ambil_data = |cookie: String, jalur: String| {
@@ -1402,10 +1499,22 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{lr}");
         let d = &lr["data"];
         assert_eq!(
-            (d["penjualan"].as_i64(), d["retur"].as_i64(), d["hpp"].as_i64(), d["laba_kotor"].as_i64()),
+            (
+                d["penjualan"].as_i64(),
+                d["retur"].as_i64(),
+                d["hpp"].as_i64(),
+                d["laba_kotor"].as_i64()
+            ),
             (Some(18_000), Some(1_500), Some(6_000), Some(10_500))
         );
-        assert_eq!((d["pendapatan_lain"].as_i64(), d["biaya_total"].as_i64(), d["pembelian"].as_i64()), (Some(4_000), Some(2_000), Some(10_000)));
+        assert_eq!(
+            (
+                d["pendapatan_lain"].as_i64(),
+                d["biaya_total"].as_i64(),
+                d["pembelian"].as_i64()
+            ),
+            (Some(4_000), Some(2_000), Some(10_000))
+        );
         assert_eq!(d["laba_bersih"], 12_500);
         assert_eq!(d["biaya"], json!([{ "nama": "Listrik", "jumlah": 2000 }]));
 
@@ -1415,14 +1524,40 @@ mod tests {
         assert_eq!(pem["data"]["baris"][0]["supplier"], "CV Sumber");
         assert_eq!(pem["data"]["baris"][0]["jumlah_barang"], 1);
         let (_, pi) = ambil_data(cookie.clone(), "piutang".into()).await;
-        assert_eq!((pi["data"]["baris"][0]["nama"].as_str(), pi["data"]["baris"][0]["total"].as_i64()), (Some("Bu Ani"), Some(5_000)));
+        assert_eq!(
+            (
+                pi["data"]["baris"][0]["nama"].as_str(),
+                pi["data"]["baris"][0]["total"].as_i64()
+            ),
+            (Some("Bu Ani"), Some(5_000))
+        );
         let (_, ut) = ambil_data(cookie.clone(), "utang-supplier".into()).await;
-        assert_eq!((ut["data"]["baris"][0]["nama"].as_str(), ut["data"]["baris"][0]["total"].as_i64()), (Some("CV Sumber"), Some(5_000)));
+        assert_eq!(
+            (
+                ut["data"]["baris"][0]["nama"].as_str(),
+                ut["data"]["baris"][0]["total"].as_i64()
+            ),
+            (Some("CV Sumber"), Some(5_000))
+        );
         // Tenant lain tidak melihat data ini; tanpa sesi ditolak.
-        for jalur in [format!("laba-rugi?{RENTANG}"), format!("transaksi?{RENTANG}"), "piutang".into(), "utang-supplier".into()] {
+        for jalur in [
+            format!("laba-rugi?{RENTANG}"),
+            format!("transaksi?{RENTANG}"),
+            "piutang".into(),
+            "utang-supplier".into(),
+        ] {
             let (_, b) = ambil_data(cookie_b.clone(), jalur.clone()).await;
-            assert!(b["data"]["baris"].as_array().is_none_or(|x| x.is_empty()) && b["data"]["penjualan"].as_i64().unwrap_or(0) == 0, "{jalur}: {b}");
-            assert_eq!(ambil(&db, None, &format!("/api/v1/laporan/{jalur}")).await.0, StatusCode::UNAUTHORIZED);
+            assert!(
+                b["data"]["baris"].as_array().is_none_or(|x| x.is_empty())
+                    && b["data"]["penjualan"].as_i64().unwrap_or(0) == 0,
+                "{jalur}: {b}"
+            );
+            assert_eq!(
+                ambil(&db, None, &format!("/api/v1/laporan/{jalur}"))
+                    .await
+                    .0,
+                StatusCode::UNAUTHORIZED
+            );
         }
     }
 
@@ -1430,7 +1565,8 @@ mod tests {
     /// dan memilih kantor A atau B memberi angka yang sama dengan data satu kantor (tidak ada kebocoran antarkantor).
     #[sqlx::test(migrations = "../migrations")]
     async fn laporan_gabungan_dua_kantor_menjumlahkan_dan_kantor_terpisah(db: PgPool) {
-        let golden: Value = serde_json::from_str(include_str!("../tests/golden/paritas.json")).unwrap();
+        let golden: Value =
+            serde_json::from_str(include_str!("../tests/golden/paritas.json")).unwrap();
         let (a, cookie) = tenant(&db, "a@x.id", "A").await;
         let b: Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) SELECT tenant_id, 'Kantor B' FROM kantor WHERE id = $1 RETURNING id")
             .bind(a)
@@ -1461,24 +1597,90 @@ mod tests {
         };
         // (jalur, kunci hasil, bidang angka yang dijumlahkan)
         let cek: [(&str, &str, &[&str]); 7] = [
-            ("laba-rugi", "", &["penjualan", "retur", "hpp", "pembelian", "biaya_total", "pendapatan_lain", "laba_bersih"]),
-            ("arus-kas", "arus", &["masuk", "keluar", "modal_masuk", "prive_keluar", "pembelian", "refund"]),
-            ("dasbor", "dasbor", &["pemasukan", "pengeluaran", "transaksi", "piutang", "laba_kotor", "laundry_berjalan", "tagihan_sewa_belum"]),
-            ("laundry", "laporan", &["pesanan", "omzet", "express", "hpp_bahan", "diskon"]),
-            ("kos", "laporan", &["kamar", "terisi", "diterima", "ditagih", "sisa", "proyeksi_bulanan"]),
-            ("booking", "laporan", &["total", "selesai", "batal", "tidak_datang", "pendapatan"]),
+            (
+                "laba-rugi",
+                "",
+                &[
+                    "penjualan",
+                    "retur",
+                    "hpp",
+                    "pembelian",
+                    "biaya_total",
+                    "pendapatan_lain",
+                    "laba_bersih",
+                ],
+            ),
+            (
+                "arus-kas",
+                "arus",
+                &[
+                    "masuk",
+                    "keluar",
+                    "modal_masuk",
+                    "prive_keluar",
+                    "pembelian",
+                    "refund",
+                ],
+            ),
+            (
+                "dasbor",
+                "dasbor",
+                &[
+                    "pemasukan",
+                    "pengeluaran",
+                    "transaksi",
+                    "piutang",
+                    "laba_kotor",
+                    "laundry_berjalan",
+                    "tagihan_sewa_belum",
+                ],
+            ),
+            (
+                "laundry",
+                "laporan",
+                &["pesanan", "omzet", "express", "hpp_bahan", "diskon"],
+            ),
+            (
+                "kos",
+                "laporan",
+                &[
+                    "kamar",
+                    "terisi",
+                    "diterima",
+                    "ditagih",
+                    "sisa",
+                    "proyeksi_bulanan",
+                ],
+            ),
+            (
+                "booking",
+                "laporan",
+                &["total", "selesai", "batal", "tidak_datang", "pendapatan"],
+            ),
             ("kas", "total", &["masuk", "keluar", "saldo"]),
         ];
         let mut beda: Vec<String> = Vec::new();
         for (jalur, kunci, bidang) in cek {
-            let ambil_kunci = |v: Value| if kunci.is_empty() { v } else { v[kunci].clone() };
+            let ambil_kunci = |v: Value| {
+                if kunci.is_empty() {
+                    v
+                } else {
+                    v[kunci].clone()
+                }
+            };
             let gabungan = ambil_kunci(data(format!("{jalur}?{rentang}")).await);
             let satu_a = ambil_kunci(data(format!("{jalur}?{rentang}&kantor_id={a}")).await);
             let satu_b = ambil_kunci(data(format!("{jalur}?{rentang}&kantor_id={b}")).await);
             for f in bidang {
-                let (g, x, y) = (gabungan[*f].as_i64().unwrap_or(0), satu_a[*f].as_i64().unwrap_or(0), satu_b[*f].as_i64().unwrap_or(0));
+                let (g, x, y) = (
+                    gabungan[*f].as_i64().unwrap_or(0),
+                    satu_a[*f].as_i64().unwrap_or(0),
+                    satu_b[*f].as_i64().unwrap_or(0),
+                );
                 if x != y || g != x + y {
-                    beda.push(format!("{jalur}.{f}: gabungan {g}, kantor A {x}, kantor B {y}"));
+                    beda.push(format!(
+                        "{jalur}.{f}: gabungan {g}, kantor A {x}, kantor B {y}"
+                    ));
                 }
             }
         }
@@ -1488,23 +1690,40 @@ mod tests {
         if p.len() != 2 || p[0]["penjualan"] != p[1]["penjualan"] {
             beda.push(format!("penjualan per kantor: {per_kantor}"));
         }
-        let stok_a = data(format!("stok?kantor_id={a}")).await["produk"].as_array().unwrap().len();
-        let stok_gabungan = data("stok".into()).await["produk"].as_array().unwrap().len();
+        let stok_a = data(format!("stok?kantor_id={a}")).await["produk"]
+            .as_array()
+            .unwrap()
+            .len();
+        let stok_gabungan = data("stok".into()).await["produk"]
+            .as_array()
+            .unwrap()
+            .len();
         if stok_gabungan != stok_a * 2 {
-            beda.push(format!("stok: gabungan {stok_gabungan}, satu kantor {stok_a}"));
+            beda.push(format!(
+                "stok: gabungan {stok_gabungan}, satu kantor {stok_a}"
+            ));
         }
         // Pastikan angkanya bukan nol semua (tes tidak kosong): penjualan gabungan dua kali satu kantor, dan > 0.
-        let lr_g = data(format!("laba-rugi?{rentang}")).await["penjualan"].as_i64().unwrap();
-        let lr_a = data(format!("laba-rugi?{rentang}&kantor_id={a}")).await["penjualan"].as_i64().unwrap();
+        let lr_g = data(format!("laba-rugi?{rentang}")).await["penjualan"]
+            .as_i64()
+            .unwrap();
+        let lr_a = data(format!("laba-rugi?{rentang}&kantor_id={a}")).await["penjualan"]
+            .as_i64()
+            .unwrap();
         assert!(lr_a > 0 && lr_g == 2 * lr_a, "{lr_g} vs {lr_a}");
-        assert!(beda.is_empty(), "laporan gabungan dua kantor tidak konsisten:\n{}", beda.join("\n"));
+        assert!(
+            beda.is_empty(),
+            "laporan gabungan dua kantor tidak konsisten:\n{}",
+            beda.join("\n")
+        );
     }
 
     /// Tes golden: baris sinkron dan angka acuan dihasilkan oleh kode inti aplikasi desktop UsahaKu
     /// (lihat tests/golden/README.md). Angka laporan Central harus sama dengan laporan di aplikasi.
     #[sqlx::test(migrations = "../migrations")]
     async fn angka_laporan_sama_dengan_aplikasi_desktop(db: PgPool) {
-        let golden: Value = serde_json::from_str(include_str!("../tests/golden/paritas.json")).unwrap();
+        let golden: Value =
+            serde_json::from_str(include_str!("../tests/golden/paritas.json")).unwrap();
         let (k, cookie) = tenant(&db, "a@x.id", "A").await;
         for r in golden["rows"].as_array().unwrap() {
             sqlx::query("INSERT INTO data_sinkron (kantor_id, tabel, row_id, updated_at, dihapus, data) VALUES ($1, $2, $3, now(), $4, $5)")
@@ -1530,47 +1749,86 @@ mod tests {
         let mut beda: Vec<String> = Vec::new();
         let mut cek = |nama: &str, pusat: Value, aplikasi: Value| {
             if pusat != aplikasi {
-                beda.push(format!("{nama}\n  pusat    : {pusat}\n  aplikasi : {aplikasi}"));
+                beda.push(format!(
+                    "{nama}\n  pusat    : {pusat}\n  aplikasi : {aplikasi}"
+                ));
             }
         };
         let pasang = |daftar: &Value, a: &str, b: &str| -> Value {
-            Value::Array(daftar.as_array().unwrap().iter().map(|x| json!({ "name": x[a], "amount": x[b] })).collect())
+            Value::Array(
+                daftar
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!({ "name": x[a], "amount": x[b] }))
+                    .collect(),
+            )
         };
 
         // Laba rugi dan arus kas: periode ini, periode sebelumnya, dan periode kosong.
-        for (kunci, dari, sampai) in [("report", "2026-12-01", "2026-12-31"), ("report_sebelumnya", "2026-11-01", "2026-11-30"), ("report_kosong", "2027-01-01", "2027-01-31")] {
+        for (kunci, dari, sampai) in [
+            ("report", "2026-12-01", "2026-12-31"),
+            ("report_sebelumnya", "2026-11-01", "2026-11-30"),
+            ("report_kosong", "2027-01-01", "2027-01-31"),
+        ] {
             let r = &e[kunci];
             let q = format!("dari={dari}&sampai={sampai}");
             let lr = data(format!("laba-rugi?{q}")).await;
-            cek(&format!("{kunci}: laba rugi"), json!({
-                "sales": lr["penjualan"], "returns": lr["retur"], "net_sales": lr["penjualan_bersih"], "cogs": lr["hpp"],
-                "gross_profit": lr["laba_kotor"], "other_income": pasang(&lr["pendapatan_lain_rinci"], "nama", "jumlah"),
-                "expenses": pasang(&lr["biaya"], "nama", "jumlah"), "expense_total": lr["biaya_total"],
-                "stock_loss": lr["kerugian_barang"], "stock_gain": lr["kelebihan_barang"], "depreciation": lr["penyusutan"],
-                "net_profit": lr["laba_bersih"], "purchases": lr["pembelian"],
-            }), json!({
-                "sales": r["sales"], "returns": r["returns"], "net_sales": r["net_sales"], "cogs": r["cogs"],
-                "gross_profit": r["gross_profit"], "other_income": r["other_income"], "expenses": r["expenses"],
-                "expense_total": r["expense_total"], "stock_loss": r["stock_loss"], "stock_gain": r["stock_gain"],
-                "depreciation": r["depreciation"], "net_profit": r["net_profit"], "purchases": r["purchases"],
-            }));
+            cek(
+                &format!("{kunci}: laba rugi"),
+                json!({
+                    "sales": lr["penjualan"], "returns": lr["retur"], "net_sales": lr["penjualan_bersih"], "cogs": lr["hpp"],
+                    "gross_profit": lr["laba_kotor"], "other_income": pasang(&lr["pendapatan_lain_rinci"], "nama", "jumlah"),
+                    "expenses": pasang(&lr["biaya"], "nama", "jumlah"), "expense_total": lr["biaya_total"],
+                    "stock_loss": lr["kerugian_barang"], "stock_gain": lr["kelebihan_barang"], "depreciation": lr["penyusutan"],
+                    "net_profit": lr["laba_bersih"], "purchases": lr["pembelian"],
+                }),
+                json!({
+                    "sales": r["sales"], "returns": r["returns"], "net_sales": r["net_sales"], "cogs": r["cogs"],
+                    "gross_profit": r["gross_profit"], "other_income": r["other_income"], "expenses": r["expenses"],
+                    "expense_total": r["expense_total"], "stock_loss": r["stock_loss"], "stock_gain": r["stock_gain"],
+                    "depreciation": r["depreciation"], "net_profit": r["net_profit"], "purchases": r["purchases"],
+                }),
+            );
             let a = &data(format!("arus-kas?{q}")).await["arus"];
-            cek(&format!("{kunci}: arus kas"), json!({
-                "cash_in": a["masuk"], "cash_out": a["keluar"], "cash_by_method": pasang(&a["per_metode"], "nama", "jumlah"),
-                "cash_by_account": pasang(&a["per_rekening"], "nama", "jumlah"), "owner_in": a["modal_masuk"], "owner_out": a["prive_keluar"],
-                "purchases": a["pembelian"], "refunds": a["refund"], "balance_in": a["isi_saldo"], "paid_by_balance": a["bayar_saldo"],
-                "balance_total": a["saldo_member"],
-            }), json!({
-                "cash_in": r["cash_in"], "cash_out": r["cash_out"], "cash_by_method": r["cash_by_method"], "cash_by_account": r["cash_by_account"],
-                "owner_in": r["owner_in"], "owner_out": r["owner_out"], "purchases": r["purchases"], "refunds": r["refunds"],
-                "balance_in": r["balance_in"], "paid_by_balance": r["paid_by_balance"], "balance_total": r["balance_total"],
-            }));
+            cek(
+                &format!("{kunci}: arus kas"),
+                json!({
+                    "cash_in": a["masuk"], "cash_out": a["keluar"], "cash_by_method": pasang(&a["per_metode"], "nama", "jumlah"),
+                    "cash_by_account": pasang(&a["per_rekening"], "nama", "jumlah"), "owner_in": a["modal_masuk"], "owner_out": a["prive_keluar"],
+                    "purchases": a["pembelian"], "refunds": a["refund"], "balance_in": a["isi_saldo"], "paid_by_balance": a["bayar_saldo"],
+                    "balance_total": a["saldo_member"],
+                }),
+                json!({
+                    "cash_in": r["cash_in"], "cash_out": r["cash_out"], "cash_by_method": r["cash_by_method"], "cash_by_account": r["cash_by_account"],
+                    "owner_in": r["owner_in"], "owner_out": r["owner_out"], "purchases": r["purchases"], "refunds": r["refunds"],
+                    "balance_in": r["balance_in"], "paid_by_balance": r["paid_by_balance"], "balance_total": r["balance_total"],
+                }),
+            );
         }
 
         // Grafik penjualan per hari dan jam ramai.
         let jam = &data(format!("jam-ramai?{rentang}")).await["jam"];
-        cek("jam ramai: per hari", jam["per_hari"].as_array().unwrap().iter().map(|x| json!([x["tanggal"], x["jumlah"]])).collect(), e["chart"]["by_day"].clone());
-        cek("jam ramai: per jam", jam["per_jam"].as_array().unwrap().iter().map(|x| x["jumlah"].clone()).collect(), e["chart"]["by_hour"].clone());
+        cek(
+            "jam ramai: per hari",
+            jam["per_hari"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| json!([x["tanggal"], x["jumlah"]]))
+                .collect(),
+            e["chart"]["by_day"].clone(),
+        );
+        cek(
+            "jam ramai: per jam",
+            jam["per_jam"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x["jumlah"].clone())
+                .collect(),
+            e["chart"]["by_hour"].clone(),
+        );
 
         // Penjualan per barang dan per kategori.
         let barang = data(format!("penjualan?{rentang}&per=barang")).await["baris"].clone();
@@ -1578,9 +1836,14 @@ mod tests {
             "qty": x["qty"], "revenue": x["omzet"], "cost": x["modal"], "profit": x["laba"] })).collect(),
             e["per_barang"].as_array().unwrap().iter().map(|x| json!({ "product_id": x["product_id"], "name": x["name"], "category": x["category"],
             "qty": x["qty"], "revenue": x["revenue"], "cost": x["cost"], "profit": x["profit"] })).collect());
-        let mut kat: std::collections::BTreeMap<String, [i64; 4]> = std::collections::BTreeMap::new();
+        let mut kat: std::collections::BTreeMap<String, [i64; 4]> =
+            std::collections::BTreeMap::new();
         for x in e["per_barang"].as_array().unwrap() {
-            let nama = x["category"].as_str().filter(|c| !c.is_empty()).unwrap_or("Tanpa kategori").to_string();
+            let nama = x["category"]
+                .as_str()
+                .filter(|c| !c.is_empty())
+                .unwrap_or("Tanpa kategori")
+                .to_string();
             let v = kat.entry(nama).or_default();
             for (i, f) in ["qty", "revenue", "cost", "profit"].iter().enumerate() {
                 v[i] += x[*f].as_i64().unwrap();
@@ -1588,9 +1851,18 @@ mod tests {
         }
         let mut kat: Vec<_> = kat.into_iter().collect();
         kat.sort_by(|a, b| b.1[1].cmp(&a.1[1]).then(a.0.cmp(&b.0)));
-        cek("per kategori", data(format!("kategori?{rentang}")).await["baris"].as_array().unwrap().iter()
-            .map(|x| json!([x["kategori"], x["qty"], x["omzet"], x["modal"], x["laba"]])).collect(),
-            kat.iter().map(|(n, v)| json!([n, v[0], v[1], v[2], v[3]])).collect());
+        cek(
+            "per kategori",
+            data(format!("kategori?{rentang}")).await["baris"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| json!([x["kategori"], x["qty"], x["omzet"], x["modal"], x["laba"]]))
+                .collect(),
+            kat.iter()
+                .map(|(n, v)| json!([n, v[0], v[1], v[2], v[3]]))
+                .collect(),
+        );
 
         // Kasir dan shift.
         let ksr = &data(format!("kasir?{rentang}")).await["kasir"];
@@ -1608,7 +1880,10 @@ mod tests {
             "by_method": x["by_method"] })).collect());
 
         // Pajak: per hari (satu bulan) dan per bulan (dua bulan).
-        for (kunci, dari, sampai) in [("pajak", "2026-12-01", "2026-12-31"), ("pajak_tahunan", "2026-11-01", "2026-12-31")] {
+        for (kunci, dari, sampai) in [
+            ("pajak", "2026-12-01", "2026-12-31"),
+            ("pajak_tahunan", "2026-11-01", "2026-12-31"),
+        ] {
             let baris = data(format!("pajak?dari={dari}&sampai={sampai}")).await["baris"].clone();
             cek(kunci, baris.as_array().unwrap().iter().map(|x| json!({ "period": x["periode"], "count": x["nota"], "sales": x["penjualan"],
                 "dpp": x["dpp"], "service": x["layanan"], "tax": x["ppn"], "fees": x["biaya_tambahan"] })).collect(), e[kunci].clone());
@@ -1617,103 +1892,576 @@ mod tests {
         // Kerugian barang dan riwayat opname (termasuk rincian opname).
         let rg = &data(format!("kerugian?{rentang}")).await["kerugian"];
         let r = &e["report"];
-        cek("kerugian: total", json!([rg["rugi"], rg["kelebihan"]]), json!([r["stock_loss"], r["stock_gain"]]));
-        let mut pusat: Vec<Value> = rg["rincian"].as_array().unwrap().iter().map(|x| json!([x["waktu"], x["produk"], x["jenis"], x["catatan"], x["qty"], x["nilai"]])).collect();
-        let mut app: Vec<Value> = r["losses"].as_array().unwrap().iter().map(|x| json!([x["created_at"], x["product"], x["kind"], x["note"], x["qty"], x["value"]])).collect();
+        cek(
+            "kerugian: total",
+            json!([rg["rugi"], rg["kelebihan"]]),
+            json!([r["stock_loss"], r["stock_gain"]]),
+        );
+        let mut pusat: Vec<Value> = rg["rincian"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| {
+                json!([
+                    x["waktu"],
+                    x["produk"],
+                    x["jenis"],
+                    x["catatan"],
+                    x["qty"],
+                    x["nilai"]
+                ])
+            })
+            .collect();
+        let mut app: Vec<Value> = r["losses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| {
+                json!([
+                    x["created_at"],
+                    x["product"],
+                    x["kind"],
+                    x["note"],
+                    x["qty"],
+                    x["value"]
+                ])
+            })
+            .collect();
         pusat.sort_by_key(|v| v.to_string());
         app.sort_by_key(|v| v.to_string());
         cek("kerugian: rincian", Value::Array(pusat), Value::Array(app));
-        cek("opname", rg["opname"].as_array().unwrap().iter().map(|x| json!([x["waktu"], x["pengguna"], x["catatan"], x["dicacah"], x["berubah"], x["selisih_qty"], x["selisih_nilai"]])).collect(),
-            r["opnames"].as_array().unwrap().iter().map(|x| json!([x["created_at"], x["user_name"], x["note"], x["counted"], x["changed"], x["qty_diff"], x["value_diff"]])).collect());
-        let o1 = rg["opname"].as_array().unwrap().iter().find(|x| x["id"] == "o1").unwrap();
-        cek("opname: rincian o1", o1["barang"].as_array().unwrap().iter().map(|x| json!([x["produk"], x["sistem"], x["hitung"], x["selisih"], x["nilai"]])).collect(),
-            e["opname_o1"].as_array().unwrap().iter().map(|x| json!([x["product"], x["system_qty"], x["counted_qty"], x["diff"], x["value"]])).collect());
+        cek(
+            "opname",
+            rg["opname"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["waktu"],
+                        x["pengguna"],
+                        x["catatan"],
+                        x["dicacah"],
+                        x["berubah"],
+                        x["selisih_qty"],
+                        x["selisih_nilai"]
+                    ])
+                })
+                .collect(),
+            r["opnames"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["created_at"],
+                        x["user_name"],
+                        x["note"],
+                        x["counted"],
+                        x["changed"],
+                        x["qty_diff"],
+                        x["value_diff"]
+                    ])
+                })
+                .collect(),
+        );
+        let o1 = rg["opname"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["id"] == "o1")
+            .unwrap();
+        cek(
+            "opname: rincian o1",
+            o1["barang"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["produk"],
+                        x["sistem"],
+                        x["hitung"],
+                        x["selisih"],
+                        x["nilai"]
+                    ])
+                })
+                .collect(),
+            e["opname_o1"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["product"],
+                        x["system_qty"],
+                        x["counted_qty"],
+                        x["diff"],
+                        x["value"]
+                    ])
+                })
+                .collect(),
+        );
 
         // Piutang dan utang supplier per 2026-12-14; saldo kas.
         let pi = data("piutang?per_tanggal=2026-12-14".into()).await["baris"].clone();
-        cek("piutang", pi.as_array().unwrap().iter().map(|x| json!([x["pihak_id"], x["nama"], x["telepon"], x["umur_0_30"], x["umur_31_60"], x["umur_60_lebih"], x["total"], x["tertua"]])).collect(),
-            e["piutang"].as_array().unwrap().iter().map(|x| json!([x["customer_id"], x["name"], x["phone"], x["d0_30"], x["d31_60"], x["d60"], x["total"], x["oldest"]])).collect());
+        cek(
+            "piutang",
+            pi.as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["pihak_id"],
+                        x["nama"],
+                        x["telepon"],
+                        x["umur_0_30"],
+                        x["umur_31_60"],
+                        x["umur_60_lebih"],
+                        x["total"],
+                        x["tertua"]
+                    ])
+                })
+                .collect(),
+            e["piutang"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["customer_id"],
+                        x["name"],
+                        x["phone"],
+                        x["d0_30"],
+                        x["d31_60"],
+                        x["d60"],
+                        x["total"],
+                        x["oldest"]
+                    ])
+                })
+                .collect(),
+        );
         let ut = data("utang-supplier?per_tanggal=2026-12-14".into()).await["baris"].clone();
-        cek("utang supplier", ut.as_array().unwrap().iter().map(|x| json!([x["pihak_id"], x["nama"], x["telepon"], x["bank"], x["jumlah"], x["total"], x["tertua"], x["jatuh_tempo"], x["lewat_tempo"]])).collect(),
-            e["utang_supplier"].as_array().unwrap().iter().map(|x| json!([x["supplier_id"], x["name"], x["phone"], x["bank"], x["count"], x["total"], x["oldest"], x["next_due"], x["overdue"]])).collect());
-        cek("saldo kas", pasang(&data("saldo-kas".into()).await["baris"], "nama", "jumlah"), e["saldo_kas"].clone());
+        cek(
+            "utang supplier",
+            ut.as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["pihak_id"],
+                        x["nama"],
+                        x["telepon"],
+                        x["bank"],
+                        x["jumlah"],
+                        x["total"],
+                        x["tertua"],
+                        x["jatuh_tempo"],
+                        x["lewat_tempo"]
+                    ])
+                })
+                .collect(),
+            e["utang_supplier"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    json!([
+                        x["supplier_id"],
+                        x["name"],
+                        x["phone"],
+                        x["bank"],
+                        x["count"],
+                        x["total"],
+                        x["oldest"],
+                        x["next_due"],
+                        x["overdue"]
+                    ])
+                })
+                .collect(),
+        );
+        cek(
+            "saldo kas",
+            pasang(&data("saldo-kas".into()).await["baris"], "nama", "jumlah"),
+            e["saldo_kas"].clone(),
+        );
 
         // Laundry, kos, dan booking: periode ini dan periode kosong. Angka pecahan (kg) dibandingkan sebagai bilangan.
         let f = |v: &Value| json!(v.as_f64().unwrap_or(0.0));
-        for (kunci, dari, sampai) in [("", "2026-12-01", "2026-12-31"), ("_kosong", "2027-02-01", "2027-02-28")] {
+        for (kunci, dari, sampai) in [
+            ("", "2026-12-01", "2026-12-31"),
+            ("_kosong", "2027-02-01", "2027-02-28"),
+        ] {
             let q = format!("dari={dari}&sampai={sampai}");
             let l = &data(format!("laundry?{q}")).await["laporan"];
             let a = &e[format!("laundry{kunci}")];
-            cek(&format!("laundry{kunci}: ringkasan"), json!([l["pesanan"], l["omzet"], l["express"], l["terlambat"], f(&l["kg"]), l["hpp_bahan"], l["diskon"]]),
-                json!([a["orders"], a["revenue"], a["express"], a["late"], f(&a["kg"]), a["material_cost"], a["discount"]]));
-            cek(&format!("laundry{kunci}: per layanan"), l["per_layanan"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["satuan"], f(&x["qty"]), x["total"], x["pesanan"]])).collect(),
-                a["by_service"].as_array().unwrap().iter().map(|x| json!([x["name"], x["unit"], f(&x["qty"]), x["total"], x["orders"]])).collect());
-            cek(&format!("laundry{kunci}: per hari"), l["per_hari"].as_array().unwrap().iter().map(|x| json!([x["tanggal"], x["pesanan"], x["omzet"]])).collect(), a["by_day"].clone());
-            let u = if kunci.is_empty() { e["upah_laundry"].clone() } else { json!([]) };
-            cek(&format!("laundry{kunci}: upah"), l["upah"].as_array().unwrap().iter().map(|x| json!([x["pekerja"], x["tahap"], x["tugas"], f(&x["kg"]), x["upah"]])).collect(),
-                u.as_array().unwrap().iter().map(|x| json!([x["worker"], x["stage"], x["orders"], f(&x["kg"]), x["wage"]])).collect());
+            cek(
+                &format!("laundry{kunci}: ringkasan"),
+                json!([
+                    l["pesanan"],
+                    l["omzet"],
+                    l["express"],
+                    l["terlambat"],
+                    f(&l["kg"]),
+                    l["hpp_bahan"],
+                    l["diskon"]
+                ]),
+                json!([
+                    a["orders"],
+                    a["revenue"],
+                    a["express"],
+                    a["late"],
+                    f(&a["kg"]),
+                    a["material_cost"],
+                    a["discount"]
+                ]),
+            );
+            cek(
+                &format!("laundry{kunci}: per layanan"),
+                l["per_layanan"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| {
+                        json!([
+                            x["nama"],
+                            x["satuan"],
+                            f(&x["qty"]),
+                            x["total"],
+                            x["pesanan"]
+                        ])
+                    })
+                    .collect(),
+                a["by_service"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["name"], x["unit"], f(&x["qty"]), x["total"], x["orders"]]))
+                    .collect(),
+            );
+            cek(
+                &format!("laundry{kunci}: per hari"),
+                l["per_hari"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["tanggal"], x["pesanan"], x["omzet"]]))
+                    .collect(),
+                a["by_day"].clone(),
+            );
+            let u = if kunci.is_empty() {
+                e["upah_laundry"].clone()
+            } else {
+                json!([])
+            };
+            cek(
+                &format!("laundry{kunci}: upah"),
+                l["upah"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["pekerja"], x["tahap"], x["tugas"], f(&x["kg"]), x["upah"]]))
+                    .collect(),
+                u.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["worker"], x["stage"], x["orders"], f(&x["kg"]), x["wage"]]))
+                    .collect(),
+            );
 
             let ks = &data(format!("kos?{q}")).await["laporan"];
             let a = &e[format!("kos{kunci}")];
-            cek(&format!("kos{kunci}: ringkasan"), json!([ks["kamar"], ks["terisi"], ks["diterima"], ks["ditagih"], ks["sisa"], ks["proyeksi_bulanan"]]),
-                json!([a["rooms"], a["occupied"], a["received"], a["billed"], a["outstanding"], a["monthly_projection"]]));
-            cek(&format!("kos{kunci}: per kamar"), ks["per_kamar"].as_array().unwrap().iter().map(|x| json!([x["kamar"], x["penghuni"], x["dibayar"], x["belum_dibayar"]])).collect(),
-                a["by_room"].as_array().unwrap().iter().map(|x| json!([x["room"], x["tenant"], x["paid"], x["unpaid"]])).collect());
+            cek(
+                &format!("kos{kunci}: ringkasan"),
+                json!([
+                    ks["kamar"],
+                    ks["terisi"],
+                    ks["diterima"],
+                    ks["ditagih"],
+                    ks["sisa"],
+                    ks["proyeksi_bulanan"]
+                ]),
+                json!([
+                    a["rooms"],
+                    a["occupied"],
+                    a["received"],
+                    a["billed"],
+                    a["outstanding"],
+                    a["monthly_projection"]
+                ]),
+            );
+            cek(
+                &format!("kos{kunci}: per kamar"),
+                ks["per_kamar"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["kamar"], x["penghuni"], x["dibayar"], x["belum_dibayar"]]))
+                    .collect(),
+                a["by_room"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["room"], x["tenant"], x["paid"], x["unpaid"]]))
+                    .collect(),
+            );
 
             let bk = &data(format!("booking?{q}")).await["laporan"];
             let a = &e[format!("booking{kunci}")];
-            cek(&format!("booking{kunci}: ringkasan"), json!([bk["total"], bk["selesai"], bk["batal"], bk["tidak_datang"], bk["pendapatan"], bk["per_jam"]]),
-                json!([a["total"], a["done"], a["cancelled"], a["no_show"], a["revenue"], a["by_hour"]]));
-            cek(&format!("booking{kunci}: per kapster"), bk["per_sumber"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["selesai"], x["menit"], x["pendapatan"], x["komisi"]])).collect(),
-                a["by_resource"].as_array().unwrap().iter().map(|x| json!([x["name"], x["done"], x["minutes"], x["revenue"], x["commission"]])).collect());
-            cek(&format!("booking{kunci}: per layanan"), bk["per_layanan"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["selesai"], x["menit"], x["pendapatan"]])).collect(),
-                a["by_service"].as_array().unwrap().iter().map(|x| json!([x["name"], x["done"], x["minutes"], x["revenue"]])).collect());
+            cek(
+                &format!("booking{kunci}: ringkasan"),
+                json!([
+                    bk["total"],
+                    bk["selesai"],
+                    bk["batal"],
+                    bk["tidak_datang"],
+                    bk["pendapatan"],
+                    bk["per_jam"]
+                ]),
+                json!([
+                    a["total"],
+                    a["done"],
+                    a["cancelled"],
+                    a["no_show"],
+                    a["revenue"],
+                    a["by_hour"]
+                ]),
+            );
+            cek(
+                &format!("booking{kunci}: per kapster"),
+                bk["per_sumber"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| {
+                        json!([
+                            x["nama"],
+                            x["selesai"],
+                            x["menit"],
+                            x["pendapatan"],
+                            x["komisi"]
+                        ])
+                    })
+                    .collect(),
+                a["by_resource"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| {
+                        json!([
+                            x["name"],
+                            x["done"],
+                            x["minutes"],
+                            x["revenue"],
+                            x["commission"]
+                        ])
+                    })
+                    .collect(),
+            );
+            cek(
+                &format!("booking{kunci}: per layanan"),
+                bk["per_layanan"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["nama"], x["selesai"], x["menit"], x["pendapatan"]]))
+                    .collect(),
+                a["by_service"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| json!([x["name"], x["done"], x["minutes"], x["revenue"]]))
+                    .collect(),
+            );
         }
 
         // Dasbor (ringkasan aplikasi): angka, pemasukan per modul, barang terlaris, dan stok menipis. Urutan seri tidak dibandingkan.
-        for (kunci, dari, sampai) in [("ringkasan", "2026-12-01", "2026-12-31"), ("ringkasan_kosong", "2027-02-01", "2027-02-28")] {
+        for (kunci, dari, sampai) in [
+            ("ringkasan", "2026-12-01", "2026-12-31"),
+            ("ringkasan_kosong", "2027-02-01", "2027-02-28"),
+        ] {
             let ds = &data(format!("dasbor?dari={dari}&sampai={sampai}")).await["dasbor"];
             let a = &e[kunci];
-            cek(&format!("{kunci}: angka"), json!([ds["pemasukan"], ds["pengeluaran"], ds["bersih"], ds["transaksi"], ds["piutang"], ds["laba_kotor"], ds["laundry_berjalan"], ds["tagihan_sewa_belum"]]),
-                json!([a["income"], a["expense"], a["net"], a["tx_count"], a["receivable"], a["gross_profit"], a["laundry_open"], a["unpaid_rent"]]));
-            let urut = |mut v: Vec<Value>| { v.sort_by_key(|x| x.to_string()); Value::Array(v) };
-            cek(&format!("{kunci}: per modul"), urut(ds["per_modul"].as_array().unwrap().iter().map(|x| json!([x["modul"], x["total"]])).collect()),
-                urut(a["by_module"].as_array().unwrap().iter().map(|x| json!([x["module"], x["total"]])).collect()));
-            cek(&format!("{kunci}: terlaris"), urut(ds["terlaris"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["qty"], x["total"]])).collect()),
-                urut(a["top_products"].as_array().unwrap().iter().map(|x| json!([x["name"], x["qty"], x["total"]])).collect()));
-            cek(&format!("{kunci}: stok menipis"), urut(ds["stok_menipis"].as_array().unwrap().iter().map(|x| json!([x["nama"], x["stok"], x["min_stok"]])).collect()),
-                urut(a["low_stock"].as_array().unwrap().iter().map(|x| json!([x["name"], x["stock"], x["min_stock"]])).collect()));
+            cek(
+                &format!("{kunci}: angka"),
+                json!([
+                    ds["pemasukan"],
+                    ds["pengeluaran"],
+                    ds["bersih"],
+                    ds["transaksi"],
+                    ds["piutang"],
+                    ds["laba_kotor"],
+                    ds["laundry_berjalan"],
+                    ds["tagihan_sewa_belum"]
+                ]),
+                json!([
+                    a["income"],
+                    a["expense"],
+                    a["net"],
+                    a["tx_count"],
+                    a["receivable"],
+                    a["gross_profit"],
+                    a["laundry_open"],
+                    a["unpaid_rent"]
+                ]),
+            );
+            let urut = |mut v: Vec<Value>| {
+                v.sort_by_key(|x| x.to_string());
+                Value::Array(v)
+            };
+            cek(
+                &format!("{kunci}: per modul"),
+                urut(
+                    ds["per_modul"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|x| json!([x["modul"], x["total"]]))
+                        .collect(),
+                ),
+                urut(
+                    a["by_module"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|x| json!([x["module"], x["total"]]))
+                        .collect(),
+                ),
+            );
+            cek(
+                &format!("{kunci}: terlaris"),
+                urut(
+                    ds["terlaris"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|x| json!([x["nama"], x["qty"], x["total"]]))
+                        .collect(),
+                ),
+                urut(
+                    a["top_products"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|x| json!([x["name"], x["qty"], x["total"]]))
+                        .collect(),
+                ),
+            );
+            cek(
+                &format!("{kunci}: stok menipis"),
+                urut(
+                    ds["stok_menipis"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|x| json!([x["nama"], x["stok"], x["min_stok"]]))
+                        .collect(),
+                ),
+                urut(
+                    a["low_stock"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|x| json!([x["name"], x["stock"], x["min_stock"]]))
+                        .collect(),
+                ),
+            );
         }
         // Stok: daftar barang yang dihitung stoknya sama dengan daftar barang aplikasi (stok, batas minimum, menipis).
         let stok = data("stok".into()).await["produk"].clone();
-        let mut pusat: Vec<Value> = stok.as_array().unwrap().iter().map(|x| json!([x["produk_id"], x["stok"], x["min_stok"], x["menipis"]])).collect();
-        let mut app: Vec<Value> = e["produk"].as_array().unwrap().iter().filter(|x| x["track_stock"] == true)
-            .map(|x| json!([x["id"], x["stock"], x["min_stock"], x["stock"].as_i64() <= x["min_stock"].as_i64()])).collect();
+        let mut pusat: Vec<Value> = stok
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| json!([x["produk_id"], x["stok"], x["min_stok"], x["menipis"]]))
+            .collect();
+        let mut app: Vec<Value> = e["produk"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["track_stock"] == true)
+            .map(|x| {
+                json!([
+                    x["id"],
+                    x["stock"],
+                    x["min_stock"],
+                    x["stock"].as_i64() <= x["min_stock"].as_i64()
+                ])
+            })
+            .collect();
         pusat.sort_by_key(|v| v.to_string());
         app.sort_by_key(|v| v.to_string());
         cek("stok", Value::Array(pusat), Value::Array(app));
         // Penjualan per hari dan per kantor, serta buku kas, harus berjumlah sama dengan laporan aplikasi.
-        let jumlah = |v: &Value, k: &str| -> i64 { v.as_array().unwrap().iter().filter_map(|x| x[k].as_i64()).sum() };
+        let jumlah = |v: &Value, k: &str| -> i64 {
+            v.as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|x| x[k].as_i64())
+                .sum()
+        };
         let r = &e["report"];
         for per in ["hari", "kantor"] {
             let p = data(format!("penjualan?{rentang}&per={per}")).await["baris"].clone();
-            cek(&format!("penjualan per {per}: jumlah"), json!([jumlah(&p, "penjualan"), jumlah(&p, "retur")]), json!([r["sales"], r["returns"]]));
+            cek(
+                &format!("penjualan per {per}: jumlah"),
+                json!([jumlah(&p, "penjualan"), jumlah(&p, "retur")]),
+                json!([r["sales"], r["returns"]]),
+            );
         }
         let kas = data(format!("kas?{rentang}")).await;
         let am = &e["report"]["cash_by_method"];
-        cek("kas: masuk dan keluar", json!([kas["total"]["masuk"], kas["total"]["keluar"]]), json!([r["cash_in"], r["cash_out"]]));
-        cek("kas: per metode (masuk)", Value::Array(kas["per_metode"].as_array().unwrap().iter().filter(|x| x["masuk"].as_i64() != Some(0)).map(|x| json!({ "name": x["metode"], "amount": x["masuk"] })).collect()), am.clone());
+        cek(
+            "kas: masuk dan keluar",
+            json!([kas["total"]["masuk"], kas["total"]["keluar"]]),
+            json!([r["cash_in"], r["cash_out"]]),
+        );
+        cek(
+            "kas: per metode (masuk)",
+            Value::Array(
+                kas["per_metode"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|x| x["masuk"].as_i64() != Some(0))
+                    .map(|x| json!({ "name": x["metode"], "amount": x["masuk"] }))
+                    .collect(),
+            ),
+            am.clone(),
+        );
 
-        assert!(beda.is_empty(), "angka Central berbeda dari aplikasi desktop:\n{}", beda.join("\n"));
+        assert!(
+            beda.is_empty(),
+            "angka Central berbeda dari aplikasi desktop:\n{}",
+            beda.join("\n")
+        );
 
         // Tenant lain tidak melihat satu pun data ini; tanpa sesi ditolak.
         let (_, cookie_b) = tenant(&db, "b@x.id", "B").await;
-        for jalur in ["laba-rugi", "arus-kas", "jam-ramai", "kategori", "kasir", "pajak", "kerugian", "penjualan?per=barang", "laundry", "kos", "booking"] {
+        for jalur in [
+            "laba-rugi",
+            "arus-kas",
+            "jam-ramai",
+            "kategori",
+            "kasir",
+            "pajak",
+            "kerugian",
+            "penjualan?per=barang",
+            "laundry",
+            "kos",
+            "booking",
+        ] {
             let sambung = if jalur.contains('?') { "&" } else { "?" };
             let url = format!("/api/v1/laporan/{jalur}{sambung}{rentang}");
             let (_, b) = ambil(&db, Some(&cookie_b), &url).await;
             let teks = b.to_string();
-            assert!(!teks.contains("Sari") && !teks.contains("Minuman") && !teks.contains("BCA") && !teks.contains("Mesin"), "{jalur}: {teks}");
+            assert!(
+                !teks.contains("Sari")
+                    && !teks.contains("Minuman")
+                    && !teks.contains("BCA")
+                    && !teks.contains("Mesin"),
+                "{jalur}: {teks}"
+            );
             assert_eq!(ambil(&db, None, &url).await.0, StatusCode::UNAUTHORIZED);
         }
         for jalur in ["piutang", "utang-supplier", "saldo-kas"] {
@@ -1726,51 +2474,186 @@ mod tests {
     async fn jenis_usaha_ringkas_laundry_kos_dan_booking(db: PgPool) {
         let (k, cookie) = tenant(&db, "a@x.id", "A").await;
         let (_, cookie_b) = tenant(&db, "b@x.id", "B").await;
-        baris(&db, k, "laundry_orders", "l1", json!({ "status": "selesai", "total": 14000, "created_at": "2026-12-05 08:00:00" })).await;
-        baris(&db, k, "laundry_orders", "l2", json!({ "status": "diterima", "total": 7000, "created_at": "2026-12-06 08:00:00" })).await;
-        baris(&db, k, "laundry_orders", "l3", json!({ "status": "selesai", "total": 9999, "created_at": "2026-11-06 08:00:00" })).await;
-        baris(&db, k, "rooms", "r1", json!({ "number": "1", "tenant_id": "c1", "deleted": 0 })).await;
-        baris(&db, k, "rooms", "r2", json!({ "number": "2", "tenant_id": null, "deleted": 0 })).await;
-        baris(&db, k, "rooms", "r3", json!({ "number": "3", "tenant_id": "c2", "deleted": 1 })).await;
-        baris(&db, k, "rent_bills", "b1", json!({ "amount": 500000, "created_at": "2026-12-01 08:00:00" })).await;
-        baris(&db, k, "bookings", "k1", json!({ "status": "selesai", "price": 35000, "start_at": "2026-12-10 09:00" })).await;
-        baris(&db, k, "bookings", "k2", json!({ "status": "batal", "price": 20000, "start_at": "2026-12-11 09:00" })).await;
-        let (status, b) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await;
+        baris(
+            &db,
+            k,
+            "laundry_orders",
+            "l1",
+            json!({ "status": "selesai", "total": 14000, "created_at": "2026-12-05 08:00:00" }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "laundry_orders",
+            "l2",
+            json!({ "status": "diterima", "total": 7000, "created_at": "2026-12-06 08:00:00" }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "laundry_orders",
+            "l3",
+            json!({ "status": "selesai", "total": 9999, "created_at": "2026-11-06 08:00:00" }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "rooms",
+            "r1",
+            json!({ "number": "1", "tenant_id": "c1", "deleted": 0 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "rooms",
+            "r2",
+            json!({ "number": "2", "tenant_id": null, "deleted": 0 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "rooms",
+            "r3",
+            json!({ "number": "3", "tenant_id": "c2", "deleted": 1 }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "rent_bills",
+            "b1",
+            json!({ "amount": 500000, "created_at": "2026-12-01 08:00:00" }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "bookings",
+            "k1",
+            json!({ "status": "selesai", "price": 35000, "start_at": "2026-12-10 09:00" }),
+        )
+        .await;
+        baris(
+            &db,
+            k,
+            "bookings",
+            "k2",
+            json!({ "status": "batal", "price": 20000, "start_at": "2026-12-11 09:00" }),
+        )
+        .await;
+        let (status, b) = ambil(
+            &db,
+            Some(&cookie),
+            &format!("/api/v1/laporan/jenis-usaha?{RENTANG}"),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{b}");
         let r = &b["data"]["ringkasan"];
-        assert_eq!((r["laundry"]["pesanan"].as_i64(), r["laundry"]["total"].as_i64()), (Some(2), Some(21_000)));
-        assert_eq!((r["kos"]["kamar"].as_i64(), r["kos"]["terisi"].as_i64(), r["kos"]["total_tagihan"].as_i64()), (Some(2), Some(1), Some(500_000)));
-        assert_eq!((r["booking"]["jumlah"].as_i64(), r["booking"]["pendapatan"].as_i64()), (Some(2), Some(35_000)));
-        let (_, kosong) = ambil(&db, Some(&cookie_b), &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await;
+        assert_eq!(
+            (
+                r["laundry"]["pesanan"].as_i64(),
+                r["laundry"]["total"].as_i64()
+            ),
+            (Some(2), Some(21_000))
+        );
+        assert_eq!(
+            (
+                r["kos"]["kamar"].as_i64(),
+                r["kos"]["terisi"].as_i64(),
+                r["kos"]["total_tagihan"].as_i64()
+            ),
+            (Some(2), Some(1), Some(500_000))
+        );
+        assert_eq!(
+            (
+                r["booking"]["jumlah"].as_i64(),
+                r["booking"]["pendapatan"].as_i64()
+            ),
+            (Some(2), Some(35_000))
+        );
+        let (_, kosong) = ambil(
+            &db,
+            Some(&cookie_b),
+            &format!("/api/v1/laporan/jenis-usaha?{RENTANG}"),
+        )
+        .await;
         assert_eq!(kosong["data"]["ringkasan"]["laundry"]["pesanan"], 0);
-        assert_eq!(ambil(&db, None, &format!("/api/v1/laporan/jenis-usaha?{RENTANG}")).await.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            ambil(&db, None, &format!("/api/v1/laporan/jenis-usaha?{RENTANG}"))
+                .await
+                .0,
+            StatusCode::UNAUTHORIZED
+        );
     }
 
     #[sqlx::test(migrations = "../migrations")]
     async fn pratinjau_superadmin_membaca_ringkasan_tenant(db: PgPool) {
         let (k, owner) = tenant(&db, "a@x.id", "A").await;
-        let tid: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1").bind(k).fetch_one(&db).await.unwrap();
+        let tid: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1")
+            .bind(k)
+            .fetch_one(&db)
+            .await
+            .unwrap();
         buat_user(&db, "adm@x.id", "superadmin").await;
         let admin = masuk(&db, "adm@x.id").await;
-        let hari: String = sqlx::query_scalar("SELECT to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS')").fetch_one(&db).await.unwrap();
+        let hari: String = sqlx::query_scalar(
+            "SELECT to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS')",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
         tx(&db, k, "t1", ("masuk", "kasir", ""), 12_000, &hari).await;
         let jalur = format!("/api/v1/admin/tenant/{tid}/pratinjau");
         let (status, b) = ambil(&db, Some(&admin), &jalur).await;
         assert_eq!(status, StatusCode::OK, "{b}");
         assert_eq!(b["data"]["total"]["omzet"], 12_000);
-        assert_eq!(ambil(&db, Some(&owner), &jalur).await.0, StatusCode::FORBIDDEN);
-        assert_eq!(ambil(&db, Some(&admin), &format!("/api/v1/admin/tenant/{}/pratinjau", Uuid::nil())).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(
+            ambil(&db, Some(&owner), &jalur).await.0,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            ambil(
+                &db,
+                Some(&admin),
+                &format!("/api/v1/admin/tenant/{}/pratinjau", Uuid::nil())
+            )
+            .await
+            .0,
+            StatusCode::NOT_FOUND
+        );
     }
 
     #[sqlx::test(migrations = "../migrations")]
     async fn satu_akun_banyak_usaha_laporan_digabung_atau_dipilih(db: PgPool) {
         let (k1, cookie) = tenant(&db, "a@x.id", "A").await;
-        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'").fetch_one(&db).await.unwrap();
+        let pemilik: Uuid = sqlx::query_scalar("SELECT id FROM users WHERE email = 'a@x.id'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
         let t2 = buat_tenant(&db, "A2", pemilik).await;
-        let k2: Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) VALUES ($1, 'Kantor A2') RETURNING id").bind(t2).fetch_one(&db).await.unwrap();
+        let k2: Uuid = sqlx::query_scalar(
+            "INSERT INTO kantor (tenant_id, nama) VALUES ($1, 'Kantor A2') RETURNING id",
+        )
+        .bind(t2)
+        .fetch_one(&db)
+        .await
+        .unwrap();
         let (k3, _) = tenant(&db, "c@x.id", "C").await; // usaha orang lain
-        let t1: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1").bind(k1).fetch_one(&db).await.unwrap();
-        let t3: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1").bind(k3).fetch_one(&db).await.unwrap();
+        let t1: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1")
+            .bind(k1)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        let t3: Uuid = sqlx::query_scalar("SELECT tenant_id FROM kantor WHERE id = $1")
+            .bind(k3)
+            .fetch_one(&db)
+            .await
+            .unwrap();
         let w = "2026-12-14 09:00:00";
         tx(&db, k1, "a", ("masuk", "kasir", ""), 1_000, w).await;
         tx(&db, k2, "b", ("masuk", "kasir", ""), 20_000, w).await;
@@ -1778,27 +2661,57 @@ mod tests {
         let omzet = |q: String| {
             let (db, cookie) = (db.clone(), cookie.clone());
             async move {
-                let (st, b) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/ringkasan?{RENTANG}{q}")).await;
+                let (st, b) = ambil(
+                    &db,
+                    Some(&cookie),
+                    &format!("/api/v1/laporan/ringkasan?{RENTANG}{q}"),
+                )
+                .await;
                 (st, b["data"]["total"]["omzet"].as_i64())
             }
         };
         // Tanpa tenant_id: gabungan semua usaha milik akun, tidak termasuk usaha orang lain.
         assert_eq!(omzet(String::new()).await, (StatusCode::OK, Some(21_000)));
-        assert_eq!(omzet(format!("&tenant_id={t1}")).await, (StatusCode::OK, Some(1_000)));
-        assert_eq!(omzet(format!("&tenant_id={t2}")).await, (StatusCode::OK, Some(20_000)));
+        assert_eq!(
+            omzet(format!("&tenant_id={t1}")).await,
+            (StatusCode::OK, Some(1_000))
+        );
+        assert_eq!(
+            omzet(format!("&tenant_id={t2}")).await,
+            (StatusCode::OK, Some(20_000))
+        );
         // Bukan anggota (usaha orang lain atau tidak ada) 404; id rusak 422.
-        assert_eq!(omzet(format!("&tenant_id={t3}")).await.0, StatusCode::NOT_FOUND);
-        assert_eq!(omzet("&tenant_id=bukan-uuid".into()).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            omzet(format!("&tenant_id={t3}")).await.0,
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            omzet("&tenant_id=bukan-uuid".into()).await.0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
         // Kantor usaha lain tetap 404 walau akun punya banyak usaha; kantor sendiri dari usaha mana pun boleh.
-        assert_eq!(omzet(format!("&kantor_id={k3}")).await.0, StatusCode::NOT_FOUND);
-        assert_eq!(omzet(format!("&kantor_id={k2}")).await, (StatusCode::OK, Some(20_000)));
+        assert_eq!(
+            omzet(format!("&kantor_id={k3}")).await.0,
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            omzet(format!("&kantor_id={k2}")).await,
+            (StatusCode::OK, Some(20_000))
+        );
         // Daftar kantor memuat nama usaha agar tampilan gabungan bisa membedakan.
         let (_, kantor) = ambil(&db, Some(&cookie), "/api/v1/kantor").await;
         assert_eq!(kantor["data"].as_array().unwrap().len(), 2);
         assert!(kantor["data"][0]["tenant"].is_string());
         // Usaha dinonaktifkan: keluar dari gabungan.
-        sqlx::query("UPDATE tenants SET aktif = false WHERE id = $1").bind(t2).execute(&db).await.unwrap();
+        sqlx::query("UPDATE tenants SET aktif = false WHERE id = $1")
+            .bind(t2)
+            .execute(&db)
+            .await
+            .unwrap();
         assert_eq!(omzet(String::new()).await, (StatusCode::OK, Some(1_000)));
-        assert_eq!(omzet(format!("&tenant_id={t2}")).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(
+            omzet(format!("&tenant_id={t2}")).await.0,
+            StatusCode::NOT_FOUND
+        );
     }
 }

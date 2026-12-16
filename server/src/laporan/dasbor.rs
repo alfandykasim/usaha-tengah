@@ -56,7 +56,11 @@ const SQL_DASBOR: &str = concat!(
                                 WHERE b.tabel = 'rent_bills' AND NOT COALESCE(t.lunas, false)))"
 );
 
-async fn dasbor(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn dasbor(
+    State(s): State<AppState>,
+    TenantSesi(t): TenantSesi,
+    q: Result<Query<Param>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     daftar_tanggal(s, t, q, SQL_DASBOR, "dasbor").await
 }
 

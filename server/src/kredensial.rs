@@ -14,11 +14,11 @@ use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
+    admin::Superadmin,
     api::{ok, ApiError, DATA_TIDAK_VALID, GALAT_SERVER, PERMINTAAN_SALAH, TIDAK_DITEMUKAN},
     audit::catat,
     auth::{sha256_hex, token_acak},
     batas::{KlienIp, JENDELA},
-    admin::Superadmin,
     AppState,
 };
 
@@ -181,7 +181,12 @@ impl FromRequestParts<AppState> for OfficeAccess {
             .filter(|s| (16..=128).contains(&s.len()) && s.is_ascii())
             .ok_or(SUMBER_TIDAK_VALID)?;
         let machine = credential("x-nama-mesin")
-            .map(|m| m.chars().filter(|c| !c.is_control()).take(120).collect::<String>())
+            .map(|m| {
+                m.chars()
+                    .filter(|c| !c.is_control())
+                    .take(120)
+                    .collect::<String>()
+            })
             .filter(|m| !m.is_empty())
             .unwrap_or_else(|| "Tanpa nama".into());
         let expected = key.open(tenant, &encrypted)?;
@@ -259,7 +264,9 @@ async fn reveal(
         .await?
         .flatten()
         .ok_or(TIDAK_DITEMUKAN)?;
-    Ok(no_store(json!({ "secret_key": key.open(tenant, &encrypted)? })))
+    Ok(no_store(
+        json!({ "secret_key": key.open(tenant, &encrypted)? }),
+    ))
 }
 
 async fn rotate(
@@ -271,15 +278,27 @@ async fn rotate(
     let key = state.sinkron_key.as_deref().ok_or(UNAVAILABLE)?;
     let encrypted = key.generate(tenant)?;
     let mut tx = state.db.begin().await?;
-    sqlx::query_scalar::<_, Uuid>("UPDATE tenants SET secret_sinkron = $2 WHERE id = $1 RETURNING id")
-        .bind(tenant)
-        .bind(&encrypted)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(TIDAK_DITEMUKAN)?;
-    catat(&mut *tx, Some(admin.0.user_id), "sinkron.secret_ulang", Some(tenant.to_string()), json!({}), &ip).await?;
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE tenants SET secret_sinkron = $2 WHERE id = $1 RETURNING id",
+    )
+    .bind(tenant)
+    .bind(&encrypted)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(TIDAK_DITEMUKAN)?;
+    catat(
+        &mut *tx,
+        Some(admin.0.user_id),
+        "sinkron.secret_ulang",
+        Some(tenant.to_string()),
+        json!({}),
+        &ip,
+    )
+    .await?;
     tx.commit().await?;
-    Ok(no_store(json!({ "secret_key": key.open(tenant, &encrypted)? })))
+    Ok(no_store(
+        json!({ "secret_key": key.open(tenant, &encrypted)? }),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -378,17 +397,23 @@ async fn set_aktif(
 ) -> Result<Json<Value>, ApiError> {
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let mut tx = state.db.begin().await?;
-    sqlx::query_scalar::<_, Uuid>("UPDATE kantor SET aktif = $3 WHERE id = $1 AND tenant_id = $2 RETURNING id")
-        .bind(office)
-        .bind(tenant)
-        .bind(b.aktif)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(TIDAK_DITEMUKAN)?;
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE kantor SET aktif = $3 WHERE id = $1 AND tenant_id = $2 RETURNING id",
+    )
+    .bind(office)
+    .bind(tenant)
+    .bind(b.aktif)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(TIDAK_DITEMUKAN)?;
     catat(
         &mut *tx,
         Some(admin.0.user_id),
-        if b.aktif { "sinkron.kantor_aktif" } else { "sinkron.kantor_nonaktif" },
+        if b.aktif {
+            "sinkron.kantor_aktif"
+        } else {
+            "sinkron.kantor_nonaktif"
+        },
         Some(office.to_string()),
         json!({"tenant_id": tenant}),
         &ip,
@@ -408,7 +433,12 @@ async fn release(
     sqlx::query_scalar::<_, Uuid>(
         "DELETE FROM ikatan_sinkron i USING kantor k
          WHERE i.kantor_id = $1 AND k.id = i.kantor_id AND k.tenant_id = $2 RETURNING i.kantor_id",
-    ).bind(office).bind(tenant).fetch_optional(&mut *tx).await?.ok_or(TIDAK_DITEMUKAN)?;
+    )
+    .bind(office)
+    .bind(tenant)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(TIDAK_DITEMUKAN)?;
     catat(
         &mut *tx,
         Some(admin.0.user_id),
@@ -461,10 +491,19 @@ async fn create_office(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/tenant/{tenant}/sinkron", get(list))
-        .route("/admin/tenant/{tenant}/sinkron/secret-key", get(reveal).post(rotate))
+        .route(
+            "/admin/tenant/{tenant}/sinkron/secret-key",
+            get(reveal).post(rotate),
+        )
         .route("/admin/tenant/{tenant}/sinkron/kantor", post(create_office))
-        .route("/admin/tenant/{tenant}/sinkron/kantor/{kantor}", axum::routing::put(set_aktif))
-        .route("/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan", delete(release))
+        .route(
+            "/admin/tenant/{tenant}/sinkron/kantor/{kantor}",
+            axum::routing::put(set_aktif),
+        )
+        .route(
+            "/admin/tenant/{tenant}/sinkron/kantor/{kantor}/ikatan",
+            delete(release),
+        )
         .route("/admin/tenant/{tenant}/sinkron/token", post(issue))
         .route("/admin/tenant/{tenant}/sinkron/token/{id}", delete(revoke))
 }
@@ -529,7 +568,12 @@ mod tests {
             async move { kirim_ke(app, method, &path, body, cookie.as_deref()).await }
         };
         let get_secret = |base: &str, cookie: Option<&str>| {
-            call("GET", format!("{base}/secret-key"), json!({}), cookie.map(String::from))
+            call(
+                "GET",
+                format!("{base}/secret-key"),
+                json!({}),
+                cookie.map(String::from),
+            )
         };
         let (status, headers, body) = get_secret(&base_a, Some(&admin)).await;
         assert_eq!(status, StatusCode::OK);
@@ -541,10 +585,18 @@ mod tests {
         assert_ne!(secret, beta_key);
         assert_eq!(get_secret(&base_a, None).await.0, StatusCode::UNAUTHORIZED);
         // Pemilik tenant sendiri tidak boleh mengelola kredensial.
-        assert_eq!(get_secret(&base_a, Some(&owner)).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(
+            get_secret(&base_a, Some(&owner)).await.0,
+            StatusCode::FORBIDDEN
+        );
 
         let post_office = |office| {
-            call("POST", format!("{base_a}/kantor"), json!({"nama": office}), Some(admin.clone()))
+            call(
+                "POST",
+                format!("{base_a}/kantor"),
+                json!({"nama": office}),
+                Some(admin.clone()),
+            )
         };
         let (status, _, first) = post_office("Cabang 1").await;
         assert_eq!(status, StatusCode::CREATED, "{first}");
@@ -552,7 +604,12 @@ mod tests {
         let first = &first["data"]["id"];
         let second = &second["data"]["id"];
         let issue = |office: &Value, base: &str| {
-            call("POST", format!("{base}/token"), json!({"nama": "Perangkat kasir", "kantor_id": office}), Some(admin.clone()))
+            call(
+                "POST",
+                format!("{base}/token"),
+                json!({"nama": "Perangkat kasir", "kantor_id": office}),
+                Some(admin.clone()),
+            )
         };
         let (status, headers, first_token) = issue(first, &base_a).await;
         assert_eq!(status, StatusCode::CREATED, "{first_token}");
@@ -586,10 +643,11 @@ mod tests {
         assert_eq!(body["data"]["diterima"], 1);
         let (_, body) = api(&app, "POST", "push", tok1, &secret, batch.clone()).await;
         assert_eq!(body["data"]["dilewati"], 1);
-        let riwayat: Vec<(i32, i32)> = sqlx::query_as("SELECT diterima, dilewati FROM riwayat_sinkron ORDER BY id")
-            .fetch_all(&db)
-            .await
-            .unwrap();
+        let riwayat: Vec<(i32, i32)> =
+            sqlx::query_as("SELECT diterima, dilewati FROM riwayat_sinkron ORDER BY id")
+                .fetch_all(&db)
+                .await
+                .unwrap();
         assert_eq!(riwayat, [(1, 0), (0, 1)]);
         batch["tabel"] = json!("shared_settings");
         batch["baris"][0]["id"] = json!("license_serial");
@@ -604,7 +662,14 @@ mod tests {
         assert_eq!(body["data"]["tabel"], json!({}));
 
         let id = first_token["data"]["id"].as_str().unwrap();
-        let revoke = |base: &str| call("DELETE", format!("{base}/token/{id}"), json!({}), Some(admin.clone()));
+        let revoke = |base: &str| {
+            call(
+                "DELETE",
+                format!("{base}/token/{id}"),
+                json!({}),
+                Some(admin.clone()),
+            )
+        };
         assert_eq!(revoke(&base_b).await.0, StatusCode::NOT_FOUND);
         assert_eq!(revoke(&base_a).await.0, StatusCode::OK);
         assert_eq!(
@@ -650,7 +715,12 @@ mod tests {
         let secret = body["data"]["secret_key"].as_str().unwrap().to_owned();
         let (_, _, office) = call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
         let office = office["data"]["id"].as_str().unwrap().to_owned();
-        let (_, _, token) = call("POST", format!("{base}/token"), json!({"nama": "A", "kantor_id": office})).await;
+        let (_, _, token) = call(
+            "POST",
+            format!("{base}/token"),
+            json!({"nama": "A", "kantor_id": office}),
+        )
+        .await;
         let token = token["data"]["personal_token"].as_str().unwrap().to_owned();
         let from = |source: &str| {
             let headers = vec![
@@ -659,7 +729,13 @@ mod tests {
                 ("x-sumber-id".into(), source.to_owned()),
                 ("x-nama-mesin".into(), "Kasir depan".into()),
             ];
-            kirim_mentah(app.clone(), "GET", "/api/v2/sinkron/status", Vec::new(), headers)
+            kirim_mentah(
+                app.clone(),
+                "GET",
+                "/api/v2/sinkron/status",
+                Vec::new(),
+                headers,
+            )
         };
         assert_eq!(from("database-satu-0123456789").await.0, StatusCode::OK);
         assert_eq!(from("database-satu-0123456789").await.0, StatusCode::OK);
@@ -671,10 +747,19 @@ mod tests {
         let (_, _, data) = call("GET", base.clone(), json!({})).await;
         assert_eq!(data["data"]["kantor"][0]["ikatan"]["mesin"], "Kasir depan");
         let release = format!("{base}/kantor/{office}/ikatan");
-        assert_eq!(call("DELETE", release.clone(), json!({})).await.0, StatusCode::OK);
-        assert_eq!(call("DELETE", release, json!({})).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(
+            call("DELETE", release.clone(), json!({})).await.0,
+            StatusCode::OK
+        );
+        assert_eq!(
+            call("DELETE", release, json!({})).await.0,
+            StatusCode::NOT_FOUND
+        );
         assert_eq!(from("database-dua-0123456789").await.0, StatusCode::OK);
-        assert_eq!(from("database-satu-0123456789").await.0, StatusCode::CONFLICT);
+        assert_eq!(
+            from("database-satu-0123456789").await.0,
+            StatusCode::CONFLICT
+        );
     }
 
     #[sqlx::test(migrations = "../migrations")]
@@ -694,17 +779,40 @@ mod tests {
             let (app, admin) = (app.clone(), admin.clone());
             async move { kirim_ke(app, method, &path, body, Some(&admin)).await }
         };
-        let (st, _, office) = call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
+        let (st, _, office) =
+            call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
         assert_eq!(st, StatusCode::CREATED);
-        let (st, _, body) = call("POST", format!("{base}/kantor"), json!({"nama": "  pusat "})).await;
-        assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::CONFLICT, Some("NAMA_KANTOR_SUDAH_ADA")));
-        let (st, _, _) = call("POST", format!("/api/v1/admin/tenant/{lain}/sinkron/kantor"), json!({"nama": "Pusat"})).await;
-        assert_eq!(st, StatusCode::CREATED, "tenant lain boleh memakai nama yang sama");
+        let (st, _, body) = call(
+            "POST",
+            format!("{base}/kantor"),
+            json!({"nama": "  pusat "}),
+        )
+        .await;
+        assert_eq!(
+            (st, body["error"]["kode"].as_str()),
+            (StatusCode::CONFLICT, Some("NAMA_KANTOR_SUDAH_ADA"))
+        );
+        let (st, _, _) = call(
+            "POST",
+            format!("/api/v1/admin/tenant/{lain}/sinkron/kantor"),
+            json!({"nama": "Pusat"}),
+        )
+        .await;
+        assert_eq!(
+            st,
+            StatusCode::CREATED,
+            "tenant lain boleh memakai nama yang sama"
+        );
 
         let office = office["data"]["id"].as_str().unwrap().to_owned();
         let (_, _, secret) = call("GET", format!("{base}/secret-key"), json!({})).await;
         let secret = secret["data"]["secret_key"].as_str().unwrap().to_owned();
-        let (_, _, token) = call("POST", format!("{base}/token"), json!({"nama": "A", "kantor_id": office})).await;
+        let (_, _, token) = call(
+            "POST",
+            format!("{base}/token"),
+            json!({"nama": "A", "kantor_id": office}),
+        )
+        .await;
         let token = token["data"]["personal_token"].as_str().unwrap().to_owned();
         let status = || {
             let headers = vec![
@@ -712,27 +820,70 @@ mod tests {
                 ("x-secret-key".into(), secret.clone()),
                 ("x-sumber-id".into(), "database-satu-0123456789".into()),
             ];
-            kirim_mentah(app.clone(), "GET", "/api/v2/sinkron/status", Vec::new(), headers)
+            kirim_mentah(
+                app.clone(),
+                "GET",
+                "/api/v2/sinkron/status",
+                Vec::new(),
+                headers,
+            )
         };
         assert_eq!(status().await.0, StatusCode::OK);
         let url = format!("{base}/kantor/{office}");
-        assert_eq!(call("PUT", url.clone(), json!({"aktif": false})).await.0, StatusCode::OK);
+        assert_eq!(
+            call("PUT", url.clone(), json!({"aktif": false})).await.0,
+            StatusCode::OK
+        );
         // Kantor nonaktif tetap bisa "ping" (hubungkan/status) untuk mengetahui statusnya, tetapi push ditolak.
-        let headers = || vec![
-            ("authorization".into(), format!("Bearer {token}")),
-            ("x-secret-key".into(), secret.clone()),
-            ("x-sumber-id".into(), "database-satu-0123456789".into()),
-        ];
+        let headers = || {
+            vec![
+                ("authorization".into(), format!("Bearer {token}")),
+                ("x-secret-key".into(), secret.clone()),
+                ("x-sumber-id".into(), "database-satu-0123456789".into()),
+            ]
+        };
         assert_eq!(status().await.0, StatusCode::OK);
-        let (st, _, ping) = kirim_mentah(app.clone(), "POST", "/api/v2/sinkron/hubungkan", b"{}".to_vec(), headers()).await;
-        assert_eq!((st, ping["data"]["kantor"]["aktif"].as_bool()), (StatusCode::OK, Some(false)));
-        let (st, _, body) = kirim_mentah(app.clone(), "POST", "/api/v2/sinkron/push", b"{}".to_vec(), headers()).await;
-        assert_eq!((st, body["error"]["kode"].as_str()), (StatusCode::FORBIDDEN, Some("KANTOR_NONAKTIF")));
+        let (st, _, ping) = kirim_mentah(
+            app.clone(),
+            "POST",
+            "/api/v2/sinkron/hubungkan",
+            b"{}".to_vec(),
+            headers(),
+        )
+        .await;
+        assert_eq!(
+            (st, ping["data"]["kantor"]["aktif"].as_bool()),
+            (StatusCode::OK, Some(false))
+        );
+        let (st, _, body) = kirim_mentah(
+            app.clone(),
+            "POST",
+            "/api/v2/sinkron/push",
+            b"{}".to_vec(),
+            headers(),
+        )
+        .await;
+        assert_eq!(
+            (st, body["error"]["kode"].as_str()),
+            (StatusCode::FORBIDDEN, Some("KANTOR_NONAKTIF"))
+        );
         let (_, _, daftar) = call("GET", base.clone(), json!({})).await;
         assert_eq!(daftar["data"]["kantor"][0]["aktif"], false);
-        assert_eq!(call("PUT", url.clone(), json!({"aktif": true})).await.0, StatusCode::OK);
+        assert_eq!(
+            call("PUT", url.clone(), json!({"aktif": true})).await.0,
+            StatusCode::OK
+        );
         assert_eq!(status().await.0, StatusCode::OK);
-        assert_eq!(call("PUT", format!("{base}/kantor/{}", Uuid::nil()), json!({"aktif": false})).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(
+            call(
+                "PUT",
+                format!("{base}/kantor/{}", Uuid::nil()),
+                json!({"aktif": false})
+            )
+            .await
+            .0,
+            StatusCode::NOT_FOUND
+        );
     }
 
     #[sqlx::test(migrations = "../migrations")]
@@ -756,17 +907,40 @@ mod tests {
         let (_, _, office) = call("POST", format!("{base}/kantor"), json!({"nama": "Pusat"})).await;
         let office = office["data"]["id"].as_str().unwrap().to_owned();
         for days in [0, 3651] {
-            let (status, _, _) = call("POST", format!("{base}/token"), json!({"nama": "X", "kantor_id": office, "berlaku_hari": days})).await;
+            let (status, _, _) = call(
+                "POST",
+                format!("{base}/token"),
+                json!({"nama": "X", "kantor_id": office, "berlaku_hari": days}),
+            )
+            .await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{days}");
         }
-        let (status, _, token) = call("POST", format!("{base}/token"), json!({"nama": "A", "kantor_id": office, "berlaku_hari": 30})).await;
+        let (status, _, token) = call(
+            "POST",
+            format!("{base}/token"),
+            json!({"nama": "A", "kantor_id": office, "berlaku_hari": 30}),
+        )
+        .await;
         assert_eq!(status, StatusCode::CREATED);
         let token = token["data"]["personal_token"].as_str().unwrap().to_owned();
         let (_, _, data) = call("GET", base.clone(), json!({})).await;
         assert!(data["data"]["token"][0]["berakhir"].is_string());
-        assert_eq!(api(&app, "GET", "status", &token, &secret, json!({})).await.0, StatusCode::OK);
-        sqlx::query("UPDATE token_sinkron SET berakhir = now() - interval '1 minute'").execute(&db).await.unwrap();
-        assert_eq!(api(&app, "GET", "status", &token, &secret, json!({})).await.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            api(&app, "GET", "status", &token, &secret, json!({}))
+                .await
+                .0,
+            StatusCode::OK
+        );
+        sqlx::query("UPDATE token_sinkron SET berakhir = now() - interval '1 minute'")
+            .execute(&db)
+            .await
+            .unwrap();
+        assert_eq!(
+            api(&app, "GET", "status", &token, &secret, json!({}))
+                .await
+                .0,
+            StatusCode::UNAUTHORIZED
+        );
     }
 
     #[sqlx::test(migrations = "../migrations")]

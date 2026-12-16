@@ -11,7 +11,8 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::{
-    daftar_tanggal, data_per, jalankan4, konteks, pastikan_kantor, tanggal as baca_tanggal, Param, TenantSesi,
+    daftar_tanggal, data_per, jalankan4, konteks, pastikan_kantor, tanggal as baca_tanggal, Param,
+    TenantSesi,
 };
 use crate::{
     api::{ok, ApiError, PERMINTAAN_SALAH},
@@ -362,25 +363,52 @@ async fn tagihan(
     pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
     let per = match p.per_tanggal {
         Some(t) => baca_tanggal(&t)?,
-        None => time::OffsetDateTime::now_utc().to_offset(time::UtcOffset::from_hms(7, 0, 0).unwrap()).date(),
+        None => time::OffsetDateTime::now_utc()
+            .to_offset(time::UtcOffset::from_hms(7, 0, 0).unwrap())
+            .date(),
     };
-    let baris: Value = sqlx::query_scalar(sql).bind(&tenant).bind(p.kantor_id).bind(per.to_string()).fetch_one(&s.db).await?;
-    Ok(ok(json!({ "kantor_id": p.kantor_id, "per_tanggal": per.to_string(), "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "baris": baris })))
+    let baris: Value = sqlx::query_scalar(sql)
+        .bind(&tenant)
+        .bind(p.kantor_id)
+        .bind(per.to_string())
+        .fetch_one(&s.db)
+        .await?;
+    Ok(ok(
+        json!({ "kantor_id": p.kantor_id, "per_tanggal": per.to_string(), "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "baris": baris }),
+    ))
 }
 
-async fn piutang(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<ParamTagihan>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn piutang(
+    State(s): State<AppState>,
+    TenantSesi(t): TenantSesi,
+    q: Result<Query<ParamTagihan>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     tagihan(s, t, q, SQL_PIUTANG).await
 }
 
-async fn utang_supplier(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<ParamTagihan>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn utang_supplier(
+    State(s): State<AppState>,
+    TenantSesi(t): TenantSesi,
+    q: Result<Query<ParamTagihan>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     tagihan(s, t, q, SQL_UTANG_SUPPLIER).await
 }
 
-async fn saldo_kas(State(s): State<AppState>, TenantSesi(tenant): TenantSesi, q: Result<Query<ParamTagihan>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+async fn saldo_kas(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    q: Result<Query<ParamTagihan>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
     pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
-    let baris: Value = sqlx::query_scalar(SQL_SALDO_KAS).bind(&tenant).bind(p.kantor_id).fetch_one(&s.db).await?;
-    Ok(ok(json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "baris": baris })))
+    let baris: Value = sqlx::query_scalar(SQL_SALDO_KAS)
+        .bind(&tenant)
+        .bind(p.kantor_id)
+        .fetch_one(&s.db)
+        .await?;
+    Ok(ok(
+        json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "baris": baris }),
+    ))
 }
 
 async fn laba_rugi(
@@ -391,8 +419,15 @@ async fn laba_rugi(
     let k = konteks(&s.db, &tenant, q).await?;
     let h = jalankan4(&s.db, SQL_LABA_RUGI, &k).await?;
     let angka = |nama: &str| h[nama].as_i64().unwrap_or(0);
-    let jumlah = |daftar: &Value| -> i64 { daftar.as_array().map_or(0, |b| b.iter().filter_map(|x| x["jumlah"].as_i64()).sum()) };
-    let mut lain = h["pendapatan_lain_rinci"].as_array().cloned().unwrap_or_default();
+    let jumlah = |daftar: &Value| -> i64 {
+        daftar
+            .as_array()
+            .map_or(0, |b| b.iter().filter_map(|x| x["jumlah"].as_i64()).sum())
+    };
+    let mut lain = h["pendapatan_lain_rinci"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
     if angka("kembali_sewa") != 0 {
         lain.push(json!({ "nama": "Pengembalian sisa sewa", "jumlah": -angka("kembali_sewa") }));
     }
@@ -400,7 +435,9 @@ async fn laba_rugi(
     let biaya_total = jumlah(&h["biaya"]);
     let penjualan_bersih = angka("penjualan") - angka("retur");
     let laba_kotor = penjualan_bersih - angka("hpp");
-    let laba_bersih = laba_kotor + pendapatan_lain - biaya_total - angka("kerugian_barang") + angka("kelebihan_barang") - angka("penyusutan");
+    let laba_bersih = laba_kotor + pendapatan_lain - biaya_total - angka("kerugian_barang")
+        + angka("kelebihan_barang")
+        - angka("penyusutan");
     Ok(ok(json!({
         "kantor_id": k.kantor, "dari": k.dari, "sampai": k.sampai,
         "data_per": data_per(&s.db, &tenant, k.kantor).await?,
@@ -442,4 +479,3 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/laporan/piutang", get(piutang))
         .route("/laporan/utang-supplier", get(utang_supplier))
 }
-

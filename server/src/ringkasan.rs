@@ -32,7 +32,14 @@ async fn isi_pemilik(s: &AppState, user: Uuid) -> Result<Vec<String>, ApiError> 
     Ok(daftar_perhatian(&s.db, &usaha)
         .await?
         .iter()
-        .map(|n| format!("{} · {}: {}", teks(n, "tenant"), teks(n, "kantor"), teks(n, "pesan")))
+        .map(|n| {
+            format!(
+                "{} · {}: {}",
+                teks(n, "tenant"),
+                teks(n, "kantor"),
+                teks(n, "pesan")
+            )
+        })
         .collect())
 }
 
@@ -60,12 +67,27 @@ pub async fn kirim_ringkasan(s: &AppState, jam_mulai: i32) -> Result<usize, ApiE
     let mut terkirim = 0;
     for (id, email, peran) in akun {
         let baris: Vec<String> = if peran == "superadmin" {
-            admin.as_array().into_iter().flatten().map(|n| format!("{} · {}", n["tenant"].as_str().unwrap_or(""), n["pesan"].as_str().unwrap_or(""))).collect()
+            admin
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|n| {
+                    format!(
+                        "{} · {}",
+                        n["tenant"].as_str().unwrap_or(""),
+                        n["pesan"].as_str().unwrap_or("")
+                    )
+                })
+                .collect()
         } else {
             isi_pemilik(s, id).await?
         };
         if !baris.is_empty() {
-            let isi = format!("Ringkasan harian UsahaKu:\n\n- {}\n\nBuka {} untuk rinciannya.\n", baris.join("\n- "), c.url_publik);
+            let isi = format!(
+                "Ringkasan harian UsahaKu:\n\n- {}\n\nBuka {} untuk rinciannya.\n",
+                baris.join("\n- "),
+                c.url_publik
+            );
             if let Err(e) = kirim(&c, &email, "Ringkasan harian UsahaKu", isi).await {
                 tracing::warn!("ringkasan harian gagal: {e}");
                 continue; // dicoba lagi pada putaran berikutnya

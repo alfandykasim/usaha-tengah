@@ -198,10 +198,11 @@ pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Va
     .bind(sesi.user_id)
     .fetch_all(&state.db)
     .await?;
-    let dua_langkah: bool = sqlx::query_scalar("SELECT totp_aktif FROM users WHERE id = $1")
-        .bind(sesi.user_id)
-        .fetch_one(&state.db)
-        .await?;
+    let (dua_langkah, kode_cadangan): (bool, i32) =
+        sqlx::query_as("SELECT totp_aktif, cardinality(kode_cadangan) FROM users WHERE id = $1")
+            .bind(sesi.user_id)
+            .fetch_one(&state.db)
+            .await?;
     Ok(ok(json!({
         "id": sesi.user_id,
         "email": sesi.email,
@@ -210,6 +211,7 @@ pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Va
         "usaha": usaha.into_iter().map(|(id, nama)| json!({ "id": id, "nama": nama })).collect::<Vec<_>>(),
         "impersonated_by": sesi.impersonated_by,
         "dua_langkah": dua_langkah,
+        "kode_cadangan_sisa": kode_cadangan,
     })))
 }
 
@@ -427,9 +429,10 @@ const SUDAH_DIATUR: ApiError = ApiError::new(
 
 /// Apakah server belum punya superadmin (web menampilkan form pengaturan awal).
 async fn status_awal(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
-    let ada: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'superadmin')")
-        .fetch_one(&state.db)
-        .await?;
+    let ada: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'superadmin')")
+            .fetch_one(&state.db)
+            .await?;
     Ok(ok(json!({ "perlu": !ada })))
 }
 
@@ -448,7 +451,10 @@ async fn atur_awal(
     }
     let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
     let email = b.email.trim().to_lowercase();
-    if !email.contains('@') || email.len() > 254 || !(8..=MAKS_PANJANG_KATA_SANDI).contains(&b.kata_sandi.len()) {
+    if !email.contains('@')
+        || email.len() > 254
+        || !(8..=MAKS_PANJANG_KATA_SANDI).contains(&b.kata_sandi.len())
+    {
         return Err(DATA_TIDAK_VALID);
     }
     let kata = b.kata_sandi;
@@ -459,9 +465,10 @@ async fn atur_awal(
     sqlx::query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
         .execute(&mut *tx)
         .await?;
-    let ada: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'superadmin')")
-        .fetch_one(&mut *tx)
-        .await?;
+    let ada: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'superadmin')")
+            .fetch_one(&mut *tx)
+            .await?;
     if ada {
         return Err(SUDAH_DIATUR);
     }
@@ -474,9 +481,30 @@ async fn atur_awal(
     .fetch_optional(&mut *tx)
     .await?
     // Email milik akun pemilik yang sudah ada tidak diambil alih.
-    .ok_or(ApiError::new(StatusCode::CONFLICT, "EMAIL_DIPAKAI", "Email ini sudah dipakai akun lain. Pakai email lain."))?;
-    catat(&mut *tx, Some(user_id), "superadmin.awal", None, json!({}), &ip).await?;
-    buka_sesi(&state, tx, user_id, email, "superadmin".into(), &ip, json!({ "awal": true })).await
+    .ok_or(ApiError::new(
+        StatusCode::CONFLICT,
+        "EMAIL_DIPAKAI",
+        "Email ini sudah dipakai akun lain. Pakai email lain.",
+    ))?;
+    catat(
+        &mut *tx,
+        Some(user_id),
+        "superadmin.awal",
+        None,
+        json!({}),
+        &ip,
+    )
+    .await?;
+    buka_sesi(
+        &state,
+        tx,
+        user_id,
+        email,
+        "superadmin".into(),
+        &ip,
+        json!({ "awal": true }),
+    )
+    .await
 }
 
 pub fn routes() -> Router<AppState> {
@@ -717,16 +745,51 @@ mod tests {
         let (_, _, b) = kirim(&db, "GET", "/api/v1/auth/awal", json!(null), None).await;
         assert_eq!(b["data"]["perlu"], true);
         let isi = |email: &str, sandi: &str| json!({ "email": email, "kata_sandi": sandi });
-        assert_eq!(kirim(&db, "POST", "/api/v1/auth/awal", isi("admin@x.id", "pendek"), None).await.0, StatusCode::UNPROCESSABLE_ENTITY);
-        let (status, h, b) = kirim(&db, "POST", "/api/v1/auth/awal", isi(" Admin@X.id ", SANDI), None).await;
-        assert_eq!((status, b["data"]["role"].as_str()), (StatusCode::OK, Some("superadmin")), "{b}");
+        assert_eq!(
+            kirim(
+                &db,
+                "POST",
+                "/api/v1/auth/awal",
+                isi("admin@x.id", "pendek"),
+                None
+            )
+            .await
+            .0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+        let (status, h, b) = kirim(
+            &db,
+            "POST",
+            "/api/v1/auth/awal",
+            isi(" Admin@X.id ", SANDI),
+            None,
+        )
+        .await;
+        assert_eq!(
+            (status, b["data"]["role"].as_str()),
+            (StatusCode::OK, Some("superadmin")),
+            "{b}"
+        );
         assert!(h.contains_key(header::SET_COOKIE), "langsung masuk");
         // Setelah ada superadmin: tidak bisa lagi, walau email lain.
-        let (status, _, b) = kirim(&db, "POST", "/api/v1/auth/awal", isi("penyusup@x.id", SANDI), None).await;
-        assert_eq!((status, b["error"]["kode"].as_str()), (StatusCode::CONFLICT, Some("SUDAH_DIATUR")));
+        let (status, _, b) = kirim(
+            &db,
+            "POST",
+            "/api/v1/auth/awal",
+            isi("penyusup@x.id", SANDI),
+            None,
+        )
+        .await;
+        assert_eq!(
+            (status, b["error"]["kode"].as_str()),
+            (StatusCode::CONFLICT, Some("SUDAH_DIATUR"))
+        );
         let (_, _, b) = kirim(&db, "GET", "/api/v1/auth/awal", json!(null), None).await;
         assert_eq!(b["data"]["perlu"], false);
-        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM users").fetch_one(&db).await.unwrap();
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM users")
+            .fetch_one(&db)
+            .await
+            .unwrap();
         assert_eq!(n, 1);
     }
 
