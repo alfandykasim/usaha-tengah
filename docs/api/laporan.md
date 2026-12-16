@@ -9,6 +9,7 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/penjualan` | owner, manajer, superadmin via impersonate | Penjualan per hari / per barang / per kantor. `P7` |
 | GET | `/laporan/kas` | owner, manajer, superadmin via impersonate | Buku kas per periode. `P7` |
 | GET | `/laporan/stok` | owner, manajer, superadmin via impersonate | Stok terakhir dan barang menipis. `P7` |
+| GET | `/laporan/perhatian` | sama | "Perlu perhatian" usaha: barang menipis per kantor, kantor > 24 jam tidak sinkron, selisih uang laci shift 7 hari. Lihat bagian di bawah. |
 | GET | `/usaha` | owner, manajer | Usaha yang boleh dibaca akun, termasuk yang belum punya kantor: `[{ id, nama, kantor }]`. |
 | GET | `/laporan/produk` | sama | Daftar barang (hanya baca): nama, SKU, barcode, kategori, satuan, harga jual/modal, stok. |
 | GET | `/laporan/pelanggan` | sama | Daftar pelanggan/member (hanya baca): nama, telepon, alamat, email, no. member, grup, batas kredit. |
@@ -104,6 +105,12 @@ Parameter: `kantor_id?` saja (stok terakhir; `dari`/`sampai` tidak dipakai).
 Parameter: `kantor_id?` saja. Daftar master dari data sinkron, **hanya dibaca**; web tidak mengubah data (ubah lewat aplikasi UsahaKu). Barang/pelanggan yang dihapus tidak tampil, urut nama, tanpa batas jumlah.
 - `produk`: `[{ kantor_id, produk_id, nama, sku, barcode, kategori, satuan, harga, modal, melacak_stok, stok (null bila tidak melacak stok), min_stok, menipis }]`.
 - `pelanggan`: `[{ kantor_id, pelanggan_id, nama, telepon, alamat, email, no_member, grup, batas_kredit, ulang_tahun, catatan }]`.
+
+### GET /laporan/perhatian
+Untuk lonceng dan menu **Perlu perhatian** pemilik/manajer, juga isi email ringkasan harian pemilik. Tanpa parameter tanggal; `tenant_id?` seperti laporan lain (tanpa = semua usaha akun). Hanya **kantor aktif**. Respons: daftar `[{ jenis, tenant_id, tenant, kantor_id, kantor, pesan, … }]`, urut: semua `sinkron_terlambat`, lalu `stok_menipis`, lalu `selisih_kas`.
+- `sinkron_terlambat`: `status_sinkron.terakhir_sinkron` lebih dari 24 jam lalu (kantor yang belum pernah sinkron tidak dihitung).
+- `stok_menipis`: satu catatan per kantor, `jumlah` = banyak barang dengan stok ≤ minimum (aturan sama dengan `/laporan/stok`); `pesan` menyebut 3 nama pertama.
+- `selisih_kas`: shift kasir yang **sudah ditutup** dan dibuka dalam 7 hari terakhir (WIB) dengan selisih uang laci ≥ Rp 1 (aturan sama dengan tab Kasir & shift); `selisih` (negatif = kurang), `dari`, `sampai` untuk membuka laporan.
 
 ### GET /data dan GET /data/{tabel}
 Penjelajah **hanya-baca** untuk semua tabel sinkron aplikasi desktop (`SYNC_TABLES`). `GET /data` (`kantor_id?`): `{ data_per, tabel: [{ nama, jumlah }] }`. `GET /data/{tabel}` (`kantor_id?`, `cari?` = cari di semua kolom, `halaman` ≥ 1, `per` 1–1000, bawaan 10; web mengambil 1.000 per permintaan untuk **Unduh CSV** seluruh tabel): `{ tabel, total, halaman, per, baris: [{ kantor_id, row_id, data }] }`, terbaru dulu; tanpa batas jumlah baris (dibaca per halaman). Baris yang dihapus tidak tampil. Kolom rahasia (kata sandi, hash, token, PIN) dibuang dari `data`. Tabel di luar daftar → `400`.

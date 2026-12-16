@@ -12,6 +12,7 @@ import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
 import Data from './Data.vue'
 import Perhatian from './Perhatian.vue'
+import PerhatianUsaha from './PerhatianUsaha.vue'
 import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
 import Stok from './Stok.vue'
@@ -110,6 +111,7 @@ onMounted(muatSaya)
         <Data v-else-if="TEMA[halaman]" :key="halaman" :judul="TEMA[halaman]?.judul" :deskripsi="TEMA[halaman]?.deskripsi" :tabel-pilihan="TEMA[halaman]?.tabel" @keluar="saya = false" />
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
+        <PerhatianUsaha v-else-if="halaman === 'perhatian-usaha'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
         <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" :usaha="saya.usaha ?? []" @keluar="saya = false" />
         <PengaturanUsaha

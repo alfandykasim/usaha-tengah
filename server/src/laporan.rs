@@ -593,6 +593,8 @@ mod dasbor;
 mod data;
 mod jenis;
 mod paritas;
+mod perhatian;
+pub(crate) use perhatian::daftar_perhatian;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -610,6 +612,7 @@ pub fn routes() -> Router<AppState> {
         .merge(jenis::routes())
         .merge(data::routes())
         .merge(dasbor::routes())
+        .merge(perhatian::routes())
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/pembelian", get(pembelian))
 }
