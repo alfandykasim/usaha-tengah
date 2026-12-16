@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.5 — 2026-12-17
+
 - Panduan dan README diperbarui: menu Analisis, kop cetak dan Selisih kas per kasir di Laporan keuangan, unduh data usaha (.json), paket langganan, tampilan tema/bahasa, kode cadangan 2FA, dan pulihkan dari cadangan (#133).
 - **Pengaturan tampilan (#126):** mode gelap (Terang / Gelap / Ikuti sistem) dan pilihan bahasa Indonesia / English, tersimpan per browser. Pilihannya ada di halaman Masuk dan di Keamanan akun; tema diterapkan sebelum tampilan pertama sehingga tidak berkedip. Bahasa English baru mencakup kerangka aplikasi (menu panel, header, halaman Masuk termasuk langkah 2FA dan pengaturan awal); halaman lain tetap bahasa Indonesia.
 - Menu Analisis untuk pemilik: perbandingan antar kantor (penjualan, rata-rata nota, retur, shift selisih kas), pelanggan teratas dan yang lama tidak kembali, dan prediksi stok habis dari rata-rata penjualan (#127, #128, #129).
