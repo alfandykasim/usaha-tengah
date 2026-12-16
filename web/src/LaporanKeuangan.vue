@@ -35,6 +35,23 @@ interface Kerugian {
   rincian: { produk: string; jenis: string; catatan: string; qty: number; nilai: number; waktu: string }[]
   opname: { kantor: string; waktu: string; pengguna: string; catatan: string; dicacah: number; berubah: number; selisih_qty: number; selisih_nilai: number }[]
 }
+interface RekapKasir { kasir: string; shift: number; selisih: number; kurang: number; lebih: number }
+// Siapa yang paling sering selisih uang laci: shift dikelompokkan per kasir (yang membuka shift).
+const rekapKasir = (shift: Kasir['shift']): RekapKasir[] => {
+  const per = new Map<string, RekapKasir>()
+  for (const x of shift) {
+    const nama = x.kasir ?? '(tanpa nama)'
+    const r = per.get(nama) ?? { kasir: nama, shift: 0, selisih: 0, kurang: 0, lebih: 0 }
+    r.shift++
+    if (x.selisih !== null && Math.abs(x.selisih) >= 1) {
+      r.selisih++
+      if (x.selisih < 0) r.kurang -= x.selisih
+      else r.lebih += x.selisih
+    }
+    per.set(nama, r)
+  }
+  return [...per.values()].sort((a, b) => b.kurang - a.kurang || b.selisih - a.selisih || a.kasir.localeCompare(b.kasir))
+}
 type Kolom = { label: string; value: (r: never) => string | number }
 interface Tabel { judul: string; resource: string; kolom: Kolom[]; baris: unknown[] }
 interface Laundry {
@@ -69,6 +86,17 @@ const path = () => tanpaTanggal.value
     : `/laporan/${tab.value}?${kueri(f.value)}`
 const { data, galat, muat } = useMuat<Hasil & Partial<LabaRugi>>(path, [tab, () => f.value.dari, () => f.value.sampai, () => f.value.kantorId, () => f.value.tenantId], () => emit('keluar'))
 const tanggal = (iso: string) => (iso ? new Date(iso.replace(' ', 'T')).toLocaleString('id-ID') : '—')
+// Kop yang hanya tampil saat dicetak / disimpan PDF: jenis laporan, usaha, kantor, dan periode.
+const kop = computed(() => {
+  const per = (data.value as { data_per?: { kantor_id: string; nama: string; tenant?: string }[] } | undefined)?.data_per ?? []
+  const tgl = (x: string) => new Date(`${x}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  return {
+    judul: TAB.find((t) => t.id === tab.value)?.label ?? 'Laporan',
+    usaha: [...new Set(per.map((k) => k.tenant).filter(Boolean))].join(', ') || 'Usaha',
+    kantor: f.value.kantorId ? (per.find((k) => k.kantor_id === f.value.kantorId)?.nama ?? 'Kantor') : 'Semua kantor',
+    periode: `${tgl(f.value.dari)} – ${tgl(f.value.sampai)}`,
+  }
+})
 const kolomAktif = computed(() => (tab.value === 'transaksi' ? kolomTransaksi : tab.value === 'pembelian' ? kolomPembelian : kolomTagihan) as { label: string; value: (r: unknown) => string | number }[])
 const baris = <T,>() => (data.value?.baris ?? []) as T[]
 
@@ -125,7 +153,7 @@ const lanjutan = computed<{ ringkas: readonly (readonly [string, number, boolean
     const selisih = (r: Kasir['shift'][0]) => (r.selisih === null ? '—' : r.selisih === 0 ? 'Pas' : `${r.selisih < 0 ? '−' : '+'}${rupiah(Math.abs(r.selisih))}`)
     return {
       ringkas: [],
-      tabel: [t('Penjualan kasir per pengguna', 'kasir', [{ label: 'Kasir', value: (r: Kasir['kasir'][0]) => r.nama }, { label: 'Transaksi', value: (r: Kasir['kasir'][0]) => String(r.transaksi) }, { label: 'Penjualan', value: (r: Kasir['kasir'][0]) => rupiah(r.penjualan) }, { label: 'Diterima', value: (r: Kasir['kasir'][0]) => metode(r.per_metode) }, { label: 'Dibatalkan', value: (r: Kasir['kasir'][0]) => r.batal ? String(r.batal) : '—' }], d.kasir.kasir), t('Shift kasir', 'kasir-shift', [{ label: 'Shift', value: (r: Kasir['shift'][0]) => tanggal(r.dibuka) }, { label: 'Status', value: (r: Kasir['shift'][0]) => r.ditutup ? `tutup ${tanggal(r.ditutup)}` : 'Masih buka' }, { label: 'Kasir', value: (r: Kasir['shift'][0]) => r.kasir ?? '—' }, { label: 'Transaksi', value: (r: Kasir['shift'][0]) => String(r.transaksi) }, { label: 'Seharusnya di laci', value: (r: Kasir['shift'][0]) => rupiah(r.seharusnya) }, { label: 'Selisih', value: (r: Kasir['shift'][0]) => selisih(r) }], d.kasir.shift)],
+      tabel: [t('Penjualan kasir per pengguna', 'kasir', [{ label: 'Kasir', value: (r: Kasir['kasir'][0]) => r.nama }, { label: 'Transaksi', value: (r: Kasir['kasir'][0]) => String(r.transaksi) }, { label: 'Penjualan', value: (r: Kasir['kasir'][0]) => rupiah(r.penjualan) }, { label: 'Diterima', value: (r: Kasir['kasir'][0]) => metode(r.per_metode) }, { label: 'Dibatalkan', value: (r: Kasir['kasir'][0]) => r.batal ? String(r.batal) : '—' }], d.kasir.kasir), t('Shift kasir', 'kasir-shift', [{ label: 'Shift', value: (r: Kasir['shift'][0]) => tanggal(r.dibuka) }, { label: 'Status', value: (r: Kasir['shift'][0]) => r.ditutup ? `tutup ${tanggal(r.ditutup)}` : 'Masih buka' }, { label: 'Kasir', value: (r: Kasir['shift'][0]) => r.kasir ?? '—' }, { label: 'Transaksi', value: (r: Kasir['shift'][0]) => String(r.transaksi) }, { label: 'Seharusnya di laci', value: (r: Kasir['shift'][0]) => rupiah(r.seharusnya) }, { label: 'Selisih', value: (r: Kasir['shift'][0]) => selisih(r) }], d.kasir.shift), t('Selisih kas per kasir', 'kasir-selisih', [{ label: 'Kasir', value: (r: RekapKasir) => r.kasir }, { label: 'Shift', value: (r: RekapKasir) => String(r.shift) }, { label: 'Shift selisih', value: (r: RekapKasir) => String(r.selisih) }, { label: 'Total kurang', value: (r: RekapKasir) => rupiah(r.kurang) }, { label: 'Total lebih', value: (r: RekapKasir) => rupiah(r.lebih) }], rekapKasir(d.kasir.shift))],
     }
   }
   if (tab.value === 'kerugian' && d.kerugian) {
@@ -223,6 +251,11 @@ const selisihPersen = (ini: number, lalu: number) => {
     <template #aksi><TombolEkspor v-if="data" :nama="tab" :kolom="ringkasan || lanjutan ? (lanjutan?.tabel[0]?.kolom as typeof kolomAktif | undefined) : kolomAktif" :baris="ringkasan ? undefined : lanjutan ? lanjutan.tabel[0]?.baris : baris<unknown>()" /></template>
     <template #alat><FilterLaporan v-model="f" :tanpa-tanggal="tanpaTanggal" :muat="muat" /></template>
     <template v-if="data">
+      <header class="hidden print:block" data-testid="kop-cetak">
+        <p class="text-xl font-bold">{{ kop.judul }}</p>
+        <p>{{ kop.usaha }} · {{ kop.kantor }}</p>
+        <p v-if="!tanpaTanggal">Periode {{ kop.periode }}</p>
+      </header>
       <template v-if="ringkasan">
         <section v-if="banding" class="grid gap-3 sm:grid-cols-3" data-testid="banding">
           <KartuStat v-for="[label, ini, lalu] in [['Penjualan bersih', banding.ini.bersih, banding.lalu.bersih], ['Laba bersih', banding.ini.laba, banding.lalu.laba], ['Uang masuk', banding.ini.masuk, banding.lalu.masuk]] as const" :key="label" :label="label" :ikon="label === 'Laba bersih' ? TrendingUp : label === 'Uang masuk' ? ArrowDownLeft : ShoppingCart" :nilai="rupiah(ini)" :keterangan="selisihPersen(ini, lalu)" :bahaya="ini < 0" :title="`${banding.label}: ${rupiah(lalu)}`" />

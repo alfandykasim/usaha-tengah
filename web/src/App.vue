@@ -13,6 +13,7 @@ import Penjualan from './Penjualan.vue'
 import Data from './Data.vue'
 import Perhatian from './Perhatian.vue'
 import PerhatianUsaha from './PerhatianUsaha.vue'
+import Analisis from './Analisis.vue'
 import SistemLog from './SistemLog.vue'
 import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
@@ -113,6 +114,7 @@ onMounted(muatSaya)
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <PerhatianUsaha v-else-if="halaman === 'perhatian-usaha'" @keluar="saya = false" />
+        <Analisis v-else-if="halaman === 'analisis'" @keluar="saya = false" />
         <Kantor v-else-if="halaman === 'kantor'" @keluar="saya = false" />
         <Pengguna v-else-if="halaman === 'pengguna' && saya.role === 'owner' && !saya.impersonated_by" :saya="saya.email" :usaha="saya.usaha ?? []" @keluar="saya = false" />
         <PengaturanUsaha

@@ -64,6 +64,7 @@ const EN: Record<string, string> = {
   Booking: 'Bookings',
   'Semua data': 'All data',
   'Laporan keuangan': 'Financial reports',
+  Analisis: 'Analytics',
   'Perlu perhatian': 'Needs attention',
   Kantor: 'Offices',
   Pengguna: 'Users',

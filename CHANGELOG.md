@@ -3,6 +3,8 @@
 ## Belum dirilis
 
 - **Pengaturan tampilan (#126):** mode gelap (Terang / Gelap / Ikuti sistem) dan pilihan bahasa Indonesia / English, tersimpan per browser. Pilihannya ada di halaman Masuk dan di Keamanan akun; tema diterapkan sebelum tampilan pertama sehingga tidak berkedip. Bahasa English baru mencakup kerangka aplikasi (menu panel, header, halaman Masuk termasuk langkah 2FA dan pengaturan awal); halaman lain tetap bahasa Indonesia.
+- Menu Analisis untuk pemilik: perbandingan antar kantor (penjualan, rata-rata nota, retur, shift selisih kas), pelanggan teratas dan yang lama tidak kembali, dan prediksi stok habis dari rata-rata penjualan (#127, #128, #129).
+- Laporan keuangan: kop laporan (usaha, kantor, periode) saat dicetak atau disimpan PDF, dan rekap selisih kas per kasir di tab Kasir & shift (#130).
 
 ## 0.0.4 — 2026-12-16
 

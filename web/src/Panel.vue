@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, Bell, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
+import { Activity, Bell, ChartColumn, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { version as versi } from '../package.json'
@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import { t } from '@/lib/tampilan'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'perhatian' | 'perhatian-usaha' | 'sistem-log' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -71,6 +71,7 @@ const menuPemilik = [
   { id: 'booking' as const, label: 'Booking', ikon: CalendarClock },
   { id: 'data' as const, label: 'Semua data', ikon: Database },
   { id: 'keuangan' as const, label: 'Laporan keuangan', ikon: Receipt },
+  { id: 'analisis' as const, label: 'Analisis', ikon: ChartColumn },
   { id: 'perhatian-usaha' as const, label: 'Perlu perhatian', ikon: BellRing },
   { id: 'kantor' as const, label: 'Kantor', ikon: Building2 },
 ]

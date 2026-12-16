@@ -353,7 +353,11 @@ async fn pastikan_kantor(
     ada.map(|_| ()).ok_or(KANTOR_TIDAK_DITEMUKAN)
 }
 
-async fn data_per(db: &PgPool, tenant: &[Uuid], kantor: Option<Uuid>) -> Result<Value, ApiError> {
+async fn data_per(
+    db: &PgPool,
+    tenant: &[Uuid],
+    kantor: Option<Uuid>,
+) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(SQL_DATA_PER)
         .bind(tenant)
         .bind(kantor)
@@ -506,7 +510,11 @@ async fn pelanggan(
 }
 
 /// Query bertanggal tanpa $5 (kelompok): $1 tenant, $2 kantor, $3 dari, $4 sampai.
-async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
+async fn jalankan4(
+    db: &PgPool,
+    sql: &'static str,
+    k: &Konteks,
+) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(sql)
         .bind(&k.tenant)
         .bind(k.kantor)
@@ -613,6 +621,7 @@ const SQL_JENIS_USAHA: &str = concat!(
                                   FROM (SELECT status, count(*) AS n FROM booking GROUP BY 1) x), '[]'::json)))"
 );
 
+mod analisis;
 mod dasbor;
 mod data;
 mod jenis;
@@ -637,6 +646,7 @@ pub fn routes() -> Router<AppState> {
         .merge(data::routes())
         .merge(dasbor::routes())
         .merge(perhatian::routes())
+        .merge(analisis::routes())
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/pembelian", get(pembelian))
 }

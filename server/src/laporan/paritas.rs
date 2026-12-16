@@ -205,7 +205,7 @@ pub(super) const SQL_KASIR: &str = concat!(
                     'per_metode', COALESCE((SELECT json_agg(json_build_object('nama', m.m, 'jumlah', m.j) ORDER BY m.j DESC, m.m)
                                             FROM metode m WHERE m.kantor_id = g.kantor_id AND m.uid IS NOT DISTINCT FROM g.uid), '[]'::json))
                     ORDER BY g.j DESC, g.nm) FROM g), '[]'::json),
-       'shift', COALESCE((SELECT json_agg(json_build_object('id', x.row_id, 'kantor', x.kantor, 'kasir', x.kasir, 'dibuka', x.dibuka,
+       'shift', COALESCE((SELECT json_agg(json_build_object('id', x.row_id, 'kantor_id', x.kantor_id, 'kantor', x.kantor, 'kasir', x.kasir, 'dibuka', x.dibuka,
                     'ditutup', x.ditutup, 'modal_awal', x.modal_awal, 'kas_masuk', x.kas_masuk, 'kas_keluar', x.kas_keluar,
                     'seharusnya', COALESCE(x.tersimpan, x.modal_awal + x.kas_masuk - x.kas_keluar), 'dihitung', x.dihitung,
                     'selisih', x.dihitung - COALESCE(x.tersimpan, x.modal_awal + x.kas_masuk - x.kas_keluar),

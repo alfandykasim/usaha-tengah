@@ -257,3 +257,53 @@ test('tab laundry, kos, dan booking menampilkan angka dan tabel masing-masing', 
   expect(w.get('[data-testid=laporan-booking-sumber]').text()).toContain('Andi')
   expect(w.get('[data-testid=laporan-booking-jam]').text()).toContain('09.00')
 })
+
+test('tab kasir merekap selisih kas per kasir; kop cetak memuat usaha dan periode', async () => {
+  window.history.replaceState(
+    null,
+    '',
+    '/?tab=kasir&dari=2026-12-01&sampai=2026-12-31',
+  )
+  const shift = (kasir: string, selisih: number | null) => ({
+    kantor: 'Pusat',
+    kasir,
+    dibuka: '2026-12-02 08:00:00',
+    ditutup: '2026-12-02 20:00:00',
+    transaksi: 1,
+    modal_awal: 0,
+    seharusnya: 0,
+    dihitung: 0,
+    selisih,
+  })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: {
+          data_per: [{ kantor_id: 'k', nama: 'Pusat', tenant: 'Warung Ani' }],
+          kasir: {
+            kasir: [],
+            shift: [
+              shift('Budi', -5000),
+              shift('Budi', -2000),
+              shift('Ani', 0),
+              shift('Ani', 1000),
+            ],
+          },
+        },
+      }),
+    })),
+  )
+  const w = mount(LaporanKeuangan)
+  await flushPromises()
+  const teks = w.text()
+  expect(teks).toContain('Selisih kas per kasir')
+  expect(teks).toMatch(/Budi\s*2\s*2\s*Rp\s*7\.000/)
+  expect(w.get('[data-testid=kop-cetak]').text()).toContain(
+    'Warung Ani · Semua kantor',
+  )
+  expect(w.get('[data-testid=kop-cetak]').text()).toContain('1 Desember 2026')
+  window.history.replaceState(null, '', '/')
+})

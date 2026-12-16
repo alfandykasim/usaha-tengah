@@ -26,7 +26,10 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/arus-kas` | sama | Uang masuk/keluar per metode dan rekening, modal, prive, refund. `P47` |
 | GET | `/laporan/jam-ramai` | sama | Penjualan per jam (0–23) dan per hari. `P47` |
 | GET | `/laporan/kategori` | sama | Penjualan kasir per kategori barang, retur dikurangkan. `P47` |
-| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci. `P47` |
+| GET | `/laporan/kasir` | sama | Penjualan per kasir dan riwayat shift beserta selisih uang laci (tiap shift memuat `kantor_id`). `P47` |
+| GET | `/laporan/analisis/kantor` | sama (`dari`,`sampai`,`kantor_id`?) | `kantor`: per kantor `penjualan`, `transaksi`, `rata_nota`, `retur`, `persen_retur`, `shift`, `shift_selisih` (\|selisih\| ≥ 1), `kurang_kas`. |
+| GET | `/laporan/analisis/pelanggan` | sama | `pelanggan`: `jumlah`, `aktif`, `belanja`, `teratas` (20 belanja terbanyak pada periode), `tidak_kembali` (terakhir belanja > 30 hari sebelum `sampai`, `hari`; maks 50). |
+| GET | `/laporan/analisis/stok` | sama | `barang`: barang berstok yang terjual pada periode; `per_hari` = terjual ÷ jumlah hari periode, `sisa_hari` = ⌊stok ÷ per_hari⌋ (0 = habis); urut tercepat habis, maks 100. |
 | GET | `/laporan/pajak` | sama | PPN, pembulatan, dan DPP penjualan kasir. `P47` |
 | GET | `/laporan/saldo-kas` | sama | Saldo tiap kas dan rekening (tanpa filter tanggal). `P47` |
 | GET | `/laporan/kerugian` | sama | Barang rusak/hilang, selisih opname, dan riwayat opname. `P47` |
