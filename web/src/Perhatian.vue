@@ -7,6 +7,7 @@ import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
+import TombolEkspor from './TombolEkspor.vue'
 import { useMuat } from '@/lib/muat'
 import { infoNotif, JENIS, type Notif } from '@/lib/perhatian'
 import { pindah, useParam } from '@/lib/rute'
@@ -32,6 +33,7 @@ const chip = computed(() => (jenis.value ? [{ kunci: 'jenis', label: `Jenis: ${J
 
 <template>
   <HalamanPanel judul="Perlu perhatian" deskripsi="Semua serial, token, dan sinkron yang perlu ditindak. Klik Buka untuk langsung ke tenant yang bermasalah." :galat="galat">
+    <template #aksi><TombolEkspor v-if="data" nama="perlu-perhatian" :kolom="kolom" :baris="hasil" /></template>
     <template #alat>
       <BilahAlat :chip="chip" :muat="muat" @hapus="jenis = ''" @bersihkan="jenis = ''">
         <template #cari><Bidang label="Cari usaha atau keterangan" class="min-w-0 flex-1"><input v-model="cari" type="search" class="isian" aria-label="Cari usaha atau keterangan" /></Bidang></template>

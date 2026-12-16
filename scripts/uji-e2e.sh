@@ -25,7 +25,7 @@ PUBLIC_URL=http://localhost:$PORT
 KUNCI_ENKRIPSI_SINKRON=$(printf '0%.0s' $(seq 64))
 EOF
 "${COMPOSE[@]}" down -v >/dev/null 2>&1 || true   # sisa uji sebelumnya (volume lama punya kata sandi lain)
-"${COMPOSE[@]}" up -d
+"${COMPOSE[@]}" up -d app db   # tanpa layanan cadangan
 for _ in $(seq 40); do curl -sf "localhost:$PORT/health" >/dev/null && break; sleep 2; done
 curl -sf "localhost:$PORT/health" >/dev/null || { echo "server tidak sehat" >&2; "${COMPOSE[@]}" logs app | tail -20; exit 1; }
 echo "SandiUji12345" | "${COMPOSE[@]}" exec -T app /app/usaha-pusat buat-superadmin uji@pusat.id >/dev/null
