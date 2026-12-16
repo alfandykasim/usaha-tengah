@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { pesanInline } from '@/lib/toast'
+import { pesanInline, toastGalat } from '@/lib/toast'
 import { version as versi } from '../package.json'
 import { nextTick, onMounted, ref } from 'vue'
 import { Alert, Button } from '@idds/vue'
@@ -19,7 +19,24 @@ const kode = ref('')
 const inputKode = ref<HTMLInputElement | null>(null)
 // Hanya ada bila server menyalakan DEV_LOGIN=1 (404 → tidak tampil).
 const akunDev = ref<{ email: string; role: string }[]>([])
+// Server baru tanpa superadmin: form pengaturan awal menggantikan form masuk.
+const awal = ref(false)
+const ulangi = ref('')
+async function aturAwal() {
+  if (mengirim.value) return
+  if (kataSandi.value !== ulangi.value) return toastGalat('Kata sandi dan pengulangannya tidak sama.')
+  mengirim.value = true
+  try {
+    await api('/auth/awal', { method: 'POST', body: JSON.stringify({ email: email.value, kata_sandi: kataSandi.value }), sukses: 'Superadmin dibuat. Selamat datang!' })
+    emit('masuk')
+  } catch (e) {
+    if ((e as { status?: number }).status === 409) awal.value = false
+  } finally {
+    mengirim.value = false
+  }
+}
 onMounted(async () => {
+  awal.value = (await api<{ perlu: boolean }>('/auth/awal').catch(() => null))?.perlu === true
   akunDev.value = await api<{ email: string; role: string }[]>('/auth/dev/akun').catch(() => [])
 })
 
@@ -95,7 +112,17 @@ function batalVerifikasi() {
       </div>
     </header>
     <main class="mx-auto flex max-w-lg flex-col justify-center px-4 py-10 sm:py-20">
-      <form v-if="tantangan" class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" data-testid="langkah-2fa" @submit.prevent="verifikasi">
+      <form v-if="awal" class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" data-testid="pengaturan-awal" @submit.prevent="aturAwal">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight">Pengaturan awal</h1>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Server ini belum punya superadmin. Buat akun superadmin pertama; setelah itu form ini tidak muncul lagi.</p>
+        </div>
+        <Bidang label="Email superadmin"><input v-model="email" type="email" autocomplete="username" required class="isian min-h-11" /></Bidang>
+        <Bidang label="Kata sandi" hint="Minimal 8 karakter."><input v-model="kataSandi" type="password" autocomplete="new-password" minlength="8" required class="isian min-h-11" /></Bidang>
+        <Bidang label="Ulangi kata sandi"><input v-model="ulangi" type="password" autocomplete="new-password" minlength="8" required class="isian min-h-11" /></Bidang>
+        <Button :disabled="mengirim" size="lg" type="submit">{{ mengirim ? 'Memproses…' : 'Buat superadmin' }}</Button>
+      </form>
+      <form v-else-if="tantangan" class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" data-testid="langkah-2fa" @submit.prevent="verifikasi">
         <div>
           <h1 class="text-3xl font-bold tracking-tight">Verifikasi dua langkah</h1>
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Buka aplikasi autentikator di ponsel Anda, lalu masukkan kode 6 digit untuk akun ini.</p>

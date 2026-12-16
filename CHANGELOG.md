@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+## 0.0.2 — 2026-12-16
+
+- **Pengaturan awal (#120):** server tanpa superadmin menampilkan form **Pengaturan awal** di halaman Masuk untuk membuat superadmin pertama lalu langsung masuk; setelah ada superadmin, form dan endpoint tertutup. Endpoint `GET|POST /auth/awal`.
 - **Dokumen: deploy ke Fly.io dan Panduan fitur baru (#117):** `README.md` punya bagian **Deploy ke Fly.io** langkah demi langkah (flyctl, app dan Fly Managed Postgres paket `dev-256`, rahasia dan cadangan kunci enkripsi, build lokal, superadmin pertama, reset 2FA, pembaruan dengan `fly mpg backup create`, biaya dan batas); `docs/deploy.md` bagian 1b kini merujuk ke sana (sebelumnya menyebut paket `developer` yang tidak dikenal flyctl). Menu **Panduan** di web: bagian Keamanan akun dirapikan menjadi langkah menyalakan, memakai, mematikan, dan mereset verifikasi dua langkah; bagian baru **Unduh CSV (Excel) dan cetak PDF**, **Perlu perhatian** (pemilik), **menu Pengguna** (Reset 2FA, nonaktifkan akun) dan **pengaturan sistem** (tab Aplikasi) untuk superadmin, serta nonaktifkan/hapus tenant. Gambar baru `dua-langkah.png` (QR disamarkan), `perhatian.png`, dan `aplikasi.png` dibuat oleh `pnpm --dir web panduan:gambar`.
 - **Uji browser (#119):** pemeriksaan ganti kata sandi tidak lagi gagal karena teks keberhasilan kini tampil di halaman dan di toast.
 - **Laporan: perbandingan periode dan kantor nonaktif (#118):** kartu Pemasukan, Pengeluaran, dan Laba kotor di Dasbor menampilkan naik/turun (%) dibanding periode sebelumnya yang sama panjang. Kantor nonaktif ditandai "(nonaktif)" di pilihan kantor filter dan "Nonaktif (tidak disinkron)" di tabel Sinkronisasi kantor; Monitor sinkron memberi status `nonaktif`, dan Perlu perhatian/ringkasan superadmin tidak lagi menghitungnya terlambat. Datanya tetap terbaca di laporan. Toast spesifik untuk ganti kata sandi dan reset kata sandi.

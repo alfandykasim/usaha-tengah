@@ -419,8 +419,69 @@ async fn ganti_kata_sandi(
     Ok(ok(json!({})))
 }
 
+const SUDAH_DIATUR: ApiError = ApiError::new(
+    StatusCode::CONFLICT,
+    "SUDAH_DIATUR",
+    "Superadmin sudah ada. Silakan masuk.",
+);
+
+/// Apakah server belum punya superadmin (web menampilkan form pengaturan awal).
+async fn status_awal(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
+    let ada: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'superadmin')")
+        .fetch_one(&state.db)
+        .await?;
+    Ok(ok(json!({ "perlu": !ada })))
+}
+
+/// Membuat superadmin pertama lalu langsung masuk. Hanya berhasil selama belum ada superadmin sama sekali;
+/// tabel dikunci supaya dua permintaan bersamaan tidak sama-sama berhasil.
+async fn atur_awal(
+    State(state): State<AppState>,
+    KlienIp(ip): KlienIp,
+    body: Result<Json<Login>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    if !state
+        .laju
+        .izinkan(&format!("login:{ip}"), MAKS_LOGIN_PER_MENIT, JENDELA)
+    {
+        return Err(TERLALU_SERING);
+    }
+    let Json(b) = body.map_err(|_| PERMINTAAN_SALAH)?;
+    let email = b.email.trim().to_lowercase();
+    if !email.contains('@') || email.len() > 254 || !(8..=MAKS_PANJANG_KATA_SANDI).contains(&b.kata_sandi.len()) {
+        return Err(DATA_TIDAK_VALID);
+    }
+    let kata = b.kata_sandi;
+    let hash = tokio::task::spawn_blocking(move || hash_kata_sandi(&kata))
+        .await
+        .map_err(|_| GALAT_SERVER)?;
+    let mut tx = state.db.begin().await?;
+    sqlx::query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
+        .execute(&mut *tx)
+        .await?;
+    let ada: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'superadmin')")
+        .fetch_one(&mut *tx)
+        .await?;
+    if ada {
+        return Err(SUDAH_DIATUR);
+    }
+    let user_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'superadmin')
+         ON CONFLICT (email) DO NOTHING RETURNING id",
+    )
+    .bind(&email)
+    .bind(hash)
+    .fetch_optional(&mut *tx)
+    .await?
+    // Email milik akun pemilik yang sudah ada tidak diambil alih.
+    .ok_or(ApiError::new(StatusCode::CONFLICT, "EMAIL_DIPAKAI", "Email ini sudah dipakai akun lain. Pakai email lain."))?;
+    catat(&mut *tx, Some(user_id), "superadmin.awal", None, json!({}), &ip).await?;
+    buka_sesi(&state, tx, user_id, email, "superadmin".into(), &ip, json!({ "awal": true })).await
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .route("/auth/awal", get(status_awal).post(atur_awal))
         .route("/auth/ganti-kata-sandi", post(ganti_kata_sandi))
         .route("/auth/login", post(login))
         .route("/auth/logout", post(logout))
@@ -649,6 +710,24 @@ mod tests {
                 .0,
             StatusCode::OK
         );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn pengaturan_awal_hanya_sekali_selama_belum_ada_superadmin(db: PgPool) {
+        let (_, _, b) = kirim(&db, "GET", "/api/v1/auth/awal", json!(null), None).await;
+        assert_eq!(b["data"]["perlu"], true);
+        let isi = |email: &str, sandi: &str| json!({ "email": email, "kata_sandi": sandi });
+        assert_eq!(kirim(&db, "POST", "/api/v1/auth/awal", isi("admin@x.id", "pendek"), None).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+        let (status, h, b) = kirim(&db, "POST", "/api/v1/auth/awal", isi(" Admin@X.id ", SANDI), None).await;
+        assert_eq!((status, b["data"]["role"].as_str()), (StatusCode::OK, Some("superadmin")), "{b}");
+        assert!(h.contains_key(header::SET_COOKIE), "langsung masuk");
+        // Setelah ada superadmin: tidak bisa lagi, walau email lain.
+        let (status, _, b) = kirim(&db, "POST", "/api/v1/auth/awal", isi("penyusup@x.id", SANDI), None).await;
+        assert_eq!((status, b["error"]["kode"].as_str()), (StatusCode::CONFLICT, Some("SUDAH_DIATUR")));
+        let (_, _, b) = kirim(&db, "GET", "/api/v1/auth/awal", json!(null), None).await;
+        assert_eq!(b["data"]["perlu"], false);
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM users").fetch_one(&db).await.unwrap();
+        assert_eq!(n, 1);
     }
 
     #[sqlx::test(migrations = "../migrations")]
