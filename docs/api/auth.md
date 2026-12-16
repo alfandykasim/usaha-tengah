@@ -9,6 +9,8 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 | POST | `/auth/2fa/mulai` | Sesi (bukan impersonate) | Membuat rahasia baru (belum aktif) → `rahasia` (base32), `uri` (`otpauth://`), `qr_svg`. |
 | POST | `/auth/2fa/aktifkan` | Sesi (bukan impersonate) | Body `kode`. Menyalakan 2FA dan mengakhiri sesi lain. |
 | POST | `/auth/2fa/nonaktifkan` | Sesi (bukan impersonate) | Body `kode`. Mematikan 2FA dan menghapus rahasianya. |
+| GET | `/auth/awal` | Publik | `{ perlu }`: `true` bila server belum punya superadmin (web menampilkan form **Pengaturan awal**). |
+| POST | `/auth/awal` | Publik (rate limit login) | Body `email` + `kata_sandi` (8–1024). Membuat superadmin pertama lalu langsung masuk (cookie + profil). Hanya selama belum ada superadmin: sesudahnya `409 SUDAH_DIATUR`; email yang sudah dipakai akun lain → `409 EMAIL_DIPAKAI` (tidak diambil alih). Audit `superadmin.awal`. |
 | POST | `/auth/logout` | Sesi | Menghapus sesi. `P3` |
 | POST | `/auth/lupa-sandi` | Publik | Body `email`. Mengirim tautan atur ulang lewat SMTP. Jawaban selalu `200 {"diproses":true}` (akun ada atau tidak, SMTP aktif atau tidak). Dibatasi 3 permintaan/jam per email dan 10/jam per IP (`429 TERLALU_SERING`). |
 | POST | `/auth/atur-ulang` | Publik | Body `token` + `kata_sandi_baru` (8–1024). Token sekali pakai, berlaku 60 menit; berhasil → semua sesi akun dicabut. Token salah/kedaluwarsa/terpakai → `422 TOKEN_TIDAK_VALID`. |
