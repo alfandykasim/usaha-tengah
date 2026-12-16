@@ -10,6 +10,9 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | GET | `/admin/pengguna` | superadmin | Daftar pemilik dan manajer lintas tenant. `P25` |
 | POST | `/admin/pengguna/{id}/reset-kata-sandi` | superadmin | Reset kata sandi satu akun tenant dan akhiri sesinya. `P25` |
 | DELETE | `/admin/pengguna/{id}/2fa` | superadmin | Mematikan verifikasi dua langkah pemilik/manajer yang kehilangan aplikasi autentikatornya. |
+| GET | `/admin/sistem/status` | superadmin | Status server: versi, mulai, uptime, memori (MB), database (versi, ukuran, koneksi, migrasi, jumlah baris, galat/peringatan 24 jam). |
+| GET, DELETE | `/admin/sistem/log` | superadmin | `?tingkat=ERROR\|WARN&cari=` → `{ tersimpan: [≤300 WARN/ERROR dari tabel log_sistem, 30 hari], terbaru: [≤500 log INFO+ di memori sejak server menyala] }`. DELETE menghapus log tersimpan (audit `sistem.log_hapus`). Panic ikut tercatat (sumber `panic`). |
+| GET | `/admin/sistem/cadangan` | superadmin | Unduh cadangan penuh (`pg_dump --format=custom`, nama `usaha-YYYYMMDDHHMMSS.dump`, `no-store`). Gagal → `503 CADANGAN_GAGAL` (rincian di log). Audit `sistem.cadangan`. |
 | GET | `/admin/monitor-sinkron` | superadmin | Status sinkron kantor pada semua tenant aktif. `P29` |
 | GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
 | POST | `/admin/serial` | superadmin | Daftarkan serial ke tenant: `tenant_id`, `serial`, `maks_perangkat` (bawaan 1), `catatan`. Bila penerbitan di web diputuskan (planning bagian 8, nomor 1), body boleh berisi `nama` + `berakhir` sebagai ganti `serial`. `P4` |

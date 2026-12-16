@@ -18,6 +18,7 @@ mod pengaturan;
 mod pengguna;
 mod ringkasan;
 mod seed;
+mod sistem;
 mod sinkron;
 mod system_settings;
 #[cfg(test)]
@@ -95,6 +96,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(system_settings::routes())
         .merge(email::routes())
         .merge(aplikasi::routes())
+        .merge(sistem::routes())
         .merge(admin_pengguna::routes())
         .merge(pantau::routes())
         .merge(audit::routes())
@@ -165,9 +167,15 @@ async fn reset_dua_langkah(db: &PgPool, email: &str) {
 async fn main() {
     // `.env` opsional untuk pengembangan lokal; variabel yang sudah ada di lingkungan tidak ditimpa.
     let _ = dotenvy::dotenv();
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-        .init();
+    // stdout mengikuti RUST_LOG; salinan INFO ke atas untuk menu Sistem & log (WARN/ERROR juga ke database).
+    let log_rx = sistem::saluran();
+    {
+        use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, Layer};
+        tracing_subscriber::registry()
+            .with(tracing_subscriber::fmt::layer().with_filter(tracing_subscriber::EnvFilter::from_default_env()))
+            .with(sistem::LapisanLog)
+            .init();
+    }
     let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL belum diisi");
     let pool = sqlx::PgPool::connect(&database_url)
         .await
@@ -253,6 +261,8 @@ async fn main() {
         .expect("gagal membuka port");
     tracing::info!("mendengarkan di port {port}");
     tokio::spawn(ringkasan::jalankan(state.clone()));
+    tokio::spawn(sistem::simpan_log(state.db.clone(), log_rx));
+    tracing::info!("UsahaCentrall {} berjalan", env!("CARGO_PKG_VERSION"));
     axum::serve(
         listener,
         app(state, &web_dir).into_make_service_with_connect_info::<std::net::SocketAddr>(),

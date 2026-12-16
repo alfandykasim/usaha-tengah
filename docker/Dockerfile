@@ -28,8 +28,9 @@ RUN --mount=type=ssh \
     && cp target/release/usaha-pusat /usr/local/bin/usaha-pusat
 
 FROM debian:stable-slim
-# ca-certificates: koneksi TLS ke database terkelola (mis. Neon, sslmode=require). Berjalan sebagai pengguna biasa.
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+# ca-certificates: koneksi TLS ke database terkelola (mis. Neon, sslmode=require). postgresql-client: pg_dump untuk
+# unduh cadangan dari menu Sistem & log (versi Debian stable = 17, sama dengan Postgres produksi). Berjalan sebagai pengguna biasa.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home --uid 10001 usaha
 WORKDIR /app
