@@ -6,6 +6,7 @@ Endpoint internal di bawah `/api/v1`. Server menentukan tenant aktif dari cookie
 | :--- | :--- | :--- |
 | GET | `/tenant/profil` | `200` berisi nama usaha dan kontak yang tersimpan. |
 | PUT | `/tenant/profil` | `200` berisi profil setelah disimpan. PUT mengganti seluruh profil. |
+| GET | `/usaha/ekspor` | Pemilik saja (bukan manajer/impersonate; `?usaha=` untuk akun banyak usaha). Unduhan `data-<nama-usaha>.json`: `{format:"usahaku-ekspor-v1", dibuat, usaha{id,nama}, kantor[], data{<tabel>: [{kantor_id,id,data}]}}`, baris terhapus tidak ikut. Audit `usaha.ekspor`. |
 
 Bentuk isi PUT dan objek `data` pada respons:
 

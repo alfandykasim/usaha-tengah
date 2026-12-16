@@ -118,5 +118,10 @@ onMounted(muat)
         <Button type="submit" size="lg" class="flex-1" :disabled="menyimpan || !adaPerubahan">{{ menyimpan ? 'Menyimpan…' : 'Simpan perubahan' }}</Button>
       </div>
     </form>
+    <section class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-ekspor-usaha">
+      <h2 id="h-ekspor-usaha" class="text-lg font-semibold">Unduh semua data usaha</h2>
+      <p class="text-sm text-muted-foreground">Satu file JSON berisi semua kantor dan semua data yang sudah dikirim aplikasi UsahaKu (produk, transaksi, pelanggan, stok, dan lainnya). Simpan sebagai arsip atau bawa ke sistem lain. Setiap unduhan dicatat di audit log.</p>
+      <div><a :href="denganUsaha('/api/v1/usaha/ekspor', pilihan)" download data-testid="ekspor-usaha" class="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent">Unduh data usaha (.json)</a></div>
+    </section>
   </HalamanPanel>
 </template>

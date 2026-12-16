@@ -92,6 +92,7 @@ watch(() => props.tenantId, load, { immediate: true })
               <div><dt class="text-muted-foreground">Email kontak</dt><dd>{{ data.email_kontak ?? '—' }}</dd></div>
               <div><dt class="text-muted-foreground">Telepon</dt><dd>{{ data.telepon ?? '—' }}</dd></div>
             </dl>
+            <a :href="`/api/v1/admin/tenant/${encodeURIComponent(tenantId)}/ekspor`" download data-testid="ekspor-tenant" class="mt-4 inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent">Unduh semua data usaha (.json)</a>
           </section>
           <section v-if="pratinjau?.total" class="kartu p-5 lg:col-span-2" aria-labelledby="pratinjau-judul" data-testid="pratinjau">
             <h2 id="pratinjau-judul" class="mb-1 text-lg font-semibold">Laporan bulan ini</h2>

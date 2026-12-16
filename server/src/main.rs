@@ -7,6 +7,7 @@ mod auth;
 mod batas;
 mod devlogin;
 mod dua_langkah;
+mod ekspor_usaha;
 mod email;
 mod impersonate;
 mod kredensial;
@@ -104,6 +105,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(lisensi::routes())
         .merge(sinkron::routes())
         .merge(laporan::routes())
+        .merge(ekspor_usaha::routes())
         .merge(pengguna::routes())
         .merge(pengaturan::routes())
         .merge(kredensial::routes())
