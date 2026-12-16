@@ -9,6 +9,7 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | POST | `/admin/tenant` | superadmin | Buat tenant dan akun pemilik (email + kata sandi sementara). `P4` |
 | GET | `/admin/pengguna` | superadmin | Daftar pemilik dan manajer lintas tenant. `P25` |
 | POST | `/admin/pengguna/{id}/reset-kata-sandi` | superadmin | Reset kata sandi satu akun tenant dan akhiri sesinya. `P25` |
+| DELETE | `/admin/pengguna/{id}/2fa` | superadmin | Mematikan verifikasi dua langkah pemilik/manajer yang kehilangan aplikasi autentikatornya. |
 | GET | `/admin/monitor-sinkron` | superadmin | Status sinkron kantor pada semua tenant aktif. `P29` |
 | GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
 | POST | `/admin/serial` | superadmin | Daftarkan serial ke tenant: `tenant_id`, `serial`, `maks_perangkat` (bawaan 1), `catatan`. Bila penerbitan di web diputuskan (planning bagian 8, nomor 1), body boleh berisi `nama` + `berakhir` sebagai ganti `serial`. `P4` |
@@ -29,7 +30,7 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
   - `kantor`: `[{ id, nama, terakhir_sinkron }]` dengan waktu UTC atau `null`.
   - `serial`: `[{ id, nama, berakhir, status, maks_perangkat, perangkat_terpakai }]`. Nilai serial, hash, dan kredensial tidak disertakan.
   - Tenant yang tidak ditemukan atau ID tidak sah → `404` `TENANT_TIDAK_DITEMUKAN`. Sesi yang tidak sah → `401`. Hanya superadmin yang masuk langsung dapat mengaksesnya.
-- `GET /admin/pengguna` → daftar `{ id, email, role, aktif, tenants: [{ id, nama }] }` untuk akun `owner` dan `manajer` yang memiliki tenant. Urut menurut email. Akun nonaktif disertakan.
+- `GET /admin/pengguna` → daftar `{ id, email, role, aktif, dua_langkah, tenants: [{ id, nama }] }` untuk akun `owner` dan `manajer` yang memiliki tenant. Urut menurut email. Akun nonaktif disertakan.
 - `POST /admin/pengguna/{id}/reset-kata-sandi` — body `{ "kata_sandi": "..." }` (8–1024 byte) → `200 {"data":{"id":"..."}}`. ID akun superadmin, akun tanpa tenant, atau akun yang tidak ditemukan mendapat `404`. JSON salah bentuk mendapat `400` dan panjang kata sandi yang tidak sah mendapat `422`. Status akun tetap sama. Semua sesi akun, termasuk sesi **Lihat sebagai** untuk akun tersebut, dicabut bersama perubahan kata sandi dan audit. Sesi pemilik, manajer, dan **Lihat sebagai** tidak dapat memanggil endpoint ini.
 - `GET /admin/monitor-sinkron` → `200` dengan `data` berupa daftar `{ tenant_id, tenant, kantor_id, kantor, terakhir_sinkron, skema_versi, status }`, urut nama tenant dan kantor. Nama tenant dan kantor ada pada `tenant` dan `kantor`. Tenant aktif tanpa kantor punya satu baris dengan `kantor_id` dan `kantor` bernilai `null`. `terakhir_sinkron` berupa waktu UTC, dan nilainya `null` bila belum ada. `skema_versi` berupa angka atau `null`. Status dihitung saat permintaan diterima:
 
@@ -66,7 +67,7 @@ Semua respons memakai amplop `{"data": …}` / `{"error": …}`. Bukan superadmi
 
 `GET /admin/audit-log?aksi=` → `[{ "id", "waktu": "…Z", "aktor": {id, email} | null, "aksi", "target", "detail": {…}, "ip" }]`, terbaru dulu, maks 500.
 
-Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `pengguna.reset_admin` (target: ID akun, detail: jumlah sesi dicabut), `tenant.profil_ubah` (target: ID tenant, tanpa data kontak), `aplikasi.ubah` / `aplikasi.logo_ubah` / `aplikasi.logo_hapus` (lihat [aplikasi.md](aplikasi.md)), `pengguna.aktif` / `pengguna.nonaktif` (target: ID akun; detail: sesi dicabut), `tenant.aktif` / `tenant.nonaktif` / `tenant.hapus` (target: ID tenant; mencatat nama dan jumlah akun yang dinonaktifkan), `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`, `login.dev` (login tanpa kata sandi, hanya dev), `landing.ubah` (detail: jumlah paket/faq, bukan isinya). Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
+Aksi yang dicatat (aksi dan catatannya satu transaksi, kecuali login/logout yang berurutan): `login.berhasil`, `login.gagal` (detail: email yang diketik; aktor kosong), `logout`, `tenant.buat`, `pengguna.reset_admin` (target: ID akun, detail: jumlah sesi dicabut), `tenant.profil_ubah` (target: ID tenant, tanpa data kontak), `aplikasi.ubah` / `aplikasi.logo_ubah` / `aplikasi.logo_hapus` (lihat [aplikasi.md](aplikasi.md)), `pengguna.aktif` / `pengguna.nonaktif` (target: ID akun; detail: sesi dicabut), `pengguna.2fa_reset` (target: ID akun; dari web atau CLI `reset-2fa`), `dua_langkah.aktif` (detail: sesi dicabut) / `dua_langkah.nonaktif` / `login.2fa_gagal`, `tenant.aktif` / `tenant.nonaktif` / `tenant.hapus` (target: ID tenant; mencatat nama dan jumlah akun yang dinonaktifkan), `serial.daftar`, `serial.cabut`, `impersonate.mulai`, `impersonate.berhenti`, `perangkat.aktivasi` (aktor kosong, target = `device_id`), `perangkat.lepas`, `login.dev` (login tanpa kata sandi, hanya dev), `landing.ubah` (detail: jumlah paket/faq, bukan isinya). Kata sandi, token, cookie, dan teks serial **tidak pernah** dicatat. Permintaan yang ditolak batas laju (429) tidak dicatat agar tabel tidak dibanjiri. Tabel tidak punya masa simpan otomatis; hapus yang lama bila membesar: `DELETE FROM audit_log WHERE waktu < now() - interval '1 year'`.
 
 ## Aturan
 
@@ -103,3 +104,7 @@ Bila `aktif` dan `notifikasi` menyala, server memeriksa tiap 30 menit dan, mulai
 
 ## Aktifkan dan nonaktifkan akun
 `PUT /admin/pengguna/{id}/aktif` body `{ aktif }` → `200 { aktif }`. Hanya akun pemilik dan manajer (superadmin tidak bisa diubah dari sini: `404`). Menonaktifkan mencabut semua sesi akun dan memblokir login; akun tidak dihapus. `GET /admin/pengguna` kini juga memuat akun **tanpa tenant** (mis. pemilik yang tenantnya sudah dihapus) dengan `tenants: []`, supaya bisa diaktifkan kembali.
+
+## Reset verifikasi dua langkah
+
+`DELETE /admin/pengguna/{id}/2fa` → `200 {"data":{"dua_langkah":false}}`. Hanya akun pemilik dan manajer (superadmin dan ID tak dikenal: `404`; superadmin memakai CLI `usaha-pusat reset-2fa <email>`). Rahasia dihapus sehingga akun masuk hanya dengan kata sandi sampai menyalakan 2FA lagi; sesi tidak dicabut. Dicatat `pengguna.2fa_reset`. Pastikan identitas pemilik akun sebelum mereset.

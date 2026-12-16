@@ -6,6 +6,7 @@ mod audit;
 mod auth;
 mod batas;
 mod devlogin;
+mod dua_langkah;
 mod email;
 mod impersonate;
 mod kredensial;
@@ -89,6 +90,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
     let spa = ServeDir::new(web_dir).fallback(ServeFile::new(format!("{web_dir}/index.html")));
     let api = auth::routes()
         .merge(devlogin::routes())
+        .merge(dua_langkah::routes())
         .merge(admin::routes())
         .merge(system_settings::routes())
         .merge(email::routes())
@@ -139,6 +141,26 @@ async fn buat_superadmin(db: &PgPool, email: &str) {
     }
 }
 
+/// `usaha-pusat reset-2fa <email>`: mematikan verifikasi dua langkah akun yang kehilangan aplikasi autentikatornya
+/// (termasuk superadmin, yang tidak bisa direset dari web).
+async fn reset_dua_langkah(db: &PgPool, email: &str) {
+    let id: Option<uuid::Uuid> = sqlx::query_scalar(
+        "UPDATE users SET totp_aktif = false, totp_rahasia = NULL, totp_langkah = 0 WHERE email = $1 RETURNING id",
+    )
+    .bind(email.trim().to_lowercase())
+    .fetch_optional(db)
+    .await
+    .expect("gagal mereset verifikasi dua langkah");
+    let Some(id) = id else {
+        eprintln!("akun tidak ditemukan: {email}");
+        std::process::exit(1);
+    };
+    audit::catat(db, None, "pengguna.2fa_reset", Some(id.to_string()), json!({ "lewat": "cli" }), "cli")
+        .await
+        .expect("gagal mencatat audit");
+    println!("verifikasi dua langkah dimatikan: {email}");
+}
+
 #[tokio::main]
 async fn main() {
     // `.env` opsional untuk pengembangan lokal; variabel yang sudah ada di lingkungan tidak ditimpa.
@@ -159,6 +181,9 @@ async fn main() {
     if let [_, perintah, email] = args.as_slice() {
         if perintah == "buat-superadmin" {
             return buat_superadmin(&pool, email).await;
+        }
+        if perintah == "reset-2fa" {
+            return reset_dua_langkah(&pool, email).await;
         }
     }
     if args.get(1).is_some_and(|a| a == "seed-dev") {

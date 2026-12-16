@@ -21,9 +21,10 @@ defineEmits<{ tutup: [] }>()
     </section>
 
     <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-sandi">
-      <h2 id="p-sandi" class="text-lg font-semibold">2. Ganti kata sandi</h2>
-      <p>Tekan <strong>Ganti kata sandi</strong> di sidebar, isi kata sandi lama, kata sandi baru (minimal 8 karakter, harus berbeda), dan ulangi kata sandi baru, lalu <strong>Simpan</strong>. Setelah diganti, perangkat lain yang masih masuk dengan akun ini otomatis keluar.</p>
+      <h2 id="p-sandi" class="text-lg font-semibold">2. Ganti kata sandi dan verifikasi dua langkah</h2>
+      <p>Tekan <strong>Keamanan akun</strong> di sidebar, isi kata sandi lama, kata sandi baru (minimal 8 karakter, harus berbeda), dan ulangi kata sandi baru, lalu <strong>Simpan</strong>. Setelah diganti, perangkat lain yang masih masuk dengan akun ini otomatis keluar.</p>
       <figure><img src="/panduan/ganti-sandi.png" alt="Formulir ganti kata sandi" class="rounded border" /></figure>
+      <p><strong>Verifikasi dua langkah</strong> (disarankan, terutama untuk superadmin): di halaman yang sama tekan <strong>Siapkan verifikasi dua langkah</strong>, pindai kode QR dengan aplikasi autentikator di ponsel (Google Authenticator, Microsoft Authenticator, Aegis), lalu masukkan kode 6 digit dan tekan <strong>Aktifkan</strong>. Sejak itu, setelah kata sandi benar, halaman Masuk meminta kode dari aplikasi tersebut. Ponsel hilang? Pemilik dan manajer minta superadmin menekan <strong>Reset 2FA</strong> di menu Pengguna; superadmin direset dari server dengan <code>usaha-pusat reset-2fa email</code>.</p>
     </section>
 
     <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-laporan">

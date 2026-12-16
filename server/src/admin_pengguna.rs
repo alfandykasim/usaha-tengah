@@ -23,7 +23,7 @@ use crate::{
 async fn daftar(State(state): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
     let data: Value = sqlx::query_scalar(
         "SELECT COALESCE(json_agg(json_build_object('id', u.id, 'email', u.email, 'role', u.role,
-                    'aktif', u.aktif, 'tenants', COALESCE(memberships.tenants, '[]'::json)) ORDER BY u.email), '[]'::json)
+                    'aktif', u.aktif, 'dua_langkah', u.totp_aktif, 'tenants', COALESCE(memberships.tenants, '[]'::json)) ORDER BY u.email), '[]'::json)
          FROM users u
          JOIN LATERAL (
              SELECT json_agg(json_build_object('id', t.id, 'nama', t.nama) ORDER BY t.nama, t.id) AS tenants
@@ -116,11 +116,34 @@ async fn set_aktif(
     Ok(ok(json!({ "aktif": b.aktif })))
 }
 
+/// Mematikan 2FA pemilik/manajer yang kehilangan aplikasi autentikatornya (superadmin: lewat CLI `reset-2fa`).
+async fn reset_dua_langkah(
+    State(state): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    id: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Path(id) = id.map_err(|_| TIDAK_DITEMUKAN)?;
+    let mut tx = state.db.begin().await?;
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE users SET totp_aktif = false, totp_rahasia = NULL, totp_langkah = 0
+         WHERE id = $1 AND role IN ('owner', 'manajer') RETURNING id",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(TIDAK_DITEMUKAN)?;
+    catat(&mut *tx, Some(admin.user_id), "pengguna.2fa_reset", Some(id.to_string()), json!({}), &ip).await?;
+    tx.commit().await?;
+    Ok(ok(json!({ "dua_langkah": false })))
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/pengguna", get(daftar))
         .route("/admin/pengguna/{id}/reset-kata-sandi", post(reset))
         .route("/admin/pengguna/{id}/aktif", axum::routing::put(set_aktif))
+        .route("/admin/pengguna/{id}/2fa", axum::routing::delete(reset_dua_langkah))
 }
 
 #[cfg(test)]

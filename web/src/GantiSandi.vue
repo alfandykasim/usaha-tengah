@@ -3,6 +3,7 @@ import { pesanInline, toastGalat } from '@/lib/toast'
 import HalamanPanel from './components/HalamanPanel.vue'
 import { ref } from 'vue'
 import Bidang from './Bidang.vue'
+import DuaLangkah from './DuaLangkah.vue'
 import { useLayout } from '@/lib/layout'
 import { Button } from '@idds/vue'
 import { api } from '@/lib/api'
@@ -37,8 +38,10 @@ async function kirim() {
 </script>
 
 <template>
-  <HalamanPanel judul="Ganti kata sandi" deskripsi="Kata sandi baru berlaku segera dan mengeluarkan akun ini dari perangkat lain." lebar="sempit">
-  <form class="kartu flex flex-col gap-3 p-5" @submit.prevent="kirim">
+  <HalamanPanel judul="Keamanan akun" deskripsi="Ganti kata sandi dan atur verifikasi dua langkah untuk akun ini." lebar="sempit">
+  <form class="kartu flex flex-col gap-3 p-5" aria-labelledby="judul-sandi" @submit.prevent="kirim">
+    <h2 id="judul-sandi" class="text-lg font-semibold">Ganti kata sandi</h2>
+    <p class="text-sm text-muted-foreground">Kata sandi baru berlaku segera dan mengeluarkan akun ini dari perangkat lain.</p>
     <Bidang label="Kata sandi lama"><input v-model="lama" type="password" required autocomplete="current-password" aria-label="Kata sandi lama" class="isian" /></Bidang>
     <Bidang label="Kata sandi baru" hint="Minimal 8 karakter dan harus berbeda dari yang lama."><input v-model="baru" type="password" required minlength="8" autocomplete="new-password" aria-label="Kata sandi baru" class="isian" /></Bidang>
     <Bidang label="Ulangi kata sandi baru"><input v-model="ulang" type="password" required autocomplete="new-password" aria-label="Ulangi kata sandi baru" class="isian" /></Bidang>
@@ -49,5 +52,6 @@ async function kirim() {
       <Button type="button" hierarchy="secondary" :size="desktop ? 'md' : 'lg'" @click="emit('tutup')">Tutup</Button>
     </div>
   </form>
+  <DuaLangkah @keluar="emit('keluar')" />
   </HalamanPanel>
 </template>

@@ -17,6 +17,7 @@ interface Akun {
   email: string
   role: 'owner' | 'manajer'
   aktif: boolean
+  dua_langkah: boolean
   tenants: { id: string; nama: string }[]
 }
 
@@ -76,10 +77,24 @@ async function setAktif(a: Akun) {
   }
 }
 
+async function resetDuaLangkah(a: Akun) {
+  if (!(await konfirmasi({ judul: 'Reset verifikasi dua langkah?', pesan: `${a.email} bisa masuk hanya dengan kata sandi sampai menyalakan verifikasi dua langkah lagi. Lakukan hanya bila pemilik akun kehilangan aplikasi autentikatornya dan identitasnya sudah dipastikan.`, ok: 'Reset 2FA', bahaya: true }))) return
+  menyimpan.value = true
+  try {
+    await api(`/admin/pengguna/${a.id}/2fa`, { method: 'DELETE', sukses: `Verifikasi dua langkah ${a.email} direset.` })
+    await muat()
+  } catch (e) {
+    tangani(e)
+  } finally {
+    menyimpan.value = false
+  }
+}
+
 const kolom = [
   { label: 'Email', value: (a: Akun) => a.email },
   { label: 'Peran', value: (a: Akun) => namaPeran[a.role] },
   { label: 'Status', value: (a: Akun) => (a.aktif ? 'Aktif' : 'Nonaktif') },
+  { label: '2FA', value: (a: Akun) => (a.dua_langkah ? 'Aktif' : 'Tidak') },
   { label: 'Tenant', value: (a: Akun) => a.tenants.map((t) => t.nama).join(', ') || 'Tanpa tenant' },
 ]
 async function buka(item: Akun) {
@@ -149,6 +164,7 @@ onMounted(muat)
         <template #aksi="{ row: item }">
           <Button :disabled="menyimpan" hierarchy="secondary" size="sm" :data-testid="`aktif-${item.id}`" @click="setAktif(item)">{{ item.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
           <Button :disabled="menyimpan" hierarchy="secondary" size="sm" @click="buka(item)">Reset kata sandi</Button>
+          <Button v-if="item.dua_langkah" :disabled="menyimpan" hierarchy="secondary" size="sm" :data-testid="`reset-2fa-${item.id}`" @click="resetDuaLangkah(item)">Reset 2FA</Button>
         </template>
       </TabelRekaman>
       </KartuData>

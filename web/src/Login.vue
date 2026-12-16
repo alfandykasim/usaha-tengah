@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { pesanInline } from '@/lib/toast'
 import { version as versi } from '../package.json'
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { Alert, Button } from '@idds/vue'
 import Bidang from './Bidang.vue'
 import MerekAplikasi from './components/MerekAplikasi.vue'
@@ -13,6 +13,10 @@ const email = ref('')
 const kataSandi = ref('')
 const galat = ref('')
 const mengirim = ref(false)
+// Akun dengan verifikasi dua langkah: kata sandi benar memberi tantangan yang ditukar dengan kode 6 digit.
+const tantangan = ref('')
+const kode = ref('')
+const inputKode = ref<HTMLInputElement | null>(null)
 // Hanya ada bila server menyalakan DEV_LOGIN=1 (404 → tidak tampil).
 const akunDev = ref<{ email: string; role: string }[]>([])
 onMounted(async () => {
@@ -38,16 +42,47 @@ async function masuk() {
   mengirim.value = true
   galat.value = ''
   try {
-    await api('/auth/login', {
+    const hasil = await api<{ perlu_2fa?: boolean; tantangan?: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: email.value, kata_sandi: kataSandi.value }),
     })
+    if (hasil?.perlu_2fa && hasil.tantangan) {
+      tantangan.value = hasil.tantangan
+      kataSandi.value = ''
+      await nextTick()
+      inputKode.value?.focus()
+      return
+    }
     emit('masuk')
   } catch (e) {
     galat.value = pesanInline(e)
   } finally {
     mengirim.value = false
   }
+}
+
+async function verifikasi() {
+  if (mengirim.value) return
+  mengirim.value = true
+  galat.value = ''
+  try {
+    await api('/auth/login/2fa', {
+      method: 'POST',
+      body: JSON.stringify({ tantangan: tantangan.value, kode: kode.value }),
+    })
+    emit('masuk')
+  } catch (e) {
+    galat.value = pesanInline(e)
+    kode.value = ''
+    // Tantangan habis (waktu, terlalu banyak salah): kembali ke kata sandi.
+    if ((e as { status?: number }).status === 401) tantangan.value = ''
+  } finally {
+    mengirim.value = false
+  }
+}
+
+function batalVerifikasi() {
+  tantangan.value = kode.value = galat.value = ''
 }
 </script>
 
@@ -60,7 +95,17 @@ async function masuk() {
       </div>
     </header>
     <main class="mx-auto flex max-w-lg flex-col justify-center px-4 py-10 sm:py-20">
-      <form class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" @submit.prevent="masuk">
+      <form v-if="tantangan" class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" data-testid="langkah-2fa" @submit.prevent="verifikasi">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight">Verifikasi dua langkah</h1>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Buka aplikasi autentikator di ponsel Anda, lalu masukkan kode 6 digit untuk akun ini.</p>
+        </div>
+        <Bidang label="Kode verifikasi"><input :ref="(el) => { inputKode = el as HTMLInputElement | null }" v-model="kode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required class="isian min-h-11 tracking-widest" /></Bidang>
+        <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
+        <Button :disabled="mengirim" size="lg" type="submit">{{ mengirim ? 'Memeriksa…' : 'Verifikasi' }}</Button>
+        <Button type="button" hierarchy="tertiary" :disabled="mengirim" @click="batalVerifikasi">Masuk dengan akun lain</Button>
+      </form>
+      <form v-else class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" @submit.prevent="masuk">
         <div>
           <h1 class="text-3xl font-bold tracking-tight">Masuk</h1>
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Masuk dengan akun usaha Anda untuk membuka dasbor.</p>
