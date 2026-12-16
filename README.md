@@ -71,8 +71,8 @@ dokumen/     Rencana dan arsitektur
 
 | Peran | Menu |
 | :--- | :--- |
-| **Superadmin** | Dasbor (ringkasan + Perlu perhatian), Tenant (kelola, serial, sinkron, *Lihat sebagai*), Pengguna, Monitor sinkron, Perlu perhatian, Riwayat sinkron, Perangkat sinkron, Audit log, Landing page, Pengaturan sistem (Umum, Email SMTP) |
-| **Pemilik** | Dasbor, Penjualan, Kas, Stok, Produk, Pelanggan, Data keuangan, Pembelian, Laundry, Kos dan sewa, Booking, Semua data, Laporan keuangan, Kantor, Pengguna, Pengaturan usaha |
+| **Superadmin** | Dasbor (ringkasan + Perlu perhatian), Tenant (kelola, serial, sinkron, *Lihat sebagai*), Pengguna, Monitor sinkron, Perlu perhatian, Riwayat sinkron, Perangkat sinkron, Audit log, Landing page, Pengaturan sistem (Umum, Aplikasi, Email SMTP), Sistem & log (cadangan dan pemulihan). Detail tenant: paket langganan (batas kantor, berlaku sampai) dan unduh data usaha (.json) |
+| **Pemilik** | Dasbor, Penjualan, Kas, Stok, Produk, Pelanggan, Data keuangan, Pembelian, Laundry, Kos dan sewa, Booking, Semua data, Laporan keuangan (cetak berkop), Analisis (antar kantor, pelanggan, prediksi stok habis), Kantor, Pengguna, Pengaturan usaha (termasuk unduh data usaha .json) |
 | **Manajer** | Seperti pemilik, hanya melihat laporan (tanpa Pengguna dan Pengaturan usaha) |
 
 Web **hanya membaca** data usaha; semua data berasal dari aplikasi UsahaKu desktop dan tidak bisa diubah dari web. Satu akun bisa memegang beberapa usaha (tenant); filter **Usaha dan kantor** memilih gabungan, satu usaha, atau satu kantor.
