@@ -16,6 +16,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
+use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
@@ -40,7 +41,7 @@ pub const SESI_TIDAK_VALID: ApiError = ApiError::new(
     "SESI_TIDAK_VALID",
     "Silakan masuk lagi.",
 );
-const TERLALU_SERING: ApiError = ApiError::new(
+pub(crate) const TERLALU_SERING: ApiError = ApiError::new(
     StatusCode::TOO_MANY_REQUESTS,
     "TERLALU_SERING",
     "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
@@ -107,12 +108,12 @@ pub fn sha256_hex(s: &str) -> String {
 pub struct PembatasLogin(Mutex<HashMap<String, (u32, Instant)>>);
 
 impl PembatasLogin {
-    fn terkunci(&self, email: &str) -> bool {
+    pub(crate) fn terkunci(&self, email: &str) -> bool {
         let m = self.0.lock().unwrap();
         matches!(m.get(email), Some((n, t)) if *n >= MAKS_GAGAL && t.elapsed() < JENDELA_GAGAL)
     }
 
-    fn gagal(&self, email: &str) {
+    pub(crate) fn gagal(&self, email: &str) {
         let mut m = self.0.lock().unwrap();
         if m.len() > 10_000 {
             m.retain(|_, (_, t)| t.elapsed() < JENDELA_GAGAL);
@@ -124,7 +125,7 @@ impl PembatasLogin {
         e.0 += 1;
     }
 
-    fn berhasil(&self, email: &str) {
+    pub(crate) fn berhasil(&self, email: &str) {
         self.0.lock().unwrap().remove(email);
     }
 }
@@ -197,6 +198,10 @@ pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Va
     .bind(sesi.user_id)
     .fetch_all(&state.db)
     .await?;
+    let dua_langkah: bool = sqlx::query_scalar("SELECT totp_aktif FROM users WHERE id = $1")
+        .bind(sesi.user_id)
+        .fetch_one(&state.db)
+        .await?;
     Ok(ok(json!({
         "id": sesi.user_id,
         "email": sesi.email,
@@ -204,7 +209,36 @@ pub async fn profil(state: &AppState, sesi: &Sesi) -> Result<Json<serde_json::Va
         "tenant": tenant.map(|(id, nama)| json!({ "id": id, "nama": nama })),
         "usaha": usaha.into_iter().map(|(id, nama)| json!({ "id": id, "nama": nama })).collect::<Vec<_>>(),
         "impersonated_by": sesi.impersonated_by,
+        "dua_langkah": dua_langkah,
     })))
+}
+
+/// Menutup login yang sudah terverifikasi (kata sandi, dan kode 2FA bila aktif): sesi baru, audit, cookie.
+pub(crate) async fn buka_sesi(
+    state: &AppState,
+    mut tx: Transaction<'_, Postgres>,
+    user_id: Uuid,
+    email: String,
+    role: String,
+    ip: &str,
+    detail: serde_json::Value,
+) -> Result<Response, ApiError> {
+    sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND kedaluwarsa < now()")
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    let token = simpan_sesi(&mut *tx, user_id, None, MASA_SESI_DETIK).await?;
+    catat(&mut *tx, Some(user_id), "login.berhasil", None, detail, ip).await?;
+    tx.commit().await?;
+    let sesi = Sesi {
+        id_hash: String::new(),
+        user_id,
+        email,
+        role,
+        impersonated_by: None,
+    };
+    let cookie = set_cookie(&token, MASA_SESI_DETIK, state.secure);
+    Ok(([(header::SET_COOKIE, cookie)], profil(state, &sesi).await?).into_response())
 }
 
 async fn login(
@@ -259,42 +293,23 @@ async fn login(
     };
     let mut tx = state.db.begin().await?;
     // Tolak login bila akun berubah saat kata sandi sedang diverifikasi.
-    let role: String = sqlx::query_scalar(
-        "SELECT role FROM users WHERE id = $1 AND aktif AND password_hash = $2 FOR NO KEY UPDATE",
+    let (role, dua_langkah): (String, bool) = sqlx::query_as(
+        "SELECT role, totp_aktif FROM users WHERE id = $1 AND aktif AND password_hash = $2 FOR NO KEY UPDATE",
     )
     .bind(user_id)
-    .bind(verified_hash)
+    .bind(&verified_hash)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(KREDENSIAL_SALAH)?;
     state.pembatas.berhasil(&email);
-
-    sqlx::query("DELETE FROM sesi WHERE user_id = $1 AND kedaluwarsa < now()")
-        .bind(user_id)
-        .execute(&mut *tx)
-        .await?;
-    let token = simpan_sesi(&mut *tx, user_id, None, MASA_SESI_DETIK).await?;
-    catat(
-        &mut *tx,
-        Some(user_id),
-        "login.berhasil",
-        None,
-        json!({}),
-        &ip,
-    )
-    .await?;
-
-    tx.commit().await?;
-
-    let sesi = Sesi {
-        id_hash: String::new(),
-        user_id,
-        email,
-        role,
-        impersonated_by: None,
-    };
-    let cookie = set_cookie(&token, MASA_SESI_DETIK, state.secure);
-    Ok(([(header::SET_COOKIE, cookie)], profil(&state, &sesi).await?).into_response())
+    // 2FA aktif: belum ada sesi, hanya tantangan yang ditukar dengan kode di /auth/login/2fa.
+    if dua_langkah {
+        let tantangan =
+            crate::dua_langkah::buat_tantangan(&mut tx, user_id, &verified_hash).await?;
+        tx.commit().await?;
+        return Ok(ok(json!({ "perlu_2fa": true, "tantangan": tantangan })).into_response());
+    }
+    buka_sesi(&state, tx, user_id, email, role, &ip, json!({})).await
 }
 
 async fn logout(

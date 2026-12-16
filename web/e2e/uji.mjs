@@ -1,6 +1,7 @@
 // Uji end-to-end di browser nyata (Chromium) terhadap server yang sedang jalan.
 //   BASE=http://localhost:3100 SUPER_EMAIL=uji@pusat.id SUPER_SANDI=SandiUji12345 node e2e/uji.mjs
 // Biasanya dijalankan lewat `scripts/uji-e2e.sh` (compose produksi sementara). Memakai database kosong: tenant dan akun uji dibuat di sini.
+import { createHmac } from 'node:crypto'
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE ?? 'http://localhost:3100'
@@ -27,6 +28,25 @@ const baru = async (opsi = {}) => {
   const p = await ctx.newPage()
   p.on('pageerror', (e) => jsGalat.push(e.message))
   return { ctx, p }
+}
+// Kode TOTP (RFC 6238) dari kunci base32 yang tampil di halaman untuk satu langkah 30 detik.
+const kodeLangkah = (kunci, langkah) => {
+  const abjad = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  const bit = [...kunci].map((c) => abjad.indexOf(c).toString(2).padStart(5, '0')).join('')
+  const rahasia = Buffer.from(bit.match(/.{8}/g).map((b) => Number.parseInt(b, 2)))
+  const n = Buffer.alloc(8)
+  n.writeBigUInt64BE(BigInt(langkah))
+  const h = createHmac('sha1', rahasia).update(n).digest()
+  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0')
+}
+const langkahKini = () => Math.floor(Date.now() / 30000)
+// Server menolak kode yang sudah dipakai, jadi tiap login memakai langkah baru (menunggu bila perlu).
+let langkahTerpakai = 0
+let kunci2fa = ''
+const kodeBaru = async () => {
+  while (langkahKini() + 1 <= langkahTerpakai) await new Promise((r) => setTimeout(r, 1000))
+  langkahTerpakai = langkahKini() + 1
+  return kodeLangkah(kunci2fa, langkahTerpakai)
 }
 const login = async (p, email, sandi) => {
   await p.goto(`${BASE}/masuk`)
@@ -160,12 +180,31 @@ await cek('pemilik masuk dengan sandi hasil reset dan Dasbor tampil', async () =
   await q.getByText('Pemasukan').first().waitFor({ timeout: 8000 })
 })
 await cek('pemilik mengganti kata sandi', async () => {
-  await q.getByRole('button', { name: 'Ganti kata sandi' }).first().click()
+  await q.getByRole('button', { name: 'Keamanan akun' }).first().click()
   await q.getByLabel('Kata sandi lama').fill('ResetUji12345')
   await q.getByLabel('Kata sandi baru', { exact: true }).fill('BaruUji123456')
   await q.getByLabel('Ulangi kata sandi baru').fill('BaruUji123456')
   await q.getByRole('button', { name: 'Simpan', exact: true }).click()
   await q.getByText('Kata sandi diganti').waitFor({ timeout: 8000 })
+})
+await cek('pemilik menyalakan verifikasi dua langkah, lalu masuk meminta kode', async () => {
+  await q.getByRole('button', { name: 'Siapkan verifikasi dua langkah' }).click()
+  kunci2fa = (await q.getByTestId('kunci-2fa').textContent()).replace(/\s/g, '')
+  await q.getByLabel('Kode 6 digit').fill(await kodeBaru())
+  await q.getByRole('button', { name: 'Aktifkan', exact: true }).click()
+  await q.getByRole('button', { name: 'Matikan verifikasi dua langkah' }).waitFor({ timeout: 8000 })
+  const { ctx, p: r } = await baru()
+  await login(r, 'pemilik@uji.id', 'BaruUji123456')
+  await r.getByLabel('Kode verifikasi').waitFor({ timeout: 8000 })
+  harus(!r.url().includes('/panel/'), 'masuk tanpa kode')
+  const jendela = [-1, 0, 1, 2].map((g) => kodeLangkah(kunci2fa, langkahKini() + g))
+  await r.getByLabel('Kode verifikasi').fill(['111111', '222222', '333333'].find((k) => !jendela.includes(k)))
+  await r.getByRole('button', { name: 'Verifikasi', exact: true }).click()
+  await r.getByText('Kode verifikasi salah').first().waitFor({ timeout: 5000 })
+  await r.getByLabel('Kode verifikasi').fill(await kodeBaru())
+  await r.getByRole('button', { name: 'Verifikasi', exact: true }).click()
+  await r.waitForURL('**/panel/dasbor', { timeout: 8000 })
+  await ctx.close()
 })
 await cek('semua tab Laporan keuangan terbuka tanpa galat', async () => {
   await q.goto(`${BASE}/panel/keuangan`)
@@ -213,6 +252,8 @@ await ctxP.close()
 const { ctx: ctxM, p: m } = await baru({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 await cek('ponsel: menu bawah dan Dasbor tampil', async () => {
   await login(m, 'pemilik@uji.id', 'BaruUji123456')
+  await m.getByLabel('Kode verifikasi').fill(await kodeBaru())
+  await m.getByRole('button', { name: 'Verifikasi', exact: true }).click()
   await m.waitForURL('**/panel/dasbor', { timeout: 8000 })
   await m.getByText('Lainnya').first().waitFor({ timeout: 8000 })
   await m.getByText('Lainnya').first().click()

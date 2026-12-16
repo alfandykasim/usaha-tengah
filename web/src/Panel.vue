@@ -92,7 +92,7 @@ const menuAdmin = [
 const menu = computed(() => [
   ...(props.role === 'superadmin' ? menuAdmin : [...menuPemilik, ...(props.role === 'owner' && !props.impersonasi ? menuKelola : []), ...menuAplikasi]).map((m) => ({ ...m, tid: `buka-${m.id}` })),
   { id: 'panduan' as const, label: 'Panduan', ikon: BookOpen, tid: 'buka-panduan' },
-  ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Ganti kata sandi', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
+  ...(props.impersonasi ? [] : [{ id: 'sandi' as const, label: 'Keamanan akun', ikon: KeyRound, tid: 'buka-ganti-sandi' }]),
 ])
 // Empat menu pertama jadi tab bawah; sisanya (Pengaturan, Panduan, Ganti sandi, Keluar) di laci Lainnya.
 const tabBawah = computed(() => menu.value.slice(0, 4))

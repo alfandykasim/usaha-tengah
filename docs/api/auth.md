@@ -4,14 +4,18 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 
 | Metode | Path | Izin | Keterangan |
 | :--- | :--- | :--- | :--- |
-| POST | `/auth/login` | Publik (rate limit ketat) | Body `email` + `kata_sandi`; sukses → cookie sesi + isi seperti `/auth/saya`. `P3` |
+| POST | `/auth/login` | Publik (rate limit ketat) | Body `email` + `kata_sandi`; sukses → cookie sesi + isi seperti `/auth/saya`. Akun dengan verifikasi dua langkah → `200 {"perlu_2fa":true,"tantangan":"…"}` **tanpa** cookie. `P3` |
+| POST | `/auth/login/2fa` | Publik (rate limit ketat) | Body `tantangan` + `kode` (6 digit). Sukses → cookie sesi + isi seperti `/auth/saya`. Lihat [Verifikasi dua langkah](#verifikasi-dua-langkah-2fa). |
+| POST | `/auth/2fa/mulai` | Sesi (bukan impersonate) | Membuat rahasia baru (belum aktif) → `rahasia` (base32), `uri` (`otpauth://`), `qr_svg`. |
+| POST | `/auth/2fa/aktifkan` | Sesi (bukan impersonate) | Body `kode`. Menyalakan 2FA dan mengakhiri sesi lain. |
+| POST | `/auth/2fa/nonaktifkan` | Sesi (bukan impersonate) | Body `kode`. Mematikan 2FA dan menghapus rahasianya. |
 | POST | `/auth/logout` | Sesi | Menghapus sesi. `P3` |
 | POST | `/auth/lupa-sandi` | Publik | Body `email`. Mengirim tautan atur ulang lewat SMTP. Jawaban selalu `200 {"diproses":true}` (akun ada atau tidak, SMTP aktif atau tidak). Dibatasi 3 permintaan/jam per email dan 10/jam per IP (`429 TERLALU_SERING`). |
 | POST | `/auth/atur-ulang` | Publik | Body `token` + `kata_sandi_baru` (8–1024). Token sekali pakai, berlaku 60 menit; berhasil → semua sesi akun dicabut. Token salah/kedaluwarsa/terpakai → `422 TOKEN_TIDAK_VALID`. |
 | POST | `/auth/ganti-kata-sandi` | Sesi (bukan impersonate) | Body `kata_sandi_lama` + `kata_sandi_baru`. `P15` |
 | GET | `/auth/dev/akun` | **Hanya dev** (`DEV_LOGIN=1`) | Daftar akun seed (`*@contoh.id`): `email`, `role`. `P20` |
 | POST | `/auth/dev/masuk` | **Hanya dev** (`DEV_LOGIN=1`) | Body `email` akun seed → cookie sesi + isi seperti `/auth/saya`, tanpa kata sandi. `P20` |
-| GET | `/auth/saya` | Sesi | Pengguna aktif: `id`, `email`, `role`, `tenant` (usaha pertama), `usaha` (daftar `{id,nama}` semua usaha aktif akun, `P47`), `impersonated_by`. `P3` |
+| GET | `/auth/saya` | Sesi | Pengguna aktif: `id`, `email`, `role`, `tenant` (usaha pertama), `usaha` (daftar `{id,nama}` semua usaha aktif akun, `P47`), `impersonated_by`, `dua_langkah` (2FA aktif). `P3` |
 
 ## Aturan
 
@@ -24,6 +28,18 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Login dibuat sendiri: hash 
 - Body login tidak terbaca → `400` `PERMINTAAN_SALAH`; email/kata sandi kosong atau kata sandi lebih dari 1024 karakter → `422` `DATA_TIDAK_VALID`. Tanpa sesi atau sesi kedaluwarsa/dicabut/akun nonaktif → `401` `SESI_TIDAK_VALID`.
 - Akun nonaktif dan email tak dikenal mendapat `KREDENSIAL_SALAH` yang sama dengan kata sandi salah.
 - **Akun superadmin pertama** dibuat dari server: `printf '%s\n' "$KATA_SANDI" | usaha-pusat buat-superadmin email@contoh.id` (kata sandi minimal 8 karakter, dibaca dari stdin).
+
+## Verifikasi dua langkah (2FA)
+
+Opsional per akun (semua peran). Kode TOTP RFC 6238: 6 digit, langkah 30 detik, HMAC-SHA1, cocok dengan Google Authenticator, Microsoft Authenticator, Aegis, dan sejenisnya.
+
+- **Menyalakan:** `POST /auth/2fa/mulai` → `200 {"data":{"rahasia","uri","qr_svg"}}`. Rahasia 160 bit disimpan **terenkripsi** dengan `KUNCI_ENKRIPSI_SINKRON` (terikat ke akun); tanpa kunci → `503 ENKRIPSI_BELUM_AKTIF`. Memanggil `mulai` lagi sebelum aktif mengganti rahasia. Lalu `POST /auth/2fa/aktifkan` body `{"kode":"123456"}` → `200 {"data":{"dua_langkah":true}}`; semua sesi lain akun itu dicabut (sesi ini tetap). Audit `dua_langkah.aktif`.
+- **Login:** kata sandi benar pada akun ber-2FA → `200 {"data":{"perlu_2fa":true,"tantangan":"…"}}` tanpa cookie. Tantangan berlaku **5 menit**, sekali pakai, disimpan sebagai hash, dan batal bila kata sandi diganti, akun dinonaktifkan, 2FA dimatikan, atau **5 kode salah**. `POST /auth/login/2fa` body `{"tantangan","kode"}` → cookie sesi + profil; audit `login.berhasil` dengan detail `dua_langkah: true`.
+- **Kode:** diterima satu langkah sebelum/sesudah (jam ponsel meleset), spasi diabaikan. Kode yang sudah dipakai (termasuk saat mengaktifkan) **tidak bisa dipakai lagi**. Salah → `422 KODE_SALAH` (audit `login.2fa_gagal`); **5 kali salah dalam 15 menit per akun** → `429 TERLALU_SERING` walau lewat tantangan baru. Tantangan tidak dikenal/habis → `401 TANTANGAN_TIDAK_VALID` (web kembali ke isian kata sandi). Batas 20 permintaan/menit per IP sama dengan login.
+- **Mematikan:** `POST /auth/2fa/nonaktifkan` body `{"kode"}` → `200 {"data":{"dua_langkah":false}}`; rahasia dihapus. Audit `dua_langkah.nonaktif`.
+- Galat lain: `409 DUA_LANGKAH_SUDAH_AKTIF` (mulai/aktifkan saat sudah aktif), `409 DUA_LANGKAH_BELUM_DIMULAI` (aktifkan sebelum mulai), `409 DUA_LANGKAH_BELUM_AKTIF` (nonaktifkan saat belum aktif). Sesi impersonate → `403 DILARANG` untuk ketiga endpoint pengaturan.
+- **Kehilangan ponsel:** superadmin mereset 2FA pemilik/manajer lewat `DELETE /admin/pengguna/{id}/2fa` ([admin.md](admin.md)). 2FA akun superadmin direset dari server: `usaha-pusat reset-2fa email@contoh.id` (audit `pengguna.2fa_reset`, detail `lewat: cli`). Atur ulang kata sandi lewat email **tidak** mematikan 2FA.
+- Login dev (`DEV_LOGIN=1`, hanya akun seed) tidak meminta kode.
 
 ## Ganti kata sandi (P15)
 

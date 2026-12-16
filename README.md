@@ -134,6 +134,14 @@ Kontrak lengkap: [docs/api/kredensial-sinkron.md](docs/api/kredensial-sinkron.md
 3. Aktifkan **Aktifkan pengiriman email**. Halaman Masuk lalu menampilkan **Atur ulang lewat email** (tautan berlaku 60 menit, sekali pakai).
 4. Opsional: **Kirim ringkasan harian** (sekitar 07.00 WIB): pemilik menerima barang menipis dan kantor yang lama tidak sinkron; superadmin menerima daftar Perlu perhatian.
 
+## Keamanan akun: verifikasi dua langkah
+
+Menu **Keamanan akun** (semua peran): ganti kata sandi dan **Siapkan verifikasi dua langkah** (pindai QR dengan Google Authenticator/Microsoft Authenticator/Aegis, masukkan kode 6 digit). Sejak itu login meminta kode setelah kata sandi. Butuh `KUNCI_ENKRIPSI_SINKRON` (rahasia disimpan terenkripsi). Ponsel hilang: superadmin menekan **Reset 2FA** di menu Pengguna untuk pemilik/manajer; akun superadmin direset dari server:
+
+```bash
+usaha-pusat reset-2fa admin@domainanda.com    # Docker: docker compose ... exec app /app/usaha-pusat reset-2fa …; Fly: fly ssh console -C "/app/usaha-pusat reset-2fa …"
+```
+
 ## Pengaturan sistem lain
 
 - **Identitas aplikasi:** tab **Aplikasi** di Pengaturan sistem mengatur nama, deskripsi, dan logo (PNG/JPEG/WebP/SVG ≤ 512 KB) yang tampil di halaman Masuk, Landing page, sidebar, judul tab, dan ikon tab.
