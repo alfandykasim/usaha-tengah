@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- Dasbor: grafik tren omzet bisa dikelompokkan Harian/Mingguan/Bulanan, dan grafik omzet kasir per kantor bila usaha punya lebih dari satu kantor (#122).
+
 ## 0.0.3 — 2026-12-16
 
 - **Menu Sistem & log (#121):** superadmin memantau production tanpa terminal: status server (versi, lama menyala, memori, database, galat 24 jam), log galat/peringatan tersimpan 30 hari di database (termasuk panic) dan log terbaru sejak server menyala, dengan filter, pencarian, dan Unduh CSV; tombol **Unduh cadangan database** (`pg_dump`, image kini berisi `postgresql-client` 17). Endpoint `/admin/sistem/status|log|cadangan`; migrasi `0019`.
