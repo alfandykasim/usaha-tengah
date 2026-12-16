@@ -33,7 +33,9 @@ impl IntoResponse for ApiError {
 
 impl From<sqlx::Error> for ApiError {
     fn from(e: sqlx::Error) -> Self {
-        if e.as_database_error().is_some_and(|d| d.constraint() == Some("kantor_nama_unik")) {
+        if e.as_database_error()
+            .is_some_and(|d| d.constraint() == Some("kantor_nama_unik"))
+        {
             return Self::new(
                 StatusCode::CONFLICT,
                 "NAMA_KANTOR_SUDAH_ADA",

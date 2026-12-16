@@ -102,12 +102,13 @@ pub async fn simpan_log(db: sqlx::PgPool, mut rx: UnboundedReceiver<(String, Str
     let mut n = 0u32;
     while let Some((tingkat, sumber, pesan)) = rx.recv().await {
         let pesan: String = pesan.chars().take(4000).collect();
-        if let Err(e) = sqlx::query("INSERT INTO log_sistem (tingkat, sumber, pesan) VALUES ($1, $2, $3)")
-            .bind(&tingkat)
-            .bind(&sumber)
-            .bind(&pesan)
-            .execute(&db)
-            .await
+        if let Err(e) =
+            sqlx::query("INSERT INTO log_sistem (tingkat, sumber, pesan) VALUES ($1, $2, $3)")
+                .bind(&tingkat)
+                .bind(&sumber)
+                .bind(&pesan)
+                .execute(&db)
+                .await
         {
             eprintln!("gagal menyimpan log: {e}");
         }
@@ -122,7 +123,13 @@ pub async fn simpan_log(db: sqlx::PgPool, mut rx: UnboundedReceiver<(String, Str
 
 fn memori_mb() -> Option<f64> {
     let s = std::fs::read_to_string("/proc/self/status").ok()?;
-    let kb: f64 = s.lines().find(|l| l.starts_with("VmRSS:"))?.split_whitespace().nth(1)?.parse().ok()?;
+    let kb: f64 = s
+        .lines()
+        .find(|l| l.starts_with("VmRSS:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()?;
     Some((kb / 1024.0 * 10.0).round() / 10.0)
 }
 
@@ -164,7 +171,10 @@ async fn log(
     Query(p): Query<ParamLog>,
 ) -> Result<Json<Value>, ApiError> {
     let tingkat = p.tingkat.filter(|t| !t.is_empty());
-    let cari = p.cari.map(|c| c.trim().to_string()).filter(|c| !c.is_empty());
+    let cari = p
+        .cari
+        .map(|c| c.trim().to_string())
+        .filter(|c| !c.is_empty());
     let tersimpan: Value = sqlx::query_scalar(
         "SELECT COALESCE(json_agg(json_build_object('id', id, 'waktu', to_char(waktu AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),
                   'tingkat', tingkat, 'sumber', sumber, 'pesan', pesan) ORDER BY id DESC), '[]'::json)
@@ -189,8 +199,19 @@ async fn hapus_log(
     KlienIp(ip): KlienIp,
 ) -> Result<Json<Value>, ApiError> {
     let mut tx = s.db.begin().await?;
-    let n = sqlx::query("DELETE FROM log_sistem").execute(&mut *tx).await?.rows_affected();
-    catat(&mut *tx, Some(admin.user_id), "sistem.log_hapus", None, json!({ "jumlah": n }), &ip).await?;
+    let n = sqlx::query("DELETE FROM log_sistem")
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    catat(
+        &mut *tx,
+        Some(admin.user_id),
+        "sistem.log_hapus",
+        None,
+        json!({ "jumlah": n }),
+        &ip,
+    )
+    .await?;
     tx.commit().await?;
     Ok(ok(json!({ "dihapus": n })))
 }
@@ -209,7 +230,13 @@ async fn cadangan(
     );
     let url = std::env::var("DATABASE_URL").map_err(|_| TIDAK_TERSEDIA)?;
     let hasil = tokio::process::Command::new("pg_dump")
-        .args(["--format=custom", "--no-owner", "--no-privileges", "--dbname", &url])
+        .args([
+            "--format=custom",
+            "--no-owner",
+            "--no-privileges",
+            "--dbname",
+            &url,
+        ])
         .output()
         .await
         .map_err(|e| {
@@ -217,16 +244,34 @@ async fn cadangan(
             TIDAK_TERSEDIA
         })?;
     if !hasil.status.success() {
-        tracing::error!("pg_dump gagal: {}", String::from_utf8_lossy(&hasil.stderr).trim());
+        tracing::error!(
+            "pg_dump gagal: {}",
+            String::from_utf8_lossy(&hasil.stderr).trim()
+        );
         return Err(TIDAK_TERSEDIA);
     }
-    catat(&s.db, Some(admin.user_id), "sistem.cadangan", None, json!({ "byte": hasil.stdout.len() }), &ip).await?;
-    let angka: String = waktu_kini().chars().filter(char::is_ascii_digit).take(14).collect();
+    catat(
+        &s.db,
+        Some(admin.user_id),
+        "sistem.cadangan",
+        None,
+        json!({ "byte": hasil.stdout.len() }),
+        &ip,
+    )
+    .await?;
+    let angka: String = waktu_kini()
+        .chars()
+        .filter(char::is_ascii_digit)
+        .take(14)
+        .collect();
     let nama = format!("usaha-{angka}.dump");
     Ok((
         [
             (header::CONTENT_TYPE, "application/octet-stream".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{nama}\"")),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{nama}\""),
+            ),
             (header::CACHE_CONTROL, "no-store".to_string()),
         ],
         hasil.stdout,
@@ -256,23 +301,58 @@ mod tests {
         let (admin, pemilik) = (masuk(&db, "a@x.id").await, masuk(&db, "p@x.id").await);
         for path in ["status", "log", "cadangan"] {
             let url = format!("/api/v1/admin/sistem/{path}");
-            assert_eq!(kirim(&db, "GET", &url, json!(null), Some(&pemilik)).await.0, StatusCode::FORBIDDEN, "{path}");
-            assert_eq!(kirim(&db, "GET", &url, json!(null), None).await.0, StatusCode::UNAUTHORIZED, "{path}");
+            assert_eq!(
+                kirim(&db, "GET", &url, json!(null), Some(&pemilik)).await.0,
+                StatusCode::FORBIDDEN,
+                "{path}"
+            );
+            assert_eq!(
+                kirim(&db, "GET", &url, json!(null), None).await.0,
+                StatusCode::UNAUTHORIZED,
+                "{path}"
+            );
         }
         sqlx::query("INSERT INTO log_sistem (tingkat, sumber, pesan) VALUES ('ERROR', 'usaha_pusat::api', 'galat database: putus'), ('WARN', 'x', 'lambat')")
             .execute(&db)
             .await
             .unwrap();
-        let (st, _, b) = kirim(&db, "GET", "/api/v1/admin/sistem/status", json!(null), Some(&admin)).await;
+        let (st, _, b) = kirim(
+            &db,
+            "GET",
+            "/api/v1/admin/sistem/status",
+            json!(null),
+            Some(&admin),
+        )
+        .await;
         assert_eq!(st, StatusCode::OK, "{b}");
         assert_eq!(b["data"]["versi"], env!("CARGO_PKG_VERSION"));
         assert_eq!(b["data"]["database"]["galat_24_jam"], 1);
         assert_eq!(b["data"]["database"]["baris"]["pengguna"], 2);
-        let (_, _, b) = kirim(&db, "GET", "/api/v1/admin/sistem/log?tingkat=ERROR&cari=putus", json!(null), Some(&admin)).await;
+        let (_, _, b) = kirim(
+            &db,
+            "GET",
+            "/api/v1/admin/sistem/log?tingkat=ERROR&cari=putus",
+            json!(null),
+            Some(&admin),
+        )
+        .await;
         let isi = b["data"]["tersimpan"].as_array().unwrap();
-        assert_eq!((isi.len(), isi[0]["sumber"].as_str()), (1, Some("usaha_pusat::api")));
-        let (st, _, b) = kirim(&db, "DELETE", "/api/v1/admin/sistem/log", json!(null), Some(&admin)).await;
-        assert_eq!((st, b["data"]["dihapus"].as_u64()), (StatusCode::OK, Some(2)));
+        assert_eq!(
+            (isi.len(), isi[0]["sumber"].as_str()),
+            (1, Some("usaha_pusat::api"))
+        );
+        let (st, _, b) = kirim(
+            &db,
+            "DELETE",
+            "/api/v1/admin/sistem/log",
+            json!(null),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(
+            (st, b["data"]["dihapus"].as_u64()),
+            (StatusCode::OK, Some(2))
+        );
     }
 
     #[test]
@@ -286,9 +366,15 @@ mod tests {
             tracing::warn!("disk hampir penuh");
         });
         let terbaru = TERBARU.lock().unwrap();
-        assert!(terbaru.iter().any(|l| l["pesan"] == "server mulai kode=7"), "{terbaru:?}");
+        assert!(
+            terbaru.iter().any(|l| l["pesan"] == "server mulai kode=7"),
+            "{terbaru:?}"
+        );
         assert!(!terbaru.iter().any(|l| l["pesan"] == "tidak dicatat"));
         let (tingkat, _, pesan) = rx.try_recv().unwrap();
-        assert_eq!((tingkat.as_str(), pesan.as_str()), ("WARN", "disk hampir penuh"));
+        assert_eq!(
+            (tingkat.as_str(), pesan.as_str()),
+            ("WARN", "disk hampir penuh")
+        );
     }
 }

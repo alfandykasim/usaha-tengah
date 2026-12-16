@@ -98,8 +98,13 @@ test('menyiapkan 2FA menampilkan QR dan kunci, lalu aktif setelah kode dikonfirm
           uri: 'otpauth://x',
           qr_svg: '<svg/>',
         })
+      if (url.endsWith('/kode-cadangan'))
+        return ok({ kode_cadangan: ['WXYZ-2345'] })
       aktif = url.endsWith('/aktifkan')
-      return ok({ dua_langkah: aktif })
+      return ok({
+        dua_langkah: aktif,
+        kode_cadangan: ['ABCD-EFGH', 'IJKL-MNOP'],
+      })
     }),
   )
   const w = mount(DuaLangkah)
@@ -115,6 +120,16 @@ test('menyiapkan 2FA menampilkan QR dan kunci, lalu aktif setelah kode dikonfirm
   expect(kiriman).toContain('/api/v1/auth/2fa/aktifkan {"kode":"123456"}')
   expect(w.text()).toContain('Aktif')
   expect(adaToast(toast, 'Verifikasi dua langkah aktif')).toBe(true)
+  // Kode cadangan tampil sekali setelah aktif; bisa diganti dengan kode autentikator.
+  expect(w.get('[data-testid=kode-cadangan]').text()).toContain('IJKL-MNOP')
+  expect(w.get('[data-testid=sisa-cadangan]').text()).toContain('2')
+  await w.get('[data-testid=tutup-cadangan]').trigger('click')
+  expect(w.find('[data-testid=kode-cadangan]').exists()).toBe(false)
+  await w.get('form').get('input').setValue('111111')
+  await w.get('[data-testid=buat-cadangan]').trigger('click')
+  await flushPromises()
+  expect(kiriman).toContain('/api/v1/auth/2fa/kode-cadangan {"kode":"111111"}')
+  expect(w.get('[data-testid=kode-cadangan]').text()).toContain('WXYZ-2345')
   // Mematikan juga butuh kode.
   await w.get('form').get('input').setValue('654321')
   await w.get('form').trigger('submit')

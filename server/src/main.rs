@@ -1,7 +1,7 @@
 mod admin;
 mod admin_pengguna;
-mod aplikasi;
 mod api;
+mod aplikasi;
 mod audit;
 mod auth;
 mod batas;
@@ -18,8 +18,8 @@ mod pengaturan;
 mod pengguna;
 mod ringkasan;
 mod seed;
-mod sistem;
 mod sinkron;
+mod sistem;
 mod system_settings;
 #[cfg(test)]
 mod tes_util;
@@ -147,7 +147,7 @@ async fn buat_superadmin(db: &PgPool, email: &str) {
 /// (termasuk superadmin, yang tidak bisa direset dari web).
 async fn reset_dua_langkah(db: &PgPool, email: &str) {
     let id: Option<uuid::Uuid> = sqlx::query_scalar(
-        "UPDATE users SET totp_aktif = false, totp_rahasia = NULL, totp_langkah = 0 WHERE email = $1 RETURNING id",
+        "UPDATE users SET totp_aktif = false, totp_rahasia = NULL, totp_langkah = 0, kode_cadangan = '{}' WHERE email = $1 RETURNING id",
     )
     .bind(email.trim().to_lowercase())
     .fetch_optional(db)
@@ -157,9 +157,16 @@ async fn reset_dua_langkah(db: &PgPool, email: &str) {
         eprintln!("akun tidak ditemukan: {email}");
         std::process::exit(1);
     };
-    audit::catat(db, None, "pengguna.2fa_reset", Some(id.to_string()), json!({ "lewat": "cli" }), "cli")
-        .await
-        .expect("gagal mencatat audit");
+    audit::catat(
+        db,
+        None,
+        "pengguna.2fa_reset",
+        Some(id.to_string()),
+        json!({ "lewat": "cli" }),
+        "cli",
+    )
+    .await
+    .expect("gagal mencatat audit");
     println!("verifikasi dua langkah dimatikan: {email}");
 }
 
@@ -172,7 +179,10 @@ async fn main() {
     {
         use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, Layer};
         tracing_subscriber::registry()
-            .with(tracing_subscriber::fmt::layer().with_filter(tracing_subscriber::EnvFilter::from_default_env()))
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .with_filter(tracing_subscriber::EnvFilter::from_default_env()),
+            )
             .with(sistem::LapisanLog)
             .init();
     }
@@ -232,7 +242,9 @@ async fn main() {
     }
     if let Ok(value) = std::env::var("KUNCI_PENERBIT_SERIAL") {
         if !value.is_empty() {
-            let seed = kredensial::hex32(&value).unwrap_or_else(|| panic!("KUNCI_PENERBIT_SERIAL harus berisi 64 karakter heksadesimal."));
+            let seed = kredensial::hex32(&value).unwrap_or_else(|| {
+                panic!("KUNCI_PENERBIT_SERIAL harus berisi 64 karakter heksadesimal.")
+            });
             assert!(
                 ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key().to_bytes() == state.kunci_serial,
                 "KUNCI_PENERBIT_SERIAL tidak cocok dengan kunci publik aplikasi; serial yang dibuat akan ditolak."

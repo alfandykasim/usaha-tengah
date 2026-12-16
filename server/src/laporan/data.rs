@@ -27,7 +27,9 @@ struct Param {
 /// Kolom rahasia perangkat (kata sandi, PIN, token) tidak ikut dikirim ke web.
 fn rahasia(kunci: &str) -> bool {
     let k = kunci.to_lowercase();
-    ["pass", "hash", "secret", "token", "salt"].iter().any(|s| k.contains(s))
+    ["pass", "hash", "secret", "token", "salt"]
+        .iter()
+        .any(|s| k.contains(s))
         || k == "pin"
         || k.starts_with("pin_")
         || k.ends_with("_pin")
@@ -63,7 +65,9 @@ async fn daftar_tabel(
         .iter()
         .map(|t| json!({ "nama": t, "jumlah": hitung.iter().find(|(n, _)| n == t).map_or(0, |(_, c)| *c) }))
         .collect();
-    Ok(ok(json!({ "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "tabel": tabel })))
+    Ok(ok(
+        json!({ "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "tabel": tabel }),
+    ))
 }
 
 async fn isi_tabel(
@@ -85,7 +89,14 @@ async fn isi_tabel(
         .as_deref()
         .map(str::trim)
         .filter(|c| !c.is_empty())
-        .map(|c| format!("%{}%", c.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")));
+        .map(|c| {
+            format!(
+                "%{}%",
+                c.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            )
+        });
     macro_rules! dari {
         () => {
             "FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
@@ -120,7 +131,9 @@ async fn isi_tabel(
             json!({ "kantor_id": kantor_id, "row_id": row_id, "data": data })
         })
         .collect();
-    Ok(ok(json!({ "tabel": tabel, "total": total, "halaman": halaman, "per": per, "baris": baris })))
+    Ok(ok(
+        json!({ "tabel": tabel, "total": total, "halaman": halaman, "per": per, "baris": baris }),
+    ))
 }
 
 pub fn routes() -> Router<AppState> {

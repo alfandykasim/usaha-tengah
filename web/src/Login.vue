@@ -125,9 +125,9 @@ function batalVerifikasi() {
       <form v-else-if="tantangan" class="kartu flex w-full flex-col gap-5 p-5 sm:p-8" data-testid="langkah-2fa" @submit.prevent="verifikasi">
         <div>
           <h1 class="text-3xl font-bold tracking-tight">Verifikasi dua langkah</h1>
-          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Buka aplikasi autentikator di ponsel Anda, lalu masukkan kode 6 digit untuk akun ini.</p>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Buka aplikasi autentikator di ponsel Anda, lalu masukkan kode 6 digit untuk akun ini. Ponsel hilang? Masukkan salah satu kode cadangan.</p>
         </div>
-        <Bidang label="Kode verifikasi"><input :ref="(el) => { inputKode = el as HTMLInputElement | null }" v-model="kode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required class="isian min-h-11 tracking-widest" /></Bidang>
+        <Bidang label="Kode verifikasi"><input :ref="(el) => { inputKode = el as HTMLInputElement | null }" v-model="kode" autocomplete="one-time-code" maxlength="11" autocapitalize="characters" required class="isian min-h-11 tracking-widest" /></Bidang>
         <Alert v-if="galat" role="alert" variant="critical" :message="galat" />
         <Button :disabled="mengirim" size="lg" type="submit">{{ mengirim ? 'Memeriksa…' : 'Verifikasi' }}</Button>
         <Button type="button" hierarchy="tertiary" :disabled="mengirim" @click="batalVerifikasi">Masuk dengan akun lain</Button>

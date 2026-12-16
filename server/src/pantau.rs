@@ -129,11 +129,13 @@ mod tests {
         buat_user(&db, "a@x.id", "superadmin").await;
         let admin = masuk(&db, "a@x.id").await;
         let owner = masuk(&db, "p@x.id").await;
-        let kantor: uuid::Uuid = sqlx::query_scalar("INSERT INTO kantor (tenant_id, nama) VALUES ($1, 'Pusat') RETURNING id")
-            .bind(tenant)
-            .fetch_one(&db)
-            .await
-            .unwrap();
+        let kantor: uuid::Uuid = sqlx::query_scalar(
+            "INSERT INTO kantor (tenant_id, nama) VALUES ($1, 'Pusat') RETURNING id",
+        )
+        .bind(tenant)
+        .fetch_one(&db)
+        .await
+        .unwrap();
         sqlx::query("INSERT INTO riwayat_sinkron (kantor_id, tabel, diterima, dilewati, ditolak) VALUES ($1, 'products', 3, 1, 0)")
             .bind(kantor)
             .execute(&db)
@@ -151,12 +153,38 @@ mod tests {
                 (Some(owner.as_str()), axum::http::StatusCode::FORBIDDEN),
                 (Some(admin.as_str()), axum::http::StatusCode::OK),
             ] {
-                assert_eq!(kirim_ke(app_tes(&db), "GET", &url, json!({}), cookie).await.0, diharapkan, "{path}");
+                assert_eq!(
+                    kirim_ke(app_tes(&db), "GET", &url, json!({}), cookie)
+                        .await
+                        .0,
+                    diharapkan,
+                    "{path}"
+                );
             }
         }
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/ringkasan", json!({}), Some(&admin)).await;
-        assert_eq!((r["data"]["tenant_aktif"].as_i64(), r["data"]["kantor_terikat"].as_i64()), (Some(1), Some(1)));
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/riwayat-sinkron", json!({}), Some(&admin)).await;
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/ringkasan",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(
+            (
+                r["data"]["tenant_aktif"].as_i64(),
+                r["data"]["kantor_terikat"].as_i64()
+            ),
+            (Some(1), Some(1))
+        );
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/riwayat-sinkron",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
         assert_eq!(r["data"][0]["diterima"], 3);
         sqlx::query("INSERT INTO serial_terdaftar (tenant_id, hash_serial, nama_di_serial, berakhir) VALUES ($1, 'h1', 'Lama', now() - interval '1 day'), ($1, 'h2', 'Segera', now() + interval '5 days'), ($1, 'h3', 'Aman', now() + interval '90 days')")
             .bind(tenant)
@@ -168,20 +196,77 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/notifikasi", json!({}), Some(&admin)).await;
-        let jenis: Vec<&str> = r["data"].as_array().unwrap().iter().map(|x| x["jenis"].as_str().unwrap()).collect();
-        assert_eq!(jenis, ["serial_kedaluwarsa", "serial_segera", "sinkron_terlambat"]);
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/notifikasi",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
+        let jenis: Vec<&str> = r["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x["jenis"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            jenis,
+            ["serial_kedaluwarsa", "serial_segera", "sinkron_terlambat"]
+        );
         // Tiap catatan memuat id tenant supaya Dasbor bisa langsung membuka tenant yang bermasalah.
-        assert!(r["data"].as_array().unwrap().iter().all(|x| x["tenant_id"] == json!(tenant)));
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/perangkat", json!({}), Some(&admin)).await;
+        assert!(r["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|x| x["tenant_id"] == json!(tenant)));
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/perangkat",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
         assert_eq!(r["data"][0]["mesin"], "Kasir 1");
         // Kantor nonaktif memang tidak lagi mengirim data: tidak dianggap terlambat, Monitor menandainya nonaktif.
-        sqlx::query("UPDATE kantor SET aktif = false").execute(&db).await.unwrap();
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/notifikasi", json!({}), Some(&admin)).await;
-        assert!(r["data"].as_array().unwrap().iter().all(|x| x["jenis"] != "sinkron_terlambat"), "{r}");
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/ringkasan", json!({}), Some(&admin)).await;
+        sqlx::query("UPDATE kantor SET aktif = false")
+            .execute(&db)
+            .await
+            .unwrap();
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/notifikasi",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
+        assert!(
+            r["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|x| x["jenis"] != "sinkron_terlambat"),
+            "{r}"
+        );
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/ringkasan",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
         assert_eq!(r["data"]["sinkron_terlambat"], 0);
-        let (_, _, r) = kirim_ke(app_tes(&db), "GET", "/api/v1/admin/monitor-sinkron", json!({}), Some(&admin)).await;
+        let (_, _, r) = kirim_ke(
+            app_tes(&db),
+            "GET",
+            "/api/v1/admin/monitor-sinkron",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
         assert_eq!(r["data"][0]["status"], "nonaktif");
     }
 }

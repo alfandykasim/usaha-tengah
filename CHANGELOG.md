@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- Kode cadangan verifikasi dua langkah: 10 kode sekali pakai tampil saat 2FA diaktifkan, bisa dipakai di langkah kode login saat ponsel hilang, dan bisa dibuat ulang dari Keamanan akun (#123).
 - Dasbor: grafik tren omzet bisa dikelompokkan Harian/Mingguan/Bulanan, dan grafik omzet kasir per kantor bila usaha punya lebih dari satu kantor (#122).
 
 ## 0.0.3 — 2026-12-16
