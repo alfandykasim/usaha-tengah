@@ -2,6 +2,7 @@
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
+import TombolEkspor from './TombolEkspor.vue'
 import { Alert, Button } from '@idds/vue'
 import { RefreshCw } from '@lucide/vue'
 import { useMuat } from '@/lib/muat'
@@ -23,6 +24,7 @@ const kolom = [
 <template>
   <HalamanPanel judul="Riwayat sinkron" deskripsi="200 pengiriman terakhir dari semua kantor: jumlah data diterima, dilewati (sudah ada), dan ditolak.">
     <template #aksi>
+      <TombolEkspor v-if="data" nama="riwayat-sinkron" :kolom="kolom" :baris="data" />
       <Button hierarchy="secondary" :prefix-icon="RefreshCw" @click="muat">Muat ulang</Button>
     </template>
     <Alert v-if="galat" role="alert" variant="critical" :message="galat" />

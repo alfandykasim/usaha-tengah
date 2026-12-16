@@ -19,7 +19,7 @@ Semua konfigurasi Docker ada di folder ini. Konteks build selalu **root repo** (
 | `Dockerfile.dockerignore` | Daftar izin context build (hanya `web`, `server`, `migrations`, Cargo) |
 | `build.sh` | Membangun image lalu memeriksa isinya |
 | `docker-compose.yml` | Pengembangan: build lokal + Postgres (membaca `.env` di root repo) |
-| `docker-compose.prod.yml` | Produksi: image jadi + Postgres (membaca `docker/.env`) |
+| `docker-compose.prod.yml` | Produksi: image jadi + Postgres + cadangan harian otomatis (membaca `docker/.env`) |
 | `.env.example` | Variabel compose produksi → salin ke `docker/.env` (jangan di-commit) |
 
 Semua perintah compose memakai `-p container-usahaku` (nama proyek tetap): container, jaringan, dan volume bernama `container-usahaku-…` (mis. volume `container-usahaku_pgdata`), apa pun nama foldernya. **Bila sebelumnya menjalankan compose tanpa `-p`, volume datanya bernama lain** (`<nama-folder>_pgdata`): cadangkan dengan `pg_dump` dan pulihkan ke proyek baru, atau pakai nama proyek lama, supaya data tidak "hilang".
@@ -63,6 +63,7 @@ Isi di `docker/.env`:
 | `PORT` | Port di **host** (di dalam container tetap 3000) |
 | `PROXY_TERPERCAYA` | `true` bila ada reverse proxy (Caddy/Nginx) di depan |
 | `KUNCI_PENERBIT_SERIAL` | Opsional, untuk tombol "Buat serial" |
+| `FOLDER_CADANGAN`, `HARI_SIMPAN` | Folder cadangan harian di host (bawaan `docker/cadangan`) dan lama simpan (bawaan 14 hari) |
 
 `DATABASE_URL` tidak diisi: compose mengarahkannya ke container `db`.
 
@@ -86,6 +87,17 @@ printf '%s\n' 'kata-sandi-kuat-anda' | docker compose -p container-usahaku -f do
 Masuk di web, lalu: tambah tenant, atur **Pengaturan sistem → Email (SMTP)** bila ingin atur ulang kata sandi lewat email.
 
 **4. HTTPS.** Pasang reverse proxy (mis. Caddy) di depan port 3000 dan isi `PUBLIC_URL` dengan alamat HTTPS; desktop UsahaKu hanya menerima `https://` (kecuali jaringan lokal).
+
+### Cadangan otomatis
+
+Layanan `cadangan` membuat `pg_dump` saat dinyalakan lalu tiap 24 jam ke `FOLDER_CADANGAN` (berkas `usaha-YYYYMMDD-HHMMSS.dump`, waktu UTC, hanya bisa dibaca root), dan menghapus yang lebih tua dari `HARI_SIMPAN` hari. Folder ini ada di host, bukan volume, sehingga `down -v` tidak menghapusnya.
+
+```bash
+docker compose -p container-usahaku -f docker-compose.prod.yml logs cadangan   # "cadangan dibuat: …" atau "cadangan GAGAL"
+sudo ls -l cadangan/
+```
+
+**Salinan di server yang sama bukan cadangan sungguhan:** salin folder ini ke tempat lain secara berkala (mis. `rsync` ke komputer lain atau penyimpanan awan). Cara memulihkan: [docs/operasi.md](../docs/operasi.md).
 
 ### Perintah harian
 

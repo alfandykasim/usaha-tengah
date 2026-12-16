@@ -77,7 +77,8 @@ async fn isi_tabel(
         return Err(PERMINTAAN_SALAH);
     }
     pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
-    let per = p.per.unwrap_or(10).clamp(1, 100);
+    // Sampai 1.000 per halaman supaya unduhan CSV seluruh tabel tidak butuh ratusan permintaan.
+    let per = p.per.unwrap_or(10).clamp(1, 1000);
     let halaman = p.halaman.unwrap_or(1).max(1);
     let cari = p
         .cari

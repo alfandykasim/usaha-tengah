@@ -24,5 +24,28 @@ services:
       test: ["CMD-SHELL", "pg_isready -U usaha"]
       interval: 3s
       retries: 10
+  # Cadangan harian otomatis: pg_dump saat container mulai lalu tiap 24 jam ke folder host (bukan volume, supaya
+  # `down -v` tidak ikut menghapusnya). Simpan HARI_SIMPAN hari. Salin folder ini ke tempat lain secara berkala.
+  cadangan:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      HARI_SIMPAN: ${HARI_SIMPAN:-14}
+    volumes: ["${FOLDER_CADANGAN:-./cadangan}:/cadangan"]
+    entrypoint:
+      - sh
+      - -c
+      - |
+        umask 077
+        while :; do
+          f=/cadangan/usaha-$$(date +%Y%m%d-%H%M%S).dump
+          if pg_dump -h db -U usaha -Fc -f "$$f" usaha; then echo "cadangan dibuat: $$f"; else echo "cadangan GAGAL" >&2; rm -f "$$f"; fi
+          find /cadangan -name 'usaha-*.dump' -mtime +"$$HARI_SIMPAN" -delete
+          sleep 86400
+        done
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata:

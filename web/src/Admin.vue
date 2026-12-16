@@ -16,6 +16,7 @@ import { konfirmasi } from '@/lib/konfirmasi'
 import { useParam } from '@/lib/rute'
 import GrafikBatang from './components/GrafikBatang.vue'
 import TabHalaman from './components/TabHalaman.vue'
+import TombolEkspor from './TombolEkspor.vue'
 
 interface Tenant { id: string; nama: string; aktif: boolean; kantor: number; serial: number; bisa_dihapus: boolean; pemilik: { id: string; email: string }[] }
 interface Catatan {
@@ -224,6 +225,7 @@ onMounted(muat)
           <SelectDropdown v-model="filterAksi" :options="[{ value: '', label: 'Semua aksi' }, ...AKSI.map((a) => ({ value: a, label: a }))]" searchable mandatory-selected placeholder="Pilih aksi" aria-label="Filter aksi" />
         </Bidang>
       </BilahAlat>
+      <TombolEkspor nama="audit-log" :kolom="kolomAudit" :baris="audit" />
       <GrafikBatang v-if="tabAudit === 'grafik'" judul="Catatan audit per jenis aksi" :data="perAksi" />
       <KartuData v-else :kosong="!audit.length" pesan-kosong="Belum ada catatan.">
         <TabelRekaman data-testid="audit" resource="admin-audit" label="audit log" judul="Catatan audit" :rows="audit" :row-key="(c) => String(c.id)" :columns="kolomAudit" />
