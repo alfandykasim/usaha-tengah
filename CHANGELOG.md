@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- Sakelar tema (ikon matahari/bulan) dan bahasa (ID/EN) di bilah atas panel dan halaman Masuk (#135).
+
 ## 0.0.5 — 2026-12-17
 
 - Panduan dan README diperbarui: menu Analisis, kop cetak dan Selisih kas per kasir di Laporan keuangan, unduh data usaha (.json), paket langganan, tampilan tema/bahasa, kode cadangan 2FA, dan pulihkan dari cadangan (#133).

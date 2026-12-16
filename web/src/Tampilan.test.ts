@@ -51,3 +51,21 @@ test('bahasa English mengganti label menu panel dan tersimpan', async () => {
   expect(localStorage.getItem('bahasa')).toBe('en')
   expect(document.documentElement.lang).toBe('en')
 })
+
+test('sakelar bilah atas mengganti tema dan bahasa', async () => {
+  const { default: SakelarTampilan } = await import(
+    './components/SakelarTampilan.vue'
+  )
+  aturTema('terang')
+  const w = mount(SakelarTampilan)
+  const tema = w.get('[data-testid=sakelar-tema]')
+  expect(tema.attributes('aria-checked')).toBe('false')
+  await tema.trigger('click')
+  expect(document.documentElement.classList.contains('dark')).toBe(true)
+  expect(tema.attributes('aria-checked')).toBe('true')
+  await w.get('[data-testid=sakelar-bahasa]').trigger('click')
+  expect(localStorage.getItem('bahasa')).toBe('en')
+  expect(w.get('[data-testid=sakelar-bahasa]').attributes('aria-checked')).toBe(
+    'true',
+  )
+})
