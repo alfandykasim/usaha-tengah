@@ -54,8 +54,18 @@ test('pemilik membuka panduan tanpa bagian superadmin, lalu kembali ke laporan',
   await flushPromises()
   const panduan = await buka(w)
   expect(panduan.text()).toContain('Ganti kata sandi')
+  expect(panduan.text()).toContain('Menyalakan verifikasi dua langkah')
   expect(panduan.text()).toContain('Membaca laporan')
+  expect(panduan.text()).toContain('Unduh CSV (Excel) dan cetak PDF')
+  expect(panduan.find('#p-perhatian').text()).toContain('Perlu perhatian')
   expect(panduan.text()).not.toContain('Superadmin:')
+  expect(panduan.findAll('img').map((i) => i.attributes('src'))).toEqual([
+    '/panduan/masuk.png',
+    '/panduan/ganti-sandi.png',
+    '/panduan/dua-langkah.png',
+    '/panduan/laporan.png',
+    '/panduan/perhatian.png',
+  ])
   expect(w.find('[data-testid=ringkasan]').exists()).toBe(false)
   await panduan.get('button').trigger('click')
   expect(w.find('[data-testid=panduan]').exists()).toBe(false)
@@ -68,13 +78,18 @@ test('superadmin melihat bagian superadmin dan semua gambar mengarah ke /panduan
   const panduan = await buka(w)
   expect(panduan.text()).toContain('Superadmin: tenant dan serial')
   expect(panduan.text()).toContain('Lihat sebagai')
+  expect(panduan.text()).toContain('Superadmin: menu Pengguna')
+  expect(panduan.text()).toContain('Superadmin: pengaturan sistem')
+  expect(panduan.find('#p-perhatian').exists()).toBe(false)
   const gambar = panduan.findAll('img').map((i) => i.attributes('src'))
   expect(gambar).toEqual([
     '/panduan/masuk.png',
     '/panduan/ganti-sandi.png',
+    '/panduan/dua-langkah.png',
     '/panduan/laporan.png',
     '/panduan/superadmin.png',
     '/panduan/lihat-sebagai.png',
+    '/panduan/aplikasi.png',
   ])
   expect(panduan.findAll('img').every((i) => i.attributes('alt'))).toBe(true)
 })
