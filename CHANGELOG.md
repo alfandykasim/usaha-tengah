@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.6 — 2026-12-17
+
 - Sakelar tema (ikon matahari/bulan) dan bahasa (ID/EN) di bilah atas panel dan halaman Masuk (#135).
 
 ## 0.0.5 — 2026-12-17
