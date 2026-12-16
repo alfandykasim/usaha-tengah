@@ -143,7 +143,7 @@ const kolomStok = [
       </section>
     </div>
 
-    <section v-if="ringkasan.data.value?.data_per.length" data-testid="status-kantor">
+    <section v-if="ringkasan.data.value?.data_per?.length" data-testid="status-kantor">
       <TabelRekaman resource="dasbor-sinkron" label="sinkronisasi kantor" judul="Sinkronisasi kantor" :rows="ringkasan.data.value.data_per" :row-key="(k) => k.kantor_id" :columns="kolomSinkron">
         <template #field="{ column, value }">
           <Badge v-if="column === 'Sinkron terakhir' && (value === 'Belum pernah sinkron' || value === 'Nonaktif (tidak disinkron)')" :variant="value === 'Belum pernah sinkron' ? 'warning' : 'neutral'" size="sm">{{ value }}</Badge>

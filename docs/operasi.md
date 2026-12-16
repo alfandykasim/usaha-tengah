@@ -16,6 +16,7 @@ Jadwalkan harian dengan cron, mis. `0 2 * * * cd /opt/usaha && DATABASE_URL=... 
 ## Pulihkan
 ```bash
 pg_restore -d "$DATABASE_URL" --clean --if-exists usaha-YYYYMMDD-HHMMSS.dump
+# atau tanpa terminal: menu Sistem & log → Pulihkan dari cadangan (superadmin)
 ```
 **Latih pemulihan ke database kosong sebelum butuh.** Setelah pulih, jalankan server dan cek `GET /health`.
 
