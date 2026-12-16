@@ -153,6 +153,22 @@ pub(crate) async fn daftar_perhatian(db: &PgPool, tenant: &[Uuid]) -> Result<Vec
             hasil.push(c);
         }
     }
+    // Masa aktif paket langganan: 14 hari sebelum berakhir, dan setelahnya. Catatan tingkat usaha (tanpa kantor).
+    let paket: Vec<(Uuid, String, String, String, bool)> = sqlx::query_as(
+        "SELECT id, nama, paket, to_char(aktif_sampai, 'DD/MM/YYYY'), aktif_sampai < current_date FROM tenants
+         WHERE id = ANY($1) AND aktif_sampai < current_date + 14 ORDER BY nama, id",
+    )
+    .bind(tenant)
+    .fetch_all(db)
+    .await?;
+    for (id, nama, p, tgl, lewat) in paket {
+        let pesan = if lewat {
+            format!("Paket {p} sudah berakhir {tgl}. Data tetap tersinkron, tetapi kantor baru tidak bisa ditambahkan sampai paket diperpanjang. Hubungi admin UsahaKu.")
+        } else {
+            format!("Paket {p} berakhir {tgl}. Hubungi admin UsahaKu untuk memperpanjang.")
+        };
+        hasil.push(json!({ "jenis": "paket", "kantor_id": null, "kantor": null, "tenant_id": id, "tenant": nama, "pesan": pesan }));
+    }
     Ok(hasil)
 }
 

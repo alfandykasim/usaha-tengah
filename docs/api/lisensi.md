@@ -33,7 +33,7 @@ Respons `201`:
   "slot": { "dipakai": 1, "maks": 1 }
 } }
 ```
-Galat: `SERIAL_TIDAK_VALID` (400), `SERIAL_BELUM_TERDAFTAR` (404), `SERIAL_DICABUT` (403), `SERIAL_KEDALUWARSA` (403), `SLOT_PENUH` (409), `KANTOR_BUKAN_MILIK_TENANT` (403).
+Galat: `SERIAL_TIDAK_VALID` (400), `SERIAL_BELUM_TERDAFTAR` (404), `SERIAL_DICABUT` (403), `SERIAL_KEDALUWARSA` (403), `SLOT_PENUH` (409), `KANTOR_BUKAN_MILIK_TENANT` (403), `BATAS_KANTOR` (403, kantor baru melebihi batas paket), `PAKET_BERAKHIR` (403, paket tenant berakhir; hanya saat membuat kantor baru). Pasangan: alfandy/usahaku#126.
 
 ## GET /lisensi/status dan POST /lisensi/lepas
 

@@ -68,7 +68,7 @@ macro_rules! bisa_dihapus {
 async fn daftar_tenant(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
     let data = sqlx::query_scalar::<_, Value>(concat!(
         r#"SELECT COALESCE(json_agg(q ORDER BY q.dibuat_pada DESC), '[]'::json) FROM (
-             SELECT t.id, t.nama, t.aktif,
+             SELECT t.id, t.nama, t.aktif, t.paket, t.maks_kantor, t.aktif_sampai::text AS aktif_sampai,
                     to_char(t.dibuat_pada AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS dibuat_pada,
                     COALESCE((SELECT json_agg(json_build_object('id', u.id, 'email', u.email)) FROM tenant_anggota a JOIN users u ON u.id = a.user_id
                               WHERE a.tenant_id = t.id AND u.role = 'owner'), '[]'::json) AS pemilik,
@@ -91,6 +91,7 @@ async fn tenant_detail(
     let detail: Value = sqlx::query_scalar(
         r#"SELECT json_build_object(
              'id', t.id, 'nama', t.nama, 'aktif', t.aktif, 'email_kontak', t.email_kontak, 'telepon', t.telepon,
+             'paket', t.paket, 'maks_kantor', t.maks_kantor, 'aktif_sampai', t.aktif_sampai::text,
              'pengguna', COALESCE((
                 SELECT json_agg(json_build_object('id', u.id, 'email', u.email, 'role', u.role, 'aktif', u.aktif) ORDER BY u.email)
                 FROM tenant_anggota a JOIN users u ON u.id = a.user_id

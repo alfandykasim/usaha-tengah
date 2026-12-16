@@ -41,7 +41,7 @@ async fn ringkasan(State(s): State<AppState>, _: Superadmin) -> Result<Json<Valu
 }
 
 /// Hal yang perlu ditindak Superadmin, dihitung saat diminta (tanpa tabel notifikasi).
-/// jenis: serial_kedaluwarsa | serial_segera | sinkron_terlambat | token_segera.
+/// jenis: serial_kedaluwarsa | serial_segera | sinkron_terlambat | token_segera | paket_berakhir | paket_segera.
 const SQL_NOTIFIKASI: &str = r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.tenant, q.pesan), '[]'::json) FROM (
              SELECT 1 AS urut, 'serial_kedaluwarsa' AS jenis, t.nama AS tenant, t.id AS tenant_id,
                     'Serial ' || l.nama_di_serial || ' sudah kedaluwarsa (' || l.berakhir::date || ').' AS pesan
@@ -59,6 +59,11 @@ const SQL_NOTIFIKASI: &str = r#"SELECT COALESCE(json_agg(q ORDER BY q.urut, q.te
              SELECT 4, 'token_segera', t.nama, t.id, 'Token ' || p.nama || ' (' || k.nama || ') berakhir ' || p.berakhir::date || '.'
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE t.aktif AND k.aktif AND p.dicabut_pada IS NULL AND p.berakhir >= now() AND p.berakhir < now() + interval '14 days'
+           UNION ALL
+             SELECT 5, CASE WHEN t.aktif_sampai < current_date THEN 'paket_berakhir' ELSE 'paket_segera' END, t.nama, t.id,
+                    'Paket ' || t.paket || CASE WHEN t.aktif_sampai < current_date THEN ' sudah berakhir (' ELSE ' berakhir ' END
+                      || to_char(t.aktif_sampai, 'YYYY-MM-DD') || CASE WHEN t.aktif_sampai < current_date THEN ').' ELSE '.' END
+             FROM tenants t WHERE t.aktif AND t.aktif_sampai < current_date + 14
            ) q"#;
 
 /// Hal yang perlu ditindak superadmin (dipakai halaman Dasbor dan email ringkasan harian).
