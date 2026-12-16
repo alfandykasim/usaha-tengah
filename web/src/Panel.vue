@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SakelarTampilan from './components/SakelarTampilan.vue'
 import { Activity, Bell, ChartColumn, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, CalendarClock, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
@@ -191,6 +192,7 @@ async function keluar() {
           <Bell :size="20" aria-hidden="true" />
           <span v-if="jumlahPerhatian" class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" aria-hidden="true">{{ jumlahPerhatian > 99 ? '99+' : jumlahPerhatian }}</span>
         </button>
+        <SakelarTampilan />
         <Badge variant="brand" size="sm">{{ t(namaPeran[role]) }}</Badge>
       </header>
       <header v-else class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4" data-testid="bilah-mobile">
@@ -199,6 +201,7 @@ async function keluar() {
           <Bell :size="20" aria-hidden="true" />
           <span v-if="jumlahPerhatian" class="absolute top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" aria-hidden="true">{{ jumlahPerhatian > 99 ? '99+' : jumlahPerhatian }}</span>
         </button>
+        <SakelarTampilan />
         <Badge variant="brand" size="sm" class="mr-2 shrink-0">{{ t(namaPeran[role]) }}</Badge>
       </header>
       <slot name="spanduk" />

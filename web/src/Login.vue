@@ -8,7 +8,7 @@ import MerekAplikasi from './components/MerekAplikasi.vue'
 import { ArrowLeft } from '@lucide/vue'
 import { api } from '@/lib/api'
 import { t } from '@/lib/tampilan'
-import PilihTampilan from './components/PilihTampilan.vue'
+import SakelarTampilan from './components/SakelarTampilan.vue'
 
 const emit = defineEmits<{ masuk: []; kembali: []; lupa: [] }>()
 const email = ref('')
@@ -111,7 +111,7 @@ function batalVerifikasi() {
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
         <span class="font-bold"><MerekAplikasi /></span>
         <div class="flex items-center gap-2">
-          <PilihTampilan ringkas />
+          <SakelarTampilan />
           <Button hierarchy="tertiary" size="sm" :prefix-icon="ArrowLeft" @click="$emit('kembali')">{{ t('Halaman depan') }}</Button>
         </div>
       </div>

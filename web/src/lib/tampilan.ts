@@ -134,6 +134,7 @@ const EN: Record<string, string> = {
   'Tema dan bahasa tersimpan di browser ini.':
     'Theme and language are saved in this browser.',
   Tema: 'Theme',
+  'Mode gelap': 'Dark mode',
   Terang: 'Light',
   Gelap: 'Dark',
   'Ikuti sistem': 'Follow system',
