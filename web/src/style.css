@@ -206,5 +206,6 @@
 
 /* Cetak laporan: sembunyikan navigasi dan tombol agar PDF hanya berisi laporan. */
 @media print {
-  aside, .tombol-ekspor, [aria-label='Navigasi panel'] { display: none !important; }
+  aside, .tombol-ekspor, [aria-label='Navigasi panel'], [role='tablist'] { display: none !important; }
+  .kartu { break-inside: avoid; box-shadow: none; }
 }
