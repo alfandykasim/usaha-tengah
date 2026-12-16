@@ -71,6 +71,7 @@ async function simpan() {
     const data = await api<Profil>(denganUsaha('/tenant/profil', pilihan.value), {
       method: 'PUT',
       body: JSON.stringify({ nama: nama.value, email_kontak: email.value, telepon: telepon.value }),
+      sukses: 'Profil usaha tersimpan.',
     })
     isi(data)
     // Nama di sidebar adalah usaha pertama akun; hanya itu yang ikut berubah.

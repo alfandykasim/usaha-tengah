@@ -9,7 +9,7 @@ Internal (web ↔ server); UsahaKu tidak memakainya. Isi halaman depan publik bi
 
 ## Bentuk isi
 
-Semua dibungkus `{"data": …}`. Semua bidang boleh kosong; **kosong berarti web memakai teks bawaan** (judul, subjudul, fitur, langkah) atau **menyembunyikan bagian itu** (paket, faq, kontak, footer). Server tidak mengisi nilai bawaan.
+Semua dibungkus `{"data": …}`. Semua bidang boleh kosong; **kosong berarti web memakai teks bawaan** (judul, subjudul, fitur, langkah) atau **menyembunyikan bagian itu** (paket, faq, kontak, footer). Server tidak mengisi nilai bawaan. Teks bawaan yang menyebut nama produk memakai nama aplikasi dari `GET /aplikasi`.
 
 ```json
 { "judul": "", "subjudul": "",

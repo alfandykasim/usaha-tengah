@@ -2,14 +2,19 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import AdminLanding from './AdminLanding.vue'
 import Landing from './Landing.vue'
+import { aplikasi } from './lib/aplikasi'
 import { kosong } from './lib/landing'
+import { adaToast, pantauToast } from './test-util'
 
 const ok = (data: unknown) => ({
   ok: true,
   status: 200,
   json: async () => ({ data }),
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  aplikasi.nama = 'UsahaKu'
+})
 
 test('tanpa konfigurasi: teks bawaan, tanpa harga dan kontak', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(kosong())))
@@ -18,6 +23,36 @@ test('tanpa konfigurasi: teks bawaan, tanpa harga dan kontak', async () => {
   expect(w.get('h1').text()).toContain('Kasir untuk usaha kecil')
   expect(w.find('[data-testid=harga]').exists()).toBe(false)
   expect(w.find('[data-testid=kontak]').exists()).toBe(false)
+  // Pratinjau berupa tangkapan layar asli dengan teks alternatif.
+  const gambar = w.get('[data-testid=pratinjau] img')
+  expect(gambar.attributes('src')).toMatch(/^\/landing\/dasbor/)
+  expect(gambar.attributes('alt')).toContain('Tangkapan layar Dasbor')
+})
+
+test('teks bawaan menyebut nama aplikasi yang aktif; isi dari superadmin tidak ditimpa', async () => {
+  aplikasi.nama = 'KasirKita'
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(ok({ ...kosong(), email: 'halo@contoh.id' })),
+  )
+  const w = mount(Landing)
+  await flushPromises()
+  expect(w.get('#cara').text()).toContain('Pasang aplikasi KasirKita')
+  expect(w.get('#kontak-judul').text()).toBe('Siap mencoba KasirKita?')
+  expect(w.text()).not.toContain('UsahaKu')
+
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValue(
+        ok({ ...kosong(), langkah: ['Unduh UsahaKu di toko aplikasi'] }),
+      ),
+  )
+  const w2 = mount(Landing)
+  await flushPromises()
+  expect(w2.get('#cara').text()).toContain('Unduh UsahaKu di toko aplikasi')
+  expect(w2.get('#cara').text()).not.toContain('Pasang aplikasi')
 })
 
 test('dengan konfigurasi: judul, paket harga, dan tautan WhatsApp tampil', async () => {
@@ -59,6 +94,7 @@ test('editor menyimpan paket baru lewat PUT /admin/landing', async () => {
     ),
   )
   vi.stubGlobal('fetch', fetchMock)
+  const toast = pantauToast()
   const w = mount(AdminLanding)
   await flushPromises()
   await w
@@ -76,4 +112,5 @@ test('editor menyimpan paket baru lewat PUT /admin/landing', async () => {
     harga: 'Rp 99.000',
   })
   expect(w.get('[role=status]').text()).toBe('Tersimpan.')
+  expect(adaToast(toast, 'Landing page disimpan.')).toBe(true)
 })

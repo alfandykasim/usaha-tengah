@@ -157,7 +157,7 @@ cargo test --locked          # tiap tes membuat database sementara sendiri (#[sq
 pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build
 ```
 
-**Uji browser end-to-end** (`pnpm e2e` atau `scripts/uji-e2e.sh`): membangun image produksi, menjalankannya di compose sementara (port 3100, database kosong), menjalankan Chromium (Playwright, `web/e2e/uji.mjs`), lalu membersihkan semuanya; `docker/.env` Anda tidak disentuh. `SKIP_BUILD=1` memakai image yang sudah ada. Gambar Panduan dibuat ulang dengan `pnpm --dir web panduan:gambar` (server dev dengan data contoh).
+**Uji browser end-to-end** (`pnpm e2e` atau `scripts/uji-e2e.sh`): membangun image produksi, menjalankannya di compose sementara (port 3100, database kosong), menjalankan Chromium (Playwright, `web/e2e/uji.mjs`), lalu membersihkan semuanya; `docker/.env` Anda tidak disentuh. `SKIP_BUILD=1` memakai image yang sudah ada. Gambar Panduan dibuat ulang dengan `pnpm --dir web panduan:gambar` dan gambar Landing page dengan `pnpm --dir web landing:gambar` (server dev dengan data contoh).
 
 ## Produksi (Docker)
 

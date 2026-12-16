@@ -62,11 +62,12 @@ async function save() {
   const body = resetting.value ? { aksi: 'reset_' + section }
     : section === 'penerbit' ? { aksi: section, kunci: key.value.trim() }
     : { aksi: section, min: lower.value, maks: upper.value }
+  const message = sections[section] + (resetting.value ? ' kembali memakai bawaan server.' : ' berhasil disimpan.')
   busy.value = true
   error.value = ''
   try {
-    await api(path, { method: 'PUT', body: JSON.stringify(body) })
-    notice.value = sections[section] + (resetting.value ? ' kembali memakai bawaan server.' : ' berhasil disimpan.')
+    await api(path, { method: 'PUT', body: JSON.stringify(body), sukses: message })
+    notice.value = message
     key.value = ''
     current.value = undefined
     await load()
