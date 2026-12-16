@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { version as versi } from '../package.json'
-import { ArrowRight, BarChart3, Building2, Check, BedDouble, CalendarClock, CloudOff, HelpCircle, Home, Layers, Mail, Menu, MessageCircle, Package, RefreshCw, Shirt, ShoppingCart, Store, Tag, Wallet } from '@lucide/vue'
+import { ArrowRight, BarChart3, Building2, Check, BedDouble, CalendarClock, CloudOff, HelpCircle, Home, Layers, Mail, Menu, MessageCircle, RefreshCw, Shirt, ShoppingCart, Store, Tag } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Accordion, Badge, Button } from '@idds/vue'
 import Lembar from './Lembar.vue'
@@ -20,16 +20,10 @@ onMounted(async () => {
 
 const { desktop } = useLayout()
 const IKON = [CloudOff, RefreshCw, BarChart3, Building2]
-const LAPORAN = [
-  { nama: 'Penjualan', ikon: BarChart3, keterangan: 'Omzet dan transaksi' },
-  { nama: 'Kas', ikon: Wallet, keterangan: 'Kas masuk dan keluar' },
-  { nama: 'Stok', ikon: Package, keterangan: 'Barang dan stok menipis' },
-  { nama: 'Kantor', ikon: Building2, keterangan: 'Status sinkronisasi' },
-]
 const judul = computed(() => k.value.judul || BAWAAN.judul)
 const subjudul = computed(() => k.value.subjudul || BAWAAN.subjudul)
 const fitur = computed(() => (k.value.fitur.length ? k.value.fitur : BAWAAN.fitur).map((f, i) => ({ ...f, ikon: IKON[i % IKON.length] })))
-const langkah = computed(() => (k.value.langkah.length ? k.value.langkah : BAWAAN.langkah))
+const langkah = computed(() => (k.value.langkah.length ? k.value.langkah : BAWAAN.langkah(aplikasi.nama)))
 const adaKontak = computed(() => k.value.whatsapp || k.value.email)
 // Bagian yang tampil saja yang masuk navigasi.
 const bagian = computed(() => [
@@ -79,7 +73,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', gulir)
   cancelAnimationFrame(rafGulir)
 })
-const BATANG = [38, 62, 48, 80, 66, 92, 74] // data contoh pada pratinjau
 const aktif = ref('')
 let pengamat: IntersectionObserver | null = null
 async function amati() {
@@ -173,29 +166,11 @@ function lompat(id: string) {
               <li v-for="f in fitur.slice(0, 3)" :key="f.judul" class="flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium"><Check :size="14" class="text-primary" aria-hidden="true" />{{ f.judul }}</li>
             </ul>
           </div>
-          <!-- Pratinjau laporan: contoh tampilan, bukan data nyata. -->
+          <!-- Tangkapan layar asli Dasbor dengan data contoh (seed-dev); dibuat ulang oleh `pnpm landing:gambar`. Tanpa logo dan nama aplikasi supaya tetap cocok bila nama diganti. -->
           <div class="parallax mx-auto w-full" style="--laju:-.06" :class="desktop ? 'max-w-lg' : 'max-w-sm'" data-testid="pratinjau">
             <div class="rounded-[1.75rem] border bg-background p-3 shadow-[0_24px_60px_-20px_rgb(80_36_107/0.35)]">
-              <div class="overflow-hidden rounded-2xl border bg-muted/50">
-                <div class="flex items-center justify-between gap-2 border-b bg-background px-4 py-3">
-                  <span class="flex items-center gap-2 text-sm font-semibold"><Store :size="16" class="text-primary" aria-hidden="true" /> Laporan usaha</span>
-                  <Badge variant="brand" size="sm">Semua kantor</Badge>
-                </div>
-                <div class="flex flex-col gap-3 p-4">
-                  <div class="kartu p-4">
-                    <p class="text-xs text-muted-foreground">Penjualan 7 hari terakhir</p>
-                    <div class="mt-3 flex h-24 items-end gap-2" aria-hidden="true">
-                      <span v-for="(b, i) in BATANG" :key="i" class="flex-1 rounded-t-md bg-primary/80" :class="i === 5 && '!bg-primary'" :style="{ height: `${b}%` }"></span>
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-3">
-                    <div v-for="l in LAPORAN" :key="l.nama" class="kartu flex items-center gap-2.5 p-3">
-                      <span class="shrink-0 rounded-lg bg-accent p-2 text-accent-foreground"><component :is="l.ikon" :size="16" aria-hidden="true" /></span>
-                      <div class="min-w-0"><p class="text-sm font-semibold">{{ l.nama }}</p><p class="truncate text-xs text-muted-foreground">{{ l.keterangan }}</p></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <img v-if="desktop" src="/landing/dasbor.png" width="812" height="642" alt="Tangkapan layar Dasbor laporan di web dengan data contoh: kartu pemasukan, pengeluaran, laba kotor, dan piutang pelanggan, serta grafik omzet per hari." class="block h-auto w-full rounded-2xl border" />
+              <img v-else src="/landing/dasbor-ponsel.png" width="390" height="614" alt="Tangkapan layar Dasbor laporan di ponsel dengan data contoh: kartu pemasukan, pengeluaran, laba kotor, dan piutang pelanggan, serta grafik omzet per hari." class="block h-auto w-full rounded-2xl border" />
             </div>
           </div>
         </div>
@@ -262,7 +237,7 @@ function lompat(id: string) {
       <section v-if="adaKontak" id="kontak" tabindex="-1" aria-labelledby="kontak-judul" data-testid="kontak" class="mx-auto max-w-7xl scroll-mt-16 outline-none" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
         <div v-muncul class="rounded-3xl bg-primary p-8 text-primary-foreground" :class="desktop && 'flex items-center justify-between gap-8 p-12'">
           <div>
-            <h2 id="kontak-judul" class="font-bold tracking-tight text-balance" :class="desktop ? 'text-3xl' : 'text-2xl'">Siap mencoba UsahaKu?</h2>
+            <h2 id="kontak-judul" class="font-bold tracking-tight text-balance" :class="desktop ? 'text-3xl' : 'text-2xl'">Siap mencoba {{ aplikasi.nama }}?</h2>
             <p class="mt-2 text-primary-foreground/90">Hubungi kami, atau masuk bila Anda sudah punya akun.</p>
           </div>
           <div class="flex gap-3" :class="desktop ? 'shrink-0 flex-wrap' : 'mt-6 flex-col'">

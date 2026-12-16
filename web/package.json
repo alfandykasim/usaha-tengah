@@ -10,7 +10,8 @@
     "test": "vitest run",
     "lint": "biome check src",
     "e2e": "node e2e/uji.mjs",
-    "panduan:gambar": "node e2e/panduan-gambar.mjs"
+    "panduan:gambar": "node e2e/panduan-gambar.mjs",
+    "landing:gambar": "node e2e/landing-gambar.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.1",

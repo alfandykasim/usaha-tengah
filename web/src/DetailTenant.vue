@@ -60,7 +60,7 @@ async function load() {
 async function tambahPemilik() {
   pesanPemilik.value = ''
   try {
-    await api(`/admin/tenant/${encodeURIComponent(props.tenantId)}/pemilik`, { method: 'POST', body: JSON.stringify({ email: emailPemilik.value }) })
+    await api(`/admin/tenant/${encodeURIComponent(props.tenantId)}/pemilik`, { method: 'POST', body: JSON.stringify({ email: emailPemilik.value }), sukses: `${emailPemilik.value} dihubungkan sebagai pemilik.` })
     emailPemilik.value = ''
     loading.value = false
     await load()

@@ -38,7 +38,7 @@ onMounted(async () => {
 async function simpan() {
   pesan.value = galat.value = ''
   try {
-    k.value = await api<Konten>('/admin/landing', { method: 'PUT', body: JSON.stringify({ ...k.value, paket: k.value.paket.map((p) => ({ ...p, fitur: p.fitur.map((x) => x.trim()).filter(Boolean) })) }) })
+    k.value = await api<Konten>('/admin/landing', { method: 'PUT', body: JSON.stringify({ ...k.value, paket: k.value.paket.map((p) => ({ ...p, fitur: p.fitur.map((x) => x.trim()).filter(Boolean) })) }), sukses: 'Landing page disimpan.' })
     pesan.value = 'Tersimpan.'
   } catch (e) {
     tangani(e)

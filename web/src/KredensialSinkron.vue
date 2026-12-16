@@ -67,7 +67,7 @@ function tampilkanKunci() {
 function buatKantor() {
   void jalankan(async () => {
     const kantor = await api<Kantor>(`${base()}/kantor`, {
-      method: 'POST', body: JSON.stringify({ nama: kantorBaru.value }),
+      method: 'POST', body: JSON.stringify({ nama: kantorBaru.value }), sukses: `Kantor ${kantorBaru.value} ditambahkan.`,
     })
     kantorBaru.value = ''
     kantorId.value = kantor.id
@@ -78,7 +78,7 @@ function buatKantor() {
 function buatToken() {
   void jalankan(async () => {
     token.value = (await api<{ personal_token: string }>(`${base()}/token`, {
-      method: 'POST', body: JSON.stringify({ nama: label.value, kantor_id: kantorId.value, berlaku_hari: berlakuHari.value }),
+      method: 'POST', body: JSON.stringify({ nama: label.value, kantor_id: kantorId.value, berlaku_hari: berlakuHari.value }), sukses: `Personal Token ${label.value} dibuat. Salin sekarang; nilainya hanya tampil sekali.`,
     })).personal_token
     label.value = ''
     await muat()
@@ -88,7 +88,7 @@ function buatToken() {
 async function cabut(t: Token) {
   if (!(await konfirmasi({ judul: 'Cabut token?', pesan: `Semua perangkat yang memakai token "${t.nama}" berhenti mengirim data ke pusat.`, ok: 'Cabut token', bahaya: true }))) return
   void jalankan(async () => {
-    await api(`${base()}/token/${t.id}`, { method: 'DELETE' })
+    await api(`${base()}/token/${t.id}`, { method: 'DELETE', sukses: `Token ${t.nama} dicabut.` })
     token.value = ''
     await muat()
   })
@@ -97,7 +97,7 @@ async function cabut(t: Token) {
 async function setAktif(k: Kantor, aktif: boolean) {
   if (!aktif && !(await konfirmasi({ judul: 'Nonaktifkan kantor?', pesan: `Kantor "${k.nama}" tidak akan menerima sinkron dari desktop. Kasir di desktop tetap berjalan; data lama tetap tersimpan dan bisa diaktifkan lagi.`, ok: 'Nonaktifkan' }))) return
   void jalankan(async () => {
-    await api(`${base()}/kantor/${k.id}`, { method: 'PUT', body: JSON.stringify({ aktif }) })
+    await api(`${base()}/kantor/${k.id}`, { method: 'PUT', body: JSON.stringify({ aktif }), sukses: `Kantor ${k.nama} ${aktif ? 'diaktifkan' : 'dinonaktifkan'}.` })
     await muat()
   })
 }
@@ -105,7 +105,7 @@ async function setAktif(k: Kantor, aktif: boolean) {
 async function lepas(k: Kantor) {
   if (!(await konfirmasi({ judul: 'Lepas ikatan?', pesan: `Database yang terikat ke kantor "${k.nama}" berhenti mengirim dan database lain bisa menyambung. Lakukan bila komputer diganti atau rusak.`, ok: 'Lepas ikatan', bahaya: true }))) return
   void jalankan(async () => {
-    await api(`${base()}/kantor/${k.id}/ikatan`, { method: 'DELETE' })
+    await api(`${base()}/kantor/${k.id}/ikatan`, { method: 'DELETE', sukses: `Ikatan kantor ${k.nama} dilepas.` })
     await muat()
   })
 }
@@ -129,7 +129,7 @@ onMounted(() => void jalankan(muat))
 async function buatUlangKunci() {
   if (!(await konfirmasi({ judul: 'Buat ulang Secret Key?', pesan: 'Semua desktop yang memakai Secret Key lama berhenti mengirim sampai diisi kunci baru.', ok: 'Buat ulang', bahaya: true }))) return
   await jalankan(async () => {
-    secret.value = (await api<{ secret_key: string }>(`${base()}/secret-key`, { method: 'POST' })).secret_key
+    secret.value = (await api<{ secret_key: string }>(`${base()}/secret-key`, { method: 'POST', sukses: 'Secret Key dibuat ulang.' })).secret_key
   })
 }
 </script>

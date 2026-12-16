@@ -230,6 +230,7 @@ test('galat server saat mendaftarkan serial ditampilkan', async () => {
 
 test('mencabut serial meminta konfirmasi lewat dialog lalu memuat ulang', async () => {
   const { posts } = serverPalsu()
+  const toast = pantauToast()
   const w = mount(App)
   await flushPromises()
   await bukaTab(w, 'serial')
@@ -245,6 +246,7 @@ test('mencabut serial meminta konfirmasi lewat dialog lalu memuat ulang', async 
   await w.get('[aria-label="Cabut serial Warung"]').trigger('click')
   await flushPromises()
   expect(posts.at(-1)?.url).toBe('/api/v1/admin/serial/s1/cabut')
+  expect(adaToast(toast, 'Serial Warung dicabut.')).toBe(true)
   expect(w.get('[data-testid=serial]').text()).toContain('Dicabut')
   expect(w.find('[aria-label="Cabut serial Warung"]').exists()).toBe(false)
 })

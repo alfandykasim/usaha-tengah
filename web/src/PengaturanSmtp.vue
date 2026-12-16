@@ -26,7 +26,7 @@ async function simpan() {
   galat.value = info.value = ''
   const { ada_kata_sandi: _a, enkripsi: _e, ...isi } = f.value
   try {
-    await api('/admin/smtp', { method: 'PUT', body: JSON.stringify({ ...isi, kata_sandi: hapusSandi.value ? '' : kataSandi.value || undefined }) })
+    await api('/admin/smtp', { method: 'PUT', body: JSON.stringify({ ...isi, kata_sandi: hapusSandi.value ? '' : kataSandi.value || undefined }), sukses: 'Pengaturan SMTP tersimpan.' })
     info.value = 'Pengaturan SMTP tersimpan.'
     kataSandi.value = ''
     hapusSandi.value = false

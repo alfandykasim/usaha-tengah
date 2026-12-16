@@ -29,7 +29,7 @@ export const kosong = (): Konten => ({
   footer: '',
 })
 
-// Teks bawaan dipakai bila bidangnya kosong di konfigurasi (docs/api/landing.md).
+// Teks bawaan dipakai bila bidangnya kosong di konfigurasi (docs/api/landing.md); nama produk mengikuti nama aplikasi.
 export const BAWAAN = {
   judul: 'Kasir untuk usaha kecil, tetap jalan tanpa internet.',
   subjudul:
@@ -52,8 +52,8 @@ export const BAWAAN = {
       isi: 'Pantau semua cabang usaha Anda dalam satu tempat.',
     },
   ],
-  langkah: [
-    'Pasang aplikasi UsahaKu',
+  langkah: (nama: string) => [
+    `Pasang aplikasi ${nama}`,
     'Aktifkan dengan serial',
     'Lihat laporan di web',
   ],

@@ -130,12 +130,12 @@ async function jalankan(aksi: () => Promise<unknown>, berhasil = '') {
   }
 }
 
-const kirim = (path: string, body?: unknown) =>
-  api(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+const kirim = (path: string, body?: unknown, sukses?: string) =>
+  api(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body), sukses })
 
 async function buatTenant() {
   const ok = await jalankan(async () => {
-    await kirim('/admin/tenant', tenantBaru.value)
+    await kirim('/admin/tenant', tenantBaru.value, `Tenant ${tenantBaru.value.nama} dibuat.`)
     tenantBaru.value = { nama: '', email: '', kata_sandi: '', akun_ada: false }
   }, `Tenant ${tenantBaru.value.nama} dibuat. ${tenantBaru.value.akun_ada ? 'Pemilik masuk dengan akunnya yang sudah ada.' : 'Beri tahu pemilik email dan kata sandi sementaranya.'}`)
   if (ok) formulir.value = ''

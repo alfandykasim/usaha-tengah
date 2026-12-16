@@ -26,7 +26,7 @@ async function lepas(p: Perangkat) {
   if (!(await konfirmasi({ judul: 'Lepas ikatan?', pesan: `Desktop yang terikat ke kantor "${p.kantor}" (${p.tenant}) berhenti mengirim; database lain bisa menyambung.`, ok: 'Lepas ikatan', bahaya: true }))) return
   pesan.value = ''
   try {
-    await api(`/admin/tenant/${p.tenant_id}/sinkron/kantor/${p.kantor_id}/ikatan`, { method: 'DELETE' })
+    await api(`/admin/tenant/${p.tenant_id}/sinkron/kantor/${p.kantor_id}/ikatan`, { method: 'DELETE', sukses: `Ikatan kantor ${p.kantor} dilepas.` })
     await muat()
   } catch (e) {
     pesan.value = pesanInline(e)

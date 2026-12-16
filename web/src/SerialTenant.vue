@@ -65,6 +65,7 @@ const kirimBuat = async () => {
       method: 'POST',
       body: JSON.stringify({ tenant_id: props.tenant.id, ...buat.value, catatan: buat.value.catatan || undefined }),
       cache: 'no-store',
+      sukses: 'Serial dibuat. Salin sekarang; teksnya hanya tampil sekali.',
     })
     hasil.value = r.serial
     buat.value = { nama_di_serial: '', berakhir: '', maks_perangkat: 1, catatan: '' }
@@ -78,6 +79,7 @@ const kirimDaftar = async () => {
     await api('/admin/serial', {
       method: 'POST',
       body: JSON.stringify({ tenant_id: props.tenant.id, ...daftar.value, catatan: daftar.value.catatan || undefined }),
+      sukses: 'Serial didaftarkan.',
     })
     daftar.value = { serial: '', maks_perangkat: 1, catatan: '' }
     info.value = 'Serial didaftarkan.'
@@ -91,7 +93,7 @@ const salin = () => void navigator.clipboard?.writeText(hasil.value)
 const cabut = async (s: SerialTenant) => {
   if (!(await konfirmasi({ judul: 'Cabut serial?', pesan: `Cabut serial ${s.nama}? Perangkat yang sudah terikat tidak bisa aktivasi ulang.`, ok: 'Cabut serial', bahaya: true }))) return
   await jalankan(async () => {
-    await api(`/admin/serial/${s.id}/cabut`, { method: 'POST' })
+    await api(`/admin/serial/${s.id}/cabut`, { method: 'POST', sukses: `Serial ${s.nama} dicabut.` })
     info.value = 'Serial dicabut.'
     emit('berubah')
   })

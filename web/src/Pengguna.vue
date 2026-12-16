@@ -76,15 +76,15 @@ async function jalankan(aksi: () => Promise<unknown>, berhasil: string) {
     menyimpan.value = false
   }
 }
-const kirim = (method: string, path: string, body: unknown) => api(denganUsaha(path, pilihan.value), { method, body: JSON.stringify(body) })
+const kirim = (method: string, path: string, body: unknown, sukses: string) => api(denganUsaha(path, pilihan.value), { method, body: JSON.stringify(body), sukses })
 
 const tambah = () =>
   jalankan(async () => {
-    await kirim('POST', '/pengguna', baru.value)
+    await kirim('POST', '/pengguna', baru.value, `Pengguna ${baru.value.email} ditambahkan.`)
     baru.value = { email: '', kata_sandi: '', role: 'manajer' }
     formulir.value = false
   }, 'Pengguna ditambahkan. Beri tahu email dan kata sandi sementaranya.')
-const ubah = (p: Pengguna, isi: Record<string, unknown>, berhasil: string) => jalankan(() => kirim('PATCH', `/pengguna/${p.id}`, isi), berhasil)
+const ubah = (p: Pengguna, isi: Record<string, unknown>, berhasil: string) => jalankan(() => kirim('PATCH', `/pengguna/${p.id}`, isi, berhasil), berhasil)
 function gantiPeran(p: Pengguna, event: Event) {
   const select = event.target as HTMLSelectElement
   const role = select.value
