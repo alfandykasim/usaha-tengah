@@ -27,6 +27,7 @@ async function kirim() {
     await api('/auth/ganti-kata-sandi', {
       method: 'POST',
       body: JSON.stringify({ kata_sandi_lama: lama.value, kata_sandi_baru: baru.value }),
+      sukses: 'Kata sandi diganti. Sesi di perangkat lain diakhiri.',
     })
     lama.value = baru.value = ulang.value = ''
     berhasil.value = true

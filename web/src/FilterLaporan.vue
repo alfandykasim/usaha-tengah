@@ -6,7 +6,7 @@ import BilahAlat, { type ChipFilter } from './components/BilahAlat.vue'
 import { api } from '@/lib/api'
 import { filterAwal, type Filter } from '@/lib/muat'
 
-interface Kantor { kantor_id: string; nama: string; tenant_id?: string; tenant?: string }
+interface Kantor { kantor_id: string; nama: string; tenant_id?: string; tenant?: string; aktif?: boolean }
 const props = defineProps<{ tanpaTanggal?: boolean; chip?: ChipFilter[]; muat?: () => unknown }>()
 const emit = defineEmits<{ kantor: [Kantor[]]; hapus: [kunci: string]; bersihkan: [] }>()
 const f = defineModel<Filter>({ required: true })
@@ -50,17 +50,19 @@ const usaha = computed<[string, string][]>(() =>
     ? usahaServer.value.map((u) => [u.id, u.kantor === 0 ? `${u.nama} (belum ada kantor)` : u.nama])
     : [...new Map(kantor.value.filter((k) => k.tenant_id).map((k) => [k.tenant_id as string, k.tenant ?? ''])).entries()],
 )
-const namaKantor = (k: Kantor) => (usaha.value.length > 1 && k.tenant ? `${k.nama} (${k.tenant})` : k.nama)
+// Kantor nonaktif (tidak lagi disinkron) tetap bisa dipilih karena datanya masih ada, tapi ditandai.
+const nonaktif = (k: Kantor) => (k.aktif === false ? ' (nonaktif)' : '')
+const namaKantor = (k: Kantor) => `${usaha.value.length > 1 && k.tenant ? `${k.nama} (${k.tenant})` : k.nama}${nonaktif(k)}`
 // Satu dropdown untuk semua tingkat: gabungan, semua kantor satu usaha (`t:<id>`), atau satu kantor (`k:<id>`).
 const pilihanLingkup = computed(() => {
   const opsi: { value: string; label: string }[] = []
   const banyakUsaha = usaha.value.length > 1
   opsi.push({ value: '', label: banyakUsaha ? 'Semua usaha dan kantor (gabungan)' : 'Semua kantor (gabungan)' })
-  if (!usaha.value.length) return [...opsi, ...kantor.value.map((k) => ({ value: `k:${k.kantor_id}`, label: k.nama }))]
+  if (!usaha.value.length) return [...opsi, ...kantor.value.map((k) => ({ value: `k:${k.kantor_id}`, label: `${k.nama}${nonaktif(k)}` }))]
   for (const [id, nama] of usaha.value) {
     const milik = kantor.value.filter((k) => k.tenant_id === id)
     if (banyakUsaha) opsi.push({ value: `t:${id}`, label: milik.length ? `${nama} (semua kantor)` : nama })
-    opsi.push(...milik.map((k) => ({ value: `k:${k.kantor_id}`, label: banyakUsaha ? `${nama} › ${k.nama}` : k.nama })))
+    opsi.push(...milik.map((k) => ({ value: `k:${k.kantor_id}`, label: `${banyakUsaha ? `${nama} › ${k.nama}` : k.nama}${nonaktif(k)}` })))
   }
   return opsi
 })

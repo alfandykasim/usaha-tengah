@@ -20,6 +20,7 @@ const statuses = {
   terlambat: { label: 'Terlambat', variant: 'warning' },
   belum_sinkron: { label: 'Belum sinkron', variant: 'neutral' },
   tanpa_kantor: { label: 'Tanpa kantor', variant: 'neutral' },
+  nonaktif: { label: 'Nonaktif', variant: 'neutral' },
 } as const
 
 interface StatusKantor {
