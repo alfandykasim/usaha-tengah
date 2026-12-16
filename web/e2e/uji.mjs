@@ -185,7 +185,7 @@ await cek('pemilik mengganti kata sandi', async () => {
   await q.getByLabel('Kata sandi baru', { exact: true }).fill('BaruUji123456')
   await q.getByLabel('Ulangi kata sandi baru').fill('BaruUji123456')
   await q.getByRole('button', { name: 'Simpan', exact: true }).click()
-  await q.getByText('Kata sandi diganti').waitFor({ timeout: 8000 })
+  await q.getByText('Kata sandi diganti').first().waitFor({ timeout: 8000 })
 })
 await cek('pemilik menyalakan verifikasi dua langkah, lalu masuk meminta kode', async () => {
   await q.getByRole('button', { name: 'Siapkan verifikasi dua langkah' }).click()
