@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.13 — 2026-12-17
+
 - Rilis pembaruan aplikasi bisa lewat **link luar** (GitLab Releases, R2, dan sejenisnya) selain unggah ke server, sehingga installer tidak hilang saat disk server dibersihkan; tanda tangan tetap disimpan di server (#152).
 
 ## 0.0.12 — 2026-12-17
