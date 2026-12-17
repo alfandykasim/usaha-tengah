@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- Rilis pembaruan aplikasi bisa lewat **link luar** (GitLab Releases, R2, dan sejenisnya) selain unggah ke server, sehingga installer tidak hilang saat disk server dibersihkan; tanda tangan tetap disimpan di server (#152).
+
 ## 0.0.12 — 2026-12-17
 
 - **Pembaruan aplikasi** (#150): superadmin mengunggah installer Linux, Windows, dan Android lewat menu **Pembaruan aplikasi**; endpoint publik `GET /api/v1/pembaruan/{target}/{arch}/{versi}` (format updater Tauri) dan unduhan berkas dilayani dari folder `PEMBARUAN_DIR` (volume `/data/pembaruan` di Docker). Kontrak: `docs/api/pembaruan.md`.
