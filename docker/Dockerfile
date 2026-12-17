@@ -32,11 +32,13 @@ FROM debian:stable-slim
 # unduh cadangan dari menu Sistem & log (versi Debian stable = 17, sama dengan Postgres produksi). Berjalan sebagai pengguna biasa.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --no-create-home --uid 10001 usaha
+    && useradd --system --no-create-home --uid 10001 usaha \
+    && mkdir -p /data/pembaruan && chown usaha /data/pembaruan
 WORKDIR /app
 COPY --from=server /usr/local/bin/usaha-pusat /app/usaha-pusat
 COPY --from=web /web/dist /app/web
-ENV WEB_DIR=/app/web PORT=3000
+# /data/pembaruan: installer UsahaKu yang diunggah superadmin (pasang sebagai volume agar tidak hilang saat image diganti).
+ENV WEB_DIR=/app/web PORT=3000 PEMBARUAN_DIR=/data/pembaruan
 EXPOSE 3000
 USER usaha
 CMD ["/app/usaha-pusat"]

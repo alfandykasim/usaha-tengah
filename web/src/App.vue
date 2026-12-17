@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import Admin from './Admin.vue'
 import SystemSettings from './SystemSettings.vue'
 import AdminPengguna from './AdminPengguna.vue'
+import AdminPembaruan from './AdminPembaruan.vue'
 import GantiSandi from './GantiSandi.vue'
 import Landing from './Landing.vue'
 import Dasbor from './Dasbor.vue'
@@ -134,6 +135,7 @@ onMounted(muatSaya)
       <RiwayatSinkron v-else-if="halaman === 'riwayat-sinkron'" @keluar="saya = false" />
       <MonitorSinkron v-else-if="halaman === 'monitor-sinkron'" @keluar="saya = false" />
       <Perhatian v-else-if="halaman === 'perhatian'" @keluar="saya = false" />
+      <AdminPembaruan v-else-if="halaman === 'pembaruan'" @keluar="saya = false" />
       <Admin v-else :bagian="halaman === 'audit' || halaman === 'landing' ? halaman : 'utama'" @keluar="saya = false" @lihat="muatSaya" />
     </Panel>
   </template>

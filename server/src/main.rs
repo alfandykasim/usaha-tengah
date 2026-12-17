@@ -18,6 +18,7 @@ mod metrik;
 mod otomatis;
 mod paket;
 mod pantau;
+mod pembaruan;
 mod pengaturan;
 mod pengguna;
 mod ringkasan;
@@ -101,6 +102,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(system_settings::routes())
         .merge(email::routes())
         .merge(aplikasi::routes())
+        .merge(pembaruan::routes())
         .merge(sistem::routes())
         .merge(admin_pengguna::routes())
         .merge(pantau::routes())
