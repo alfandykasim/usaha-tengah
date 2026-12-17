@@ -2190,8 +2190,8 @@ dependencies = [
 
 [[package]]
 name = "usahaku-protocol"
-version = "0.2.0"
-source = "git+ssh://git@gitlab.com/alfandy/usahaku.git?tag=protocol-v0.2.0#e37fd2c851d61ff700658d6d84d13adc88de1cec"
+version = "0.3.0"
+source = "git+ssh://git@gitlab.com/alfandy/usahaku.git?tag=protocol-v0.3.0#b973869db8bc1818ecabc15fea52f043ea1856a1"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
