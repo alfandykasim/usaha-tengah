@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.7 — 2026-12-17
+
 - **Tabel `promos` diterima (#138):** dependensi `usahaku-protocol` naik ke 0.3.0 (48 tabel sinkron). Promo & voucher dari UsahaKu 0.7.14 ikut tersinkron dan terlihat di menu **Semua data**. Pasangan alfandy/usahaku#128.
 - Sistem & log dibagi tab Ringkasan, Grafik, Log, Database, dan Cadangan. Grafik metrik host (CPU, memori, disk, koneksi database) diperbarui langsung tiap 5 detik dengan tombol jeda/putar dan garis batas aman (hijau) serta bahaya (merah). Log bergaya Laravel: klik untuk detail konteks dan stack trace, unduh berkas `.log`. Tab Database menambah koneksi maks, kueri lama, cache hit, dan tabel terbesar (#137).
 
