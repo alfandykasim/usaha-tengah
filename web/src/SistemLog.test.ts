@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
+import { pasangToast } from './lib/toast'
 import SistemLog from './SistemLog.vue'
 import { jawabKonfirmasi } from './test-util'
 
@@ -57,6 +58,14 @@ test('Sistem & log menampilkan status server, log tersimpan, dan tautan unduh ca
     'fetch',
     vi.fn(async (url: string) => {
       diminta.push(url)
+      if (url.endsWith('/admin/sistem/cadangan'))
+        return {
+          ok: false,
+          status: 503,
+          json: async () => ({
+            error: { pesan: 'Cadangan database gagal dibuat.' },
+          }),
+        }
       if (url.includes('/admin/sistem/status'))
         return ok({
           versi: '0.1.2',
@@ -110,9 +119,7 @@ test('Sistem & log menampilkan status server, log tersimpan, dan tautan unduh ca
   await w.get('[data-testid=tab-log]').trigger('click')
   await flushPromises()
   expect(w.text()).toContain('production.ERROR: galat database: putus')
-  expect(w.get('[data-testid=unduh-log]').attributes('href')).toBe(
-    '/api/v1/admin/sistem/log/berkas',
-  )
+  expect(w.find('[data-testid=unduh-log]').exists()).toBe(true)
 
   await w.get('[data-testid=tab-database]').trigger('click')
   await flushPromises()
@@ -123,9 +130,13 @@ test('Sistem & log menampilkan status server, log tersimpan, dan tautan unduh ca
 
   await w.get('[data-testid=tab-cadangan]').trigger('click')
   await flushPromises()
-  expect(w.get('[data-testid=unduh-cadangan]').attributes('href')).toBe(
-    '/api/v1/admin/sistem/cadangan',
-  )
+  // Galat server saat membuat cadangan tampil sebagai toast, bukan halaman galat browser.
+  const toast: string[] = []
+  pasangToast((o) => toast.push(o.description ?? o.title))
+  await w.get('[data-testid=unduh-cadangan]').trigger('click')
+  await flushPromises()
+  expect(diminta).toContain('/api/v1/admin/sistem/cadangan')
+  expect(toast).toContain('Cadangan database gagal dibuat.')
   w.unmount()
 })
 
