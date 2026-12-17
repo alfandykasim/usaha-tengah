@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Tabel absensi, gaji, dan purchase order diterima (#145):** dependensi `usahaku-protocol` naik ke 0.4.0 (52 tabel sinkron: `attendance`, `payslips`, `purchase_orders`, `purchase_order_items`). Data UsahaKu 0.7.16 tersinkron dan terlihat di menu **Semua data**. Pasangan alfandy/usahaku#134.
+
 ## 0.0.9 — 2026-12-17
 
 - Klien Postgres untuk cadangan dan pemulihan mengikuti versi database yang tersambung: versi mayor yang sama (mis. server 17 → pg_dump 17), bila tidak ada versi terdekat yang lebih baru (#142).
