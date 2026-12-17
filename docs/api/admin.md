@@ -17,6 +17,8 @@ Pasangan di UsahaKu: `M19`, `M22`. Hanya peran `superadmin`. Berkas ini **intern
 | GET | `/admin/sistem/log/{id}` | superadmin | Satu entri lengkap termasuk `konteks.jejak` (stack trace panic). Tidak ada → `404 TIDAK_DITEMUKAN`. |
 | GET | `/admin/sistem/log/berkas` | superadmin | Unduh `usaha-pusat.log` (`text/plain`) format Laravel: `[Y-m-d H:i:s] production.LEVEL: pesan {konteks} {"sumber":...}`, diikuti `[stacktrace]` + jejak bila ada. |
 | GET | `/admin/sistem/cadangan` | superadmin | Unduh cadangan penuh (`pg_dump --format=custom`, nama `usaha-YYYYMMDDHHMMSS.dump`, `no-store`). Gagal → `503 CADANGAN_GAGAL` (rincian di log). Audit `sistem.cadangan`. |
+| GET | `/admin/sistem/cadangan/otomatis` | superadmin | Daftar cadangan harian otomatis: `{ cadangan: [{id, dibuat, ukuran}], simpan: 7 }`. Server membuat satu cadangan bila yang terakhir > 23 jam (diperiksa tiap jam dan 2 menit setelah menyala), menyimpan 7 terbaru di tabel `cadangan_otomatis`; dump > 100 MB dilewati (WARN). |
+| GET | `/admin/sistem/cadangan/otomatis/{id}` | superadmin | Unduh satu cadangan otomatis (`usaha-otomatis-YYYYMMDDHHMMSS.dump`). Tidak ada → `404 TIDAK_DITEMUKAN`. Audit `sistem.cadangan` (`{otomatis: id}`). |
 | POST | `/admin/sistem/pulihkan` | superadmin | Badan = isi file `.dump` (`application/octet-stream`, maks 1 GB, dialirkan), header `X-Konfirmasi: PULIHKAN` (tanpa → `400 KONFIRMASI_DIPERLUKAN`). Bukan dump `PGDMP` → `422 BUKAN_CADANGAN`. Satu transaksi: skema dikosongkan lalu dump diputar ulang; COMMIT hanya bila dump terbaca utuh, rusak/terpotong → `422 PEMULIHAN_GAGAL`, database tidak berubah. Lalu migrasi dijalankan (cadangan versi lama ikut skema terbaru). Sukses → `200 {"pulih":true,"byte":n}`; sesi dan audit ikut isi cadangan, lalu audit `sistem.pulihkan`. |
 | GET | `/admin/monitor-sinkron` | superadmin | Status sinkron kantor pada semua tenant aktif. `P29` |
 | GET | `/admin/serial` | superadmin | Daftar serial terdaftar (filter tenant/status). `P4` |
@@ -118,3 +120,7 @@ Bila `aktif` dan `notifikasi` menyala, server memeriksa tiap 30 menit dan, mulai
 ## Reset verifikasi dua langkah
 
 `DELETE /admin/pengguna/{id}/2fa` → `200 {"data":{"dua_langkah":false}}`. Hanya akun pemilik dan manajer (superadmin dan ID tak dikenal: `404`; superadmin memakai CLI `usaha-pusat reset-2fa <email>`). Rahasia dihapus sehingga akun masuk hanya dengan kata sandi sampai menyalakan 2FA lagi; sesi tidak dicabut. Dicatat `pengguna.2fa_reset`. Pastikan identitas pemilik akun sebelum mereset.
+
+## Email peringatan (#144)
+
+Tanpa endpoint. Bila SMTP aktif, server memeriksa tiap menit dan mengirim email ke semua superadmin aktif: (1) entri `ERROR` baru di `log_sistem` (termasuk panic), maks. 10 per email; (2) CPU, memori, atau disk di atas garis bahaya (85/90/90 %) selama 3 menit berturut-turut. Jeda 60 menit per jenis (`peringatan_terkirim`). Galat pengiriman dicatat sebagai WARN agar tidak memicu peringatan baru.

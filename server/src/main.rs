@@ -15,6 +15,7 @@ mod landing;
 mod laporan;
 mod lisensi;
 mod metrik;
+mod otomatis;
 mod paket;
 mod pantau;
 mod pengaturan;
@@ -280,6 +281,7 @@ async fn main() {
     tokio::spawn(ringkasan::jalankan(state.clone()));
     tokio::spawn(sistem::simpan_log(state.db.clone(), log_rx));
     tokio::spawn(metrik::jalankan(state.db.clone()));
+    tokio::spawn(otomatis::jalankan(state.clone()));
     tracing::info!("UsahaCentrall {} berjalan", env!("CARGO_PKG_VERSION"));
     axum::serve(
         listener,
