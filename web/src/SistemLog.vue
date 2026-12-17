@@ -62,6 +62,7 @@ const cari = useParam('cari')
 const sumber = useParam('log', 'tersimpan')
 const status = useMuat<Status>(() => '/admin/sistem/status', [], () => emit('keluar'))
 const q = () => new URLSearchParams(Object.entries({ tingkat: tingkat.value, cari: cari.value.trim() }).filter(([, v]) => v))
+const otomatis = useMuat<{ cadangan: { id: number; dibuat: string; ukuran: number }[]; simpan: number }>(() => '/admin/sistem/cadangan/otomatis', [], () => emit('keluar'))
 const log = useMuat<{ tersimpan: BarisLog[]; terbaru: BarisLog[] }>(() => `/admin/sistem/log?${q()}`, [tingkat, cari], () => emit('keluar'))
 const muat = () => Promise.all([status.muat(), log.muat()])
 let jam: ReturnType<typeof setInterval> | undefined
@@ -310,6 +311,17 @@ async function hapus() {
         <h2 id="h-cadangan" class="text-lg font-semibold">Cadangan database</h2>
         <p class="text-sm text-muted-foreground">Unduh salinan lengkap database (format <code>pg_dump</code>) dan simpan di tempat aman di luar server. Pulihkan lewat formulir di bawah. Setiap unduhan dan pemulihan dicatat di audit log.</p>
         <div><Button :prefix-icon="Download" :disabled="!!mengunduh" data-testid="unduh-cadangan" @click="unduh('/admin/sistem/cadangan', 'usaha.dump')">{{ mengunduh === '/admin/sistem/cadangan' ? 'Membuat cadangan…' : 'Unduh cadangan database' }}</Button></div>
+        <div class="mt-2 flex flex-col gap-2 border-t pt-4" data-testid="cadangan-otomatis">
+          <h3 class="font-semibold">Cadangan otomatis harian</h3>
+          <p class="text-sm text-muted-foreground">Server membuat cadangan sendiri sekali sehari dan menyimpan {{ otomatis.data.value?.simpan ?? 7 }} terakhir. Cadangan ini disimpan di database yang sama: melindungi dari data terhapus atau salah pulih, bukan dari database yang hilang. Tetap unduh dan simpan salinan di luar server secara berkala.</p>
+          <p v-if="otomatis.data.value && !otomatis.data.value.cadangan?.length" class="text-sm text-muted-foreground">Belum ada. Cadangan pertama dibuat beberapa menit setelah server menyala.</p>
+          <ul v-else class="divide-y rounded-lg border">
+            <li v-for="c in otomatis.data.value?.cadangan ?? []" :key="c.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+              <span><span class="font-medium">{{ new Date(c.dibuat).toLocaleString('id-ID') }}</span> <span class="text-muted-foreground">· {{ (c.ukuran / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 2 }) }} MB</span></span>
+              <Button size="sm" hierarchy="secondary" :prefix-icon="Download" :disabled="!!mengunduh" :aria-label="`Unduh cadangan ${new Date(c.dibuat).toLocaleString('id-ID')}`" @click="unduh(`/admin/sistem/cadangan/otomatis/${c.id}`, 'usaha-otomatis.dump')">Unduh</Button>
+            </li>
+          </ul>
+        </div>
         <form class="mt-2 flex flex-col gap-3 border-t pt-4" data-testid="pulihkan" @submit.prevent="pulihkan">
           <h3 class="font-semibold">Pulihkan dari cadangan</h3>
           <p class="text-sm text-muted-foreground">Unggah file <code>.dump</code> dari tombol di atas. <strong class="text-red-700 dark:text-red-400">Seluruh data sekarang diganti</strong> isi cadangan dalam satu transaksi: bila file rusak, database tidak berubah. Pengguna mungkin perlu masuk lagi.</p>

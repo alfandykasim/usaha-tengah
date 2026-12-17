@@ -352,18 +352,15 @@ fn pilih_alat(akar: &std::path::Path, nama: &str, server: Option<u32>) -> std::p
 
 /// Cadangan penuh (`pg_dump` format custom) untuk diunduh; pulihkan dengan `pg_restore` (docs/operasi.md).
 /// shortcut: isi dump ditampung di memori sebelum dikirim; ganti ke streaming bila database sudah ratusan MB.
-async fn cadangan(
-    State(s): State<AppState>,
-    Superadmin(admin): Superadmin,
-    KlienIp(ip): KlienIp,
-) -> Result<Response, ApiError> {
+/// Dump penuh database (`pg_dump` format custom), dipakai unduhan manual dan cadangan harian.
+pub(crate) async fn buat_dump(db: &sqlx::PgPool) -> Result<Vec<u8>, ApiError> {
     const TIDAK_TERSEDIA: ApiError = ApiError::new(
         StatusCode::SERVICE_UNAVAILABLE,
         "CADANGAN_GAGAL",
         "Cadangan database gagal dibuat. Lihat log sistem untuk rinciannya.",
     );
     let url = std::env::var("DATABASE_URL").map_err(|_| TIDAK_TERSEDIA)?;
-    let hasil = tokio::process::Command::new(alat_pg(&s.db, "pg_dump").await)
+    let hasil = tokio::process::Command::new(alat_pg(db, "pg_dump").await)
         .args([
             "--format=custom",
             "--no-owner",
@@ -384,12 +381,21 @@ async fn cadangan(
         );
         return Err(TIDAK_TERSEDIA);
     }
+    Ok(hasil.stdout)
+}
+
+async fn cadangan(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+) -> Result<Response, ApiError> {
+    let isi = buat_dump(&s.db).await?;
     catat(
         &s.db,
         Some(admin.user_id),
         "sistem.cadangan",
         None,
-        json!({ "byte": hasil.stdout.len() }),
+        json!({ "byte": isi.len() }),
         &ip,
     )
     .await?;
@@ -408,7 +414,7 @@ async fn cadangan(
             ),
             (header::CACHE_CONTROL, "no-store".to_string()),
         ],
-        hasil.stdout,
+        isi,
     )
         .into_response())
 }
@@ -594,6 +600,14 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/sistem/metrik", get(crate::metrik::metrik))
         .route("/admin/sistem/cadangan", get(cadangan))
         .route("/admin/sistem/pulihkan", post(pulihkan))
+        .route(
+            "/admin/sistem/cadangan/otomatis",
+            get(crate::otomatis::daftar),
+        )
+        .route(
+            "/admin/sistem/cadangan/otomatis/{id}",
+            get(crate::otomatis::unduh),
+        )
 }
 
 #[cfg(test)]

@@ -58,6 +58,13 @@ test('Sistem & log menampilkan status server, log tersimpan, dan tautan unduh ca
     'fetch',
     vi.fn(async (url: string) => {
       diminta.push(url)
+      if (url.endsWith('/admin/sistem/cadangan/otomatis'))
+        return ok({
+          simpan: 7,
+          cadangan: [
+            { id: 3, dibuat: '2026-12-17T01:00:00Z', ukuran: 2_097_152 },
+          ],
+        })
       if (url.endsWith('/admin/sistem/cadangan'))
         return {
           ok: false,
@@ -130,6 +137,7 @@ test('Sistem & log menampilkan status server, log tersimpan, dan tautan unduh ca
 
   await w.get('[data-testid=tab-cadangan]').trigger('click')
   await flushPromises()
+  expect(w.get('[data-testid=cadangan-otomatis]').text()).toContain('2 MB')
   // Galat server saat membuat cadangan tampil sebagai toast, bukan halaman galat browser.
   const toast: string[] = []
   pasangToast((o) => toast.push(o.description ?? o.title))
