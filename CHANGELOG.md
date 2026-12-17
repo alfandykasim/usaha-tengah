@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.8 — 2026-12-17
+
 - Unduh cadangan tidak lagi gagal (503) bila `pg_dump` di PATH lebih tua dari server Postgres: server memakai klien versi tertinggi di `/usr/lib/postgresql/*/bin`. Unduhan cadangan dan `.log` lewat tombol sehingga galat tampil sebagai pesan, bukan halaman galat browser. Tab Log diberi paginasi 25 baris (#140).
 
 ## 0.0.7 — 2026-12-17
