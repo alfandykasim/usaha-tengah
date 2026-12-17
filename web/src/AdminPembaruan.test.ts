@@ -40,6 +40,7 @@ test('unggah desktop tanpa berkas tanda tangan ditolak di formulir', async () =>
   vi.stubGlobal('fetch', fetchMock)
   const w = mount(AdminPembaruan)
   await flushPromises()
+  await w.find('input[value="berkas"]').setValue()
   const berkas = w.find('input[aria-label="Berkas installer"]')
   Object.defineProperty(berkas.element, 'files', {
     value: [new File(['x'], 'a.AppImage')],
@@ -55,4 +56,30 @@ test('unggah desktop tanpa berkas tanda tangan ditolak di formulir', async () =>
         String(u).includes('/admin/pembaruan?') && o?.method === 'POST',
     ),
   ).toBe(false)
+})
+
+test('rilis lewat link luar dikirim sebagai JSON', async () => {
+  const fetchMock = vi.fn(async (_u: string, _o?: RequestInit) => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ data: [] }),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  const w = mount(AdminPembaruan)
+  await flushPromises()
+  await w.find('input[aria-label="Versi"]').setValue('0.7.18')
+  await w.find('select[aria-label="Platform"]').setValue('android')
+  await w
+    .find('input[aria-label="Link unduhan"]')
+    .setValue('https://contoh.id/UsahaKu.apk')
+  await w.find('[data-testid=form-pembaruan]').trigger('submit')
+  await flushPromises()
+  const kirim = fetchMock.mock.calls.find(([u]) =>
+    String(u).endsWith('/admin/pembaruan/tautan'),
+  )
+  expect(JSON.parse(String(kirim?.[1]?.body))).toMatchObject({
+    versi: '0.7.18',
+    platform: 'android',
+    url: 'https://contoh.id/UsahaKu.apk',
+  })
 })

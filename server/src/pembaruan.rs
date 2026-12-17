@@ -141,7 +141,8 @@ async fn unggah(
         "INSERT INTO rilis_aplikasi (versi, platform, nama_berkas, ukuran, sha256, tanda_tangan, catatan)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (versi, platform) DO UPDATE SET nama_berkas = EXCLUDED.nama_berkas, ukuran = EXCLUDED.ukuran,
-           sha256 = EXCLUDED.sha256, tanda_tangan = EXCLUDED.tanda_tangan, catatan = EXCLUDED.catatan, dibuat = now()
+           sha256 = EXCLUDED.sha256, tanda_tangan = EXCLUDED.tanda_tangan, catatan = EXCLUDED.catatan,
+           url_luar = EXCLUDED.url_luar, dibuat = now()
          RETURNING id",
     )
     .bind(&versi)
@@ -172,9 +173,93 @@ async fn unggah(
     Ok(ok(json!({ "id": id, "sha256": sha, "ukuran": ukuran })))
 }
 
+#[derive(Deserialize)]
+struct Tautan {
+    versi: String,
+    platform: String,
+    url: String,
+    #[serde(default)]
+    tanda_tangan: String,
+    #[serde(default)]
+    catatan: String,
+}
+
+/// Daftarkan rilis yang berkasnya di tempat lain: cukup URL unduhan langsung (https).
+async fn tautan(
+    State(s): State<AppState>,
+    Superadmin(admin): Superadmin,
+    KlienIp(ip): KlienIp,
+    Json(q): Json<Tautan>,
+) -> Result<Json<Value>, ApiError> {
+    let (versi, url) = (q.versi.trim().to_string(), q.url.trim().to_string());
+    if parse_versi(&versi).is_none()
+        || !PLATFORM.contains(&q.platform.as_str())
+        || !url.starts_with("https://")
+        || url.len() > 2000
+        || url.chars().any(char::is_whitespace)
+        || q.catatan.chars().count() > 1000
+        || (q.platform != "android" && q.tanda_tangan.trim().is_empty())
+        || q.tanda_tangan.len() > 2000
+    {
+        return Err(DATA_TIDAK_VALID);
+    }
+    // Nama untuk tampilan: segmen terakhir URL bila aman.
+    let ujung = url
+        .split(['?', '#'])
+        .next()
+        .unwrap_or("")
+        .rsplit('/')
+        .next()
+        .unwrap_or("");
+    let nama = if nama_aman(ujung) { ujung } else { "tautan" };
+    let lama: Option<(String, String)> = sqlx::query_as(
+        "SELECT nama_berkas, url_luar FROM rilis_aplikasi WHERE versi = $1 AND platform = $2",
+    )
+    .bind(&versi)
+    .bind(&q.platform)
+    .fetch_optional(&s.db)
+    .await?;
+    let mut tx = s.db.begin().await?;
+    let (id,): (i64,) = sqlx::query_as(
+        "INSERT INTO rilis_aplikasi (versi, platform, nama_berkas, ukuran, sha256, tanda_tangan, catatan, url_luar)
+         VALUES ($1, $2, $3, 0, '', $4, $5, $6)
+         ON CONFLICT (versi, platform) DO UPDATE SET nama_berkas = EXCLUDED.nama_berkas, ukuran = 0, sha256 = '',
+           tanda_tangan = EXCLUDED.tanda_tangan, catatan = EXCLUDED.catatan, url_luar = EXCLUDED.url_luar, dibuat = now()
+         RETURNING id",
+    )
+    .bind(&versi)
+    .bind(&q.platform)
+    .bind(nama)
+    .bind(q.tanda_tangan.trim())
+    .bind(q.catatan.trim())
+    .bind(&url)
+    .fetch_one(&mut *tx)
+    .await?;
+    catat(
+        &mut *tx,
+        Some(admin.user_id),
+        "pembaruan.tautan",
+        None,
+        json!({ "versi": versi, "platform": q.platform, "url": url }),
+        &ip,
+    )
+    .await?;
+    tx.commit().await?;
+    // Rilis yang sama sebelumnya berupa berkas: hapus berkasnya dari disk.
+    if let Some((nama_lama, url_lama)) = lama {
+        if url_lama.is_empty() {
+            let _ = tokio::fs::remove_file(
+                folder().join(format!("{versi}-{}-{nama_lama}", q.platform)),
+            )
+            .await;
+        }
+    }
+    Ok(ok(json!({ "id": id })))
+}
+
 async fn daftar(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>, ApiError> {
-    let baris: Vec<(i64, String, String, String, i64, String, String, String)> = sqlx::query_as(
-        "SELECT id, versi, platform, nama_berkas, ukuran, sha256, catatan, dibuat::text FROM rilis_aplikasi ORDER BY dibuat DESC",
+    let baris: Vec<(i64, String, String, String, i64, String, String, String, String)> = sqlx::query_as(
+        "SELECT id, versi, platform, nama_berkas, ukuran, sha256, catatan, dibuat::text, url_luar FROM rilis_aplikasi ORDER BY dibuat DESC",
     )
     .fetch_all(&s.db)
     .await?;
@@ -186,10 +271,10 @@ async fn daftar(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>,
     });
     Ok(ok(rilis
         .into_iter()
-        .map(|(id, versi, platform, nama, ukuran, sha, catatan, dibuat)| {
+        .map(|(id, versi, platform, nama, ukuran, sha, catatan, dibuat, luar)| {
+            let url = if luar.is_empty() { format!("/api/v1/pembaruan/berkas/{id}/{nama}") } else { luar.clone() };
             json!({ "id": id, "versi": versi, "platform": platform, "nama": nama, "ukuran": ukuran,
-                    "sha256": sha, "catatan": catatan, "dibuat": dibuat,
-                    "url": format!("/api/v1/pembaruan/berkas/{id}/{nama}") })
+                    "sha256": sha, "catatan": catatan, "dibuat": dibuat, "luar": !luar.is_empty(), "url": url })
         })
         .collect::<Vec<_>>()))
 }
@@ -256,8 +341,8 @@ async fn cek(
     if !PLATFORM.contains(&platform.as_str()) {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let baris: Vec<(i64, String, String, String, String, String, String)> = sqlx::query_as(
-        "SELECT id, versi, nama_berkas, sha256, tanda_tangan, catatan, to_char(dibuat AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
+    let baris: Vec<(i64, String, String, String, String, String, String, String)> = sqlx::query_as(
+        "SELECT id, versi, nama_berkas, sha256, tanda_tangan, catatan, to_char(dibuat AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), url_luar
          FROM rilis_aplikasi WHERE platform = $1",
     )
     .bind(&platform)
@@ -267,16 +352,20 @@ async fn cek(
         .into_iter()
         .filter_map(|r| parse_versi(&r.1).map(|v| (v, r)))
         .max_by_key(|(v, _)| *v);
-    let Some((v, (id, versi, nama, sha, ttd, catatan, tgl))) = terbaru else {
+    let Some((v, (id, versi, nama, sha, ttd, catatan, tgl, luar))) = terbaru else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
     if v <= skrg {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let url = format!(
-        "{}/api/v1/pembaruan/berkas/{id}/{nama}",
-        alamat_dasar(&headers)
-    );
+    let url = if luar.is_empty() {
+        format!(
+            "{}/api/v1/pembaruan/berkas/{id}/{nama}",
+            alamat_dasar(&headers)
+        )
+    } else {
+        luar
+    };
     Ok(Json(
         json!({ "version": versi, "notes": catatan, "pub_date": tgl, "url": url,
                     "signature": ttd, "sha256": sha }),
@@ -289,15 +378,18 @@ async fn unduh(
     State(s): State<AppState>,
     Path((id, nama)): Path<(i64, String)>,
 ) -> Result<Response, ApiError> {
-    let baris: Option<(String, String, String, i64)> = sqlx::query_as(
-        "SELECT versi, platform, nama_berkas, ukuran FROM rilis_aplikasi WHERE id = $1",
+    let baris: Option<(String, String, String, i64, String)> = sqlx::query_as(
+        "SELECT versi, platform, nama_berkas, ukuran, url_luar FROM rilis_aplikasi WHERE id = $1",
     )
     .bind(id)
     .fetch_optional(&s.db)
     .await?;
-    let (versi, platform, nama_db, ukuran) = baris.ok_or(TIDAK_DITEMUKAN)?;
+    let (versi, platform, nama_db, ukuran, luar) = baris.ok_or(TIDAK_DITEMUKAN)?;
     if nama != nama_db {
         return Err(TIDAK_DITEMUKAN);
+    }
+    if !luar.is_empty() {
+        return Ok(axum::response::Redirect::to(&luar).into_response());
     }
     let berkas = tokio::fs::File::open(folder().join(format!("{versi}-{platform}-{nama_db}")))
         .await
@@ -335,6 +427,7 @@ pub fn routes() -> Router<AppState> {
                 .post(unggah)
                 .layer(DefaultBodyLimit::max(MAKS_BERKAS + 1024)),
         )
+        .route("/admin/pembaruan/tautan", axum::routing::post(tautan))
         .route("/admin/pembaruan/{id}", delete(hapus))
         .route("/pembaruan/{target}/{arch}/{versi}", get(cek))
         .route("/pembaruan/berkas/{id}/{nama}", get(unduh))
@@ -535,6 +628,70 @@ mod tests {
             .await
             .0,
             StatusCode::NOT_FOUND
+        );
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn rilis_lewat_tautan(db: PgPool) {
+        buat_user(&db, "admin@x.id", "superadmin").await;
+        buat_user(&db, "p@x.id", "owner").await;
+        let (admin, owner) = (masuk(&db, "admin@x.id").await, masuk(&db, "p@x.id").await);
+        let app = app_tes(&db);
+        let url = "https://gitlab.com/x/-/releases/v0.8.0/UsahaKu_0.8.0.AppImage";
+        let daftar = |c: &str, isi: Value| {
+            let (app, c) = (app.clone(), c.to_string());
+            async move { kirim_ke(app, "POST", "/api/v1/admin/pembaruan/tautan", isi, Some(&c)).await }
+        };
+        let isi = json!({ "versi": "0.8.0", "platform": "linux-x86_64", "url": url, "tanda_tangan": "SIG" });
+        assert_eq!(daftar(&owner, isi.clone()).await.0, StatusCode::FORBIDDEN);
+        for buruk in [
+            json!({ "versi": "0.8.0", "platform": "linux-x86_64", "url": "http://x/a", "tanda_tangan": "S" }),
+            json!({ "versi": "0.8.0", "platform": "linux-x86_64", "url": url }),
+            json!({ "versi": "0.8", "platform": "linux-x86_64", "url": url, "tanda_tangan": "S" }),
+        ] {
+            assert_eq!(
+                daftar(&admin, buruk).await.0,
+                StatusCode::UNPROCESSABLE_ENTITY
+            );
+        }
+        let (st, _, b) = daftar(&admin, isi).await;
+        assert_eq!(st, StatusCode::OK);
+        let id = b["data"]["id"].as_i64().unwrap();
+        // Cek versi mengirim URL luar apa adanya, tanda tangan dari server.
+        let (st, _, b) = kirim_ke(
+            app.clone(),
+            "GET",
+            "/api/v1/pembaruan/linux/x86_64/0.7.0",
+            json!({}),
+            None,
+        )
+        .await;
+        assert_eq!(
+            (st, b["url"].as_str(), b["signature"].as_str()),
+            (StatusCode::OK, Some(url), Some("SIG"))
+        );
+        // Unduhan lewat server dialihkan.
+        let (st, h, _) = kirim_ke(
+            app.clone(),
+            "GET",
+            &format!("/api/v1/pembaruan/berkas/{id}/UsahaKu_0.8.0.AppImage"),
+            json!({}),
+            None,
+        )
+        .await;
+        assert!(st.is_redirection());
+        assert_eq!(h[header::LOCATION], url);
+        let (_, _, l) = kirim_ke(
+            app,
+            "GET",
+            "/api/v1/admin/pembaruan",
+            json!({}),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(
+            (l["data"][0]["luar"].as_bool(), l["data"][0]["url"].as_str()),
+            (Some(true), Some(url))
         );
     }
 
