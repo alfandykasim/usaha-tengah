@@ -14,6 +14,7 @@ mod kredensial;
 mod landing;
 mod laporan;
 mod lisensi;
+mod metrik;
 mod paket;
 mod pantau;
 mod pengaturan;
@@ -278,6 +279,7 @@ async fn main() {
     tracing::info!("mendengarkan di port {port}");
     tokio::spawn(ringkasan::jalankan(state.clone()));
     tokio::spawn(sistem::simpan_log(state.db.clone(), log_rx));
+    tokio::spawn(metrik::jalankan(state.db.clone()));
     tracing::info!("UsahaCentrall {} berjalan", env!("CARGO_PKG_VERSION"));
     axum::serve(
         listener,
