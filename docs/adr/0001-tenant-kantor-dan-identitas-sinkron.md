@@ -40,7 +40,7 @@ Token yang tinggal < 14 hari muncul di **Perlu perhatian** dan di email ringkasa
 Server **mengizinkannya**: ikatan dicatat per kantor (`ikatan_sinkron.kantor_id` kunci utama), jadi satu sumber boleh terikat ke kantor di tenant 1 dan kantor di tenant 2. Konsekuensinya:
 - Data tersimpan **dua salinan terpisah**, satu per kantor.
 - Laporan gabungan akun yang memegang kedua tenant itu menghitung **dua kali** (data memang ada dua).
-- Dari pembacaan kode desktop, aplikasi menyimpan satu set kredensial sinkron per database, jadi pengiriman ke dua tenant tidak berjalan bersamaan; memasang kredensial tenant 2 menggantikan tenant 1. **Belum diuji.**
+- Desktop menyimpan **satu set kredensial sinkron per database** (diperiksa di UsahaKu 0.7.16, `crates/core/src/central.rs`): menghubungkan ke tenant/kantor lain **menggantikan** sambungan lama dan mengosongkan kursor kirim, sehingga seluruh data dikirim ulang ke kantor baru. Jadi satu database tidak pernah mengirim ke dua tenant bersamaan; "dua salinan" hanya terjadi bila database itu dulu pernah terhubung ke tenant pertama. Belum diuji end-to-end.
 
 Gunakan satu database per kantor fisik. Duplikat hanya bila disengaja.
 
@@ -49,9 +49,17 @@ Gunakan satu database per kantor fisik. Duplikat hanya bila disengaja.
 - **Asal data dari isi permintaan** (`kantor_id` di body): bisa dipalsukan, jadi ditolak.
 - **Satu token untuk seluruh tenant:** tidak bisa membedakan kantor dan sulit dicabut per komputer.
 
+## Perilaku desktop saat token ditolak
+Diperiksa dari kode UsahaKu 0.7.16 (commit `c4fdaca`, `crates/core/src/central_push.rs`, `src-tauri/src/central.rs`, `ui/app.js`):
+- Server menjawab `401` (token kedaluwarsa/dicabut, Secret Key salah, atau tenant nonaktif) → pengiriman berhenti **tanpa memajukan kursor**: tidak ada data yang hilang, semuanya terkirim setelah token diganti.
+- Desktop mencoba lagi **tiap 30 detik** dengan token yang sama sampai diganti (server menerima satu `401` per putaran).
+- Pesannya ("Token kantor ditolak server pusat… Minta Personal Token baru…") hanya tampil di kartu **Pengaturan → Server pusat** dengan label *Perlu diperiksa*. Kasir tidak mendapat pemberitahuan di layar kerja.
+- Desktop **tidak tahu tanggal berakhir Personal Token** (yang disimpan `central_expires` adalah masa lisensi), jadi tidak ada peringatan sebelum token habis di sisi desktop. Peringatan dini hanya ada di server: **Perlu perhatian** dan email ringkasan harian (< 14 hari).
+- `403 KANTOR_NONAKTIF` bukan galat di desktop: hanya ping `hubungkan` yang dikirim sampai kantor aktif lagi.
+
 ## Celah yang diketahui (belum dikerjakan)
 - Tidak ada pengaman yang menolak **satu sumber di dua kantor dalam satu akun** (mencegah laporan ganda tanpa sengaja).
-- Perilaku desktop saat token habis (pesan ke kasir) ada di repo UsahaKu dan belum diperiksa.
+- Token habis tidak terlihat oleh kasir dan tidak diperingatkan sebelumnya di desktop (lihat bagian di atas). Usulan: server menambahkan `token_berakhir` ke respons `/sinkron/status` (aditif, tanpa versi API baru) dan desktop menampilkan spanduk di layar kerja saat < 14 hari atau saat `401` — Issue pasangan alfandy/usahaku#137.
 - Pengiriman satu database ke dua tenant belum pernah diuji end-to-end.
 
 ## Rujukan
