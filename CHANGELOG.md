@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.10 — 2026-12-17
+
 - **Tabel absensi, gaji, dan purchase order diterima (#145):** dependensi `usahaku-protocol` naik ke 0.4.0 (52 tabel sinkron: `attendance`, `payslips`, `purchase_orders`, `purchase_order_items`). Data UsahaKu 0.7.16 tersinkron dan terlihat di menu **Semua data**. Pasangan alfandy/usahaku#134.
 - Cadangan database otomatis harian (7 terakhir, bisa diunduh di tab Cadangan) dan email peringatan ke superadmin saat ada galat server atau CPU/memori/disk di atas garis bahaya selama 3 menit; jeda 1 jam per jenis (#144).
 
