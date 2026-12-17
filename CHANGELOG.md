@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- Klien Postgres untuk cadangan dan pemulihan mengikuti versi database yang tersambung: versi mayor yang sama (mis. server 17 → pg_dump 17), bila tidak ada versi terdekat yang lebih baru (#142).
+
 ## 0.0.8 — 2026-12-17
 
 - Unduh cadangan tidak lagi gagal (503) bila `pg_dump` di PATH lebih tua dari server Postgres: server memakai klien versi tertinggi di `/usr/lib/postgresql/*/bin`. Unduhan cadangan dan `.log` lewat tombol sehingga galat tampil sebagai pesan, bukan halaman galat browser. Tab Log diberi paginasi 25 baris (#140).

@@ -313,14 +313,26 @@ async fn hapus_log(
     Ok(ok(json!({ "dihapus": n })))
 }
 
-/// Biner klien Postgres versi tertinggi di `/usr/lib/postgresql/<versi>/bin` (Debian/Ubuntu), selain itu dari PATH.
-/// pg_dump menolak server yang lebih baru darinya, dan PATH sering menunjuk versi lama.
-fn alat_pg(nama: &str) -> std::path::PathBuf {
-    pilih_alat(std::path::Path::new("/usr/lib/postgresql"), nama)
+/// Biner klien Postgres yang cocok dengan versi mayor database tersambung, dari `/usr/lib/postgresql/<versi>/bin`
+/// (Debian/Ubuntu): versi sama bila ada, lalu versi terdekat yang lebih baru (pg_dump menolak server yang lebih baru
+/// darinya), lalu versi tertinggi; tanpa direktori itu dari PATH.
+async fn alat_pg(db: &sqlx::PgPool, nama: &str) -> std::path::PathBuf {
+    let server: Option<i32> =
+        sqlx::query_scalar("SELECT current_setting('server_version_num')::int / 10000")
+            .fetch_one(db)
+            .await
+            .ok();
+    let bin = pilih_alat(
+        std::path::Path::new("/usr/lib/postgresql"),
+        nama,
+        server.map(|v| v as u32),
+    );
+    tracing::info!(server_pg = server, alat = %bin.display(), "klien Postgres dipilih");
+    bin
 }
 
-fn pilih_alat(akar: &std::path::Path, nama: &str) -> std::path::PathBuf {
-    std::fs::read_dir(akar)
+fn pilih_alat(akar: &std::path::Path, nama: &str, server: Option<u32>) -> std::path::PathBuf {
+    let ada: Vec<(u32, std::path::PathBuf)> = std::fs::read_dir(akar)
         .into_iter()
         .flatten()
         .flatten()
@@ -329,8 +341,13 @@ fn pilih_alat(akar: &std::path::Path, nama: &str) -> std::path::PathBuf {
             let bin = d.path().join("bin").join(nama);
             bin.is_file().then_some((versi, bin))
         })
-        .max_by_key(|(v, _)| *v)
-        .map_or_else(|| nama.into(), |(_, b)| b)
+        .collect();
+    let s = server.unwrap_or(u32::MAX);
+    ada.iter()
+        .filter(|(v, _)| *v >= s)
+        .min_by_key(|(v, _)| *v)
+        .or_else(|| ada.iter().max_by_key(|(v, _)| *v))
+        .map_or_else(|| nama.into(), |(_, b)| b.clone())
 }
 
 /// Cadangan penuh (`pg_dump` format custom) untuk diunduh; pulihkan dengan `pg_restore` (docs/operasi.md).
@@ -346,7 +363,7 @@ async fn cadangan(
         "Cadangan database gagal dibuat. Lihat log sistem untuk rinciannya.",
     );
     let url = std::env::var("DATABASE_URL").map_err(|_| TIDAK_TERSEDIA)?;
-    let hasil = tokio::process::Command::new(alat_pg("pg_dump"))
+    let hasil = tokio::process::Command::new(alat_pg(&s.db, "pg_dump").await)
         .args([
             "--format=custom",
             "--no-owner",
@@ -456,7 +473,7 @@ async fn pulihkan(
     // pg_restore mengubah dump menjadi SQL; psql menjalankannya dalam satu transaksi setelah skema `public`
     // dikosongkan, sehingga tabel dari versi lebih baru tidak tertinggal dan migrasi bisa jalan ulang.
     // COMMIT hanya dikirim bila pg_restore selesai tanpa galat: dump terpotong/rusak → psql dihentikan → rollback.
-    let mut baca = tokio::process::Command::new(alat_pg("pg_restore"))
+    let mut baca = tokio::process::Command::new(alat_pg(&s.db, "pg_restore").await)
         .args(["--no-owner", "--no-privileges", "--file=-"])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -464,7 +481,7 @@ async fn pulihkan(
         .kill_on_drop(true)
         .spawn()
         .map_err(jalankan)?;
-    let mut tulis = tokio::process::Command::new(alat_pg("psql"))
+    let mut tulis = tokio::process::Command::new(alat_pg(&s.db, "psql").await)
         .args([
             "--no-psqlrc",
             "--quiet",
@@ -769,17 +786,36 @@ mod tests {
     }
 
     #[test]
-    fn alat_pg_memilih_versi_tertinggi() {
+    fn alat_pg_mengikuti_versi_database() {
         let akar = std::env::temp_dir().join(format!("pg-alat-{}", std::process::id()));
-        for v in ["9", "16", "18", "abc"] {
+        for v in ["9", "16", "17", "18", "abc"] {
             std::fs::create_dir_all(akar.join(v).join("bin")).unwrap();
         }
-        for v in ["9", "16"] {
+        for v in ["9", "16", "17", "18"] {
             std::fs::write(akar.join(v).join("bin/pg_dump"), "").unwrap();
         }
-        // 18 tanpa pg_dump dilewati.
-        assert_eq!(pilih_alat(&akar, "pg_dump"), akar.join("16/bin/pg_dump"));
-        assert_eq!(pilih_alat(&akar, "psql"), std::path::PathBuf::from("psql"));
+        let p = |v: &str| akar.join(v).join("bin/pg_dump");
+        assert_eq!(
+            pilih_alat(&akar, "pg_dump", Some(17)),
+            p("17"),
+            "versi sama"
+        );
+        std::fs::remove_file(p("17")).unwrap();
+        assert_eq!(
+            pilih_alat(&akar, "pg_dump", Some(17)),
+            p("18"),
+            "terdekat lebih baru"
+        );
+        assert_eq!(
+            pilih_alat(&akar, "pg_dump", Some(19)),
+            p("18"),
+            "tidak ada yang cukup baru"
+        );
+        assert_eq!(pilih_alat(&akar, "pg_dump", None), p("18"));
+        assert_eq!(
+            pilih_alat(&akar, "psql", Some(17)),
+            std::path::PathBuf::from("psql")
+        );
         std::fs::remove_dir_all(&akar).unwrap();
     }
 
