@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.12 — 2026-12-17
+
 - **Pembaruan aplikasi** (#150): superadmin mengunggah installer Linux, Windows, dan Android lewat menu **Pembaruan aplikasi**; endpoint publik `GET /api/v1/pembaruan/{target}/{arch}/{versi}` (format updater Tauri) dan unduhan berkas dilayani dari folder `PEMBARUAN_DIR` (volume `/data/pembaruan` di Docker). Kontrak: `docs/api/pembaruan.md`.
 
 ## 0.0.11 — 2026-12-17
