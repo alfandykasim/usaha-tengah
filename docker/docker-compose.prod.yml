@@ -9,6 +9,7 @@ services:
     environment:
       PORT: "3000"   # port di dalam container; PORT di .env hanya mengatur port di host
       DATABASE_URL: postgresql://usaha:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@db:5432/usaha
+    volumes: [pembaruan:/data/pembaruan]
     depends_on:
       db:
         condition: service_healthy
@@ -49,3 +50,4 @@ services:
         condition: service_healthy
 volumes:
   pgdata:
+  pembaruan:

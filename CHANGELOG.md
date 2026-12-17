@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Pembaruan aplikasi** (#150): superadmin mengunggah installer Linux, Windows, dan Android lewat menu **Pembaruan aplikasi**; endpoint publik `GET /api/v1/pembaruan/{target}/{arch}/{versi}` (format updater Tauri) dan unduhan berkas dilayani dari folder `PEMBARUAN_DIR` (volume `/data/pembaruan` di Docker). Kontrak: `docs/api/pembaruan.md`.
+
 ## 0.0.11 — 2026-12-17
 
 - `GET /api/v2/sinkron/status` kini menyertakan `token_berakhir` (masa berlaku Personal Token yang dipakai, `null` bila tanpa batas) agar desktop bisa memperingatkan kasir sebelum token habis; aditif, klien lama tidak terpengaruh (#148, pasangan alfandy/usahaku#137).
