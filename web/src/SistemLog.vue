@@ -15,6 +15,9 @@ import { api } from '@/lib/api'
 import { konfirmasi } from '@/lib/konfirmasi'
 import { useMuat } from '@/lib/muat'
 import { useParam } from '@/lib/rute'
+import { usePaginasi } from '@/lib/paginasi'
+import { toastGalat } from '@/lib/toast'
+import Paginasi from './components/Paginasi.vue'
 
 // Pemantauan production tanpa terminal: status, grafik langsung, log, database, dan cadangan. Status & log dimuat ulang tiap 30 detik.
 interface Status {
@@ -143,6 +146,31 @@ const cap = (w: string) => {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
 }
+const { halaman: halLog, tampil: barisHal, total: totalLog } = usePaginasi(baris, 25, 'hal')
+
+// Unduh lewat fetch (bukan tautan) supaya galat server tampil sebagai toast, bukan halaman galat browser.
+const mengunduh = ref('')
+async function unduh(path: string, cadangan: string) {
+  mengunduh.value = path
+  try {
+    const r = await fetch(`/api/v1${path}`, { credentials: 'same-origin' })
+    if (!r.ok) {
+      const j = await r.json().catch(() => null)
+      toastGalat(j?.error?.pesan ?? `Unduhan gagal (kode ${r.status}).`)
+      return
+    }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(await r.blob())
+    a.download = r.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] ?? cadangan
+    a.click()
+    URL.revokeObjectURL(a.href)
+  } catch {
+    toastGalat('Server tidak terjangkau. Pastikan server berjalan.')
+  } finally {
+    mengunduh.value = ''
+  }
+}
+
 const kolom = [
   { label: 'Waktu', value: (b: BarisLog) => new Date(b.waktu).toLocaleString('id-ID') },
   { label: 'Tingkat', value: (b: BarisLog) => b.tingkat },
@@ -242,12 +270,12 @@ async function hapus() {
           <Bidang label="Tingkat"><SelectDropdown v-model="tingkat" :options="opsiTingkat" mandatory-selected aria-label="Tingkat log" /></Bidang>
           <Bidang label="Cari"><input v-model.lazy="cari" type="search" placeholder="Cari pesan, lalu Enter" class="isian" /></Bidang>
           <TombolEkspor :nama="`log-${sumber}`" :kolom="kolom" :baris="baris" />
-          <a href="/api/v1/admin/sistem/log/berkas" download data-testid="unduh-log" class="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold hover:bg-muted"><Download :size="18" aria-hidden="true" />Unduh .log</a>
+          <Button hierarchy="secondary" :prefix-icon="Download" :disabled="!!mengunduh" data-testid="unduh-log" @click="unduh('/admin/sistem/log/berkas', 'usaha-pusat.log')">{{ mengunduh === '/admin/sistem/log/berkas' ? 'Mengunduh…' : 'Unduh .log' }}</Button>
           <Button v-if="sumber === 'tersimpan'" hierarchy="secondary" :prefix-icon="Trash2" data-testid="hapus-log" @click="hapus">Hapus log</Button>
         </div>
         <KartuData :memuat="!log.data.value && !log.galat.value" :kosong="!!log.data.value && !baris.length" pesan-kosong="Tidak ada log. Server berjalan tanpa galat.">
           <ul class="divide-y font-mono text-xs" aria-label="Baris log">
-            <li v-for="(b, i) in baris" :key="`${b.id ?? i}${b.waktu}`">
+            <li v-for="(b, i) in barisHal" :key="`${b.id ?? i}${b.waktu}`">
               <button type="button" class="flex w-full items-start gap-2 px-4 py-2.5 text-left hover:bg-muted focus-visible:bg-muted" :aria-label="`Rincian log ${b.tingkat} ${cap(b.waktu)}: ${b.pesan}`" data-testid="baris-log" @click="rinci = b">
                 <Badge :variant="warna(b.tingkat)" size="sm" class="shrink-0">{{ b.tingkat }}</Badge>
                 <span class="min-w-0 flex-1 truncate"><span class="text-muted-foreground">[{{ cap(b.waktu) }}]</span> production.{{ b.tingkat }}: {{ b.pesan }}</span>
@@ -256,6 +284,7 @@ async function hapus() {
             </li>
           </ul>
         </KartuData>
+        <Paginasi v-model="halLog" :total="totalLog" :per-halaman="25" />
         <DetailLog v-if="rinci" :key="`${rinci.id ?? ''}${rinci.waktu}`" :baris="rinci" @tutup="rinci = null" />
       </section>
 
@@ -280,7 +309,7 @@ async function hapus() {
       <section v-else class="kartu flex flex-col gap-3 p-5" aria-labelledby="h-cadangan">
         <h2 id="h-cadangan" class="text-lg font-semibold">Cadangan database</h2>
         <p class="text-sm text-muted-foreground">Unduh salinan lengkap database (format <code>pg_dump</code>) dan simpan di tempat aman di luar server. Pulihkan lewat formulir di bawah. Setiap unduhan dan pemulihan dicatat di audit log.</p>
-        <div><a href="/api/v1/admin/sistem/cadangan" download data-testid="unduh-cadangan" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"><Download :size="18" aria-hidden="true" />Unduh cadangan database</a></div>
+        <div><Button :prefix-icon="Download" :disabled="!!mengunduh" data-testid="unduh-cadangan" @click="unduh('/admin/sistem/cadangan', 'usaha.dump')">{{ mengunduh === '/admin/sistem/cadangan' ? 'Membuat cadangan…' : 'Unduh cadangan database' }}</Button></div>
         <form class="mt-2 flex flex-col gap-3 border-t pt-4" data-testid="pulihkan" @submit.prevent="pulihkan">
           <h3 class="font-semibold">Pulihkan dari cadangan</h3>
           <p class="text-sm text-muted-foreground">Unggah file <code>.dump</code> dari tombol di atas. <strong class="text-red-700 dark:text-red-400">Seluruh data sekarang diganti</strong> isi cadangan dalam satu transaksi: bila file rusak, database tidak berubah. Pengguna mungkin perlu masuk lagi.</p>
