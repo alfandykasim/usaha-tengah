@@ -33,30 +33,42 @@ use crate::{
 
 const MAKS_TERBARU: usize = 500;
 static TERBARU: LazyLock<Mutex<VecDeque<Value>>> = LazyLock::new(Mutex::default);
-static KIRIM: OnceLock<UnboundedSender<(String, String, String)>> = OnceLock::new();
+type Log = (String, String, String, Value);
+static KIRIM: OnceLock<UnboundedSender<Log>> = OnceLock::new();
 static MULAI: LazyLock<(Instant, String)> = LazyLock::new(|| (Instant::now(), waktu_kini()));
 
-fn waktu_kini() -> String {
+pub(crate) fn waktu_kini() -> String {
     time::OffsetDateTime::now_utc()
         .format(&time::format_description::well_known::Rfc3339)
         .unwrap_or_default()
 }
 
-struct Isi(String);
+/// Pesan dan field tracing dipisah: field (termasuk `jejak` panic) masuk konteks untuk tampilan detail.
+#[derive(Default)]
+struct Isi(String, serde_json::Map<String, Value>);
 impl tracing::field::Visit for Isi {
     fn record_debug(&mut self, f: &Field, v: &dyn std::fmt::Debug) {
         if f.name() == "message" {
-            self.0.insert_str(0, &format!("{v:?}"));
+            self.0 = format!("{v:?}");
         } else {
-            self.0.push_str(&format!(" {}={v:?}", f.name()));
+            self.1.insert(f.name().into(), json!(format!("{v:?}")));
         }
     }
     fn record_str(&mut self, f: &Field, v: &str) {
         if f.name() == "message" {
-            self.0.insert_str(0, v);
+            self.0 = v.into();
         } else {
-            self.0.push_str(&format!(" {}={v}", f.name()));
+            self.1.insert(f.name().into(), json!(v));
         }
+    }
+    fn record_i64(&mut self, f: &Field, v: i64) {
+        self.1.insert(f.name().into(), json!(v));
+    }
+    fn record_u64(&mut self, f: &Field, v: u64) {
+        self.1.insert(f.name().into(), json!(v));
+    }
+    fn record_bool(&mut self, f: &Field, v: bool) {
+        self.1.insert(f.name().into(), json!(v));
     }
 }
 
@@ -69,49 +81,59 @@ impl<S: Subscriber> Layer<S> for LapisanLog {
         if *m.level() > Level::INFO || m.target().starts_with("sqlx::query") {
             return;
         }
-        let mut isi = Isi(String::new());
+        let mut isi = Isi::default();
         event.record(&mut isi);
-        let (tingkat, sumber) = (m.level().to_string(), m.target().to_string());
+        if let (Some(f), Some(l)) = (m.file(), m.line()) {
+            isi.1.insert("lokasi".into(), json!(format!("{f}:{l}")));
+        }
+        let (tingkat, sumber, konteks) = (
+            m.level().to_string(),
+            m.target().to_string(),
+            Value::Object(isi.1),
+        );
         if let Ok(mut d) = TERBARU.lock() {
             if d.len() >= MAKS_TERBARU {
                 d.pop_front();
             }
-            d.push_back(json!({ "waktu": waktu_kini(), "tingkat": tingkat, "sumber": sumber, "pesan": isi.0 }));
+            d.push_back(json!({ "waktu": waktu_kini(), "tingkat": tingkat, "sumber": sumber, "pesan": isi.0, "konteks": konteks }));
         }
         if *m.level() <= Level::WARN {
             if let Some(k) = KIRIM.get() {
-                let _ = k.send((tingkat, sumber, isi.0));
+                let _ = k.send((tingkat, sumber, isi.0, konteks));
             }
         }
     }
 }
 
 /// Dipanggil sekali saat start, sebelum tracing dipasang; penerimanya diberikan ke `simpan_log`.
-pub fn saluran() -> UnboundedReceiver<(String, String, String)> {
+pub fn saluran() -> UnboundedReceiver<Log> {
     LazyLock::force(&MULAI);
     let (tx, rx) = unbounded_channel();
     let _ = KIRIM.set(tx);
     // Panic juga tercatat, bukan hanya di stdout.
     let bawaan = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        tracing::error!(target: "panic", "{info}");
+        let jejak = std::backtrace::Backtrace::force_capture().to_string();
+        tracing::error!(target: "panic", jejak, "{info}");
         bawaan(info);
     }));
     rx
 }
 
 /// Penulis latar belakang. Galatnya hanya ke stderr (bukan tracing) supaya tidak berputar.
-pub async fn simpan_log(db: sqlx::PgPool, mut rx: UnboundedReceiver<(String, String, String)>) {
+pub async fn simpan_log(db: sqlx::PgPool, mut rx: UnboundedReceiver<Log>) {
     let mut n = 0u32;
-    while let Some((tingkat, sumber, pesan)) = rx.recv().await {
+    while let Some((tingkat, sumber, pesan, konteks)) = rx.recv().await {
         let pesan: String = pesan.chars().take(4000).collect();
-        if let Err(e) =
-            sqlx::query("INSERT INTO log_sistem (tingkat, sumber, pesan) VALUES ($1, $2, $3)")
-                .bind(&tingkat)
-                .bind(&sumber)
-                .bind(&pesan)
-                .execute(&db)
-                .await
+        if let Err(e) = sqlx::query(
+            "INSERT INTO log_sistem (tingkat, sumber, pesan, konteks) VALUES ($1, $2, $3, $4)",
+        )
+        .bind(&tingkat)
+        .bind(&sumber)
+        .bind(&pesan)
+        .bind(&konteks)
+        .execute(&db)
+        .await
         {
             eprintln!("gagal menyimpan log: {e}");
         }
@@ -124,7 +146,7 @@ pub async fn simpan_log(db: sqlx::PgPool, mut rx: UnboundedReceiver<(String, Str
     }
 }
 
-fn memori_mb() -> Option<f64> {
+pub(crate) fn memori_mb() -> Option<f64> {
     let s = std::fs::read_to_string("/proc/self/status").ok()?;
     let kb: f64 = s
         .lines()
@@ -149,7 +171,13 @@ async fn status(State(s): State<AppState>, _: Superadmin) -> Result<Json<Value>,
              'kantor', (SELECT count(*) FROM kantor), 'data_sinkron', (SELECT count(*) FROM data_sinkron),
              'audit_log', (SELECT count(*) FROM audit_log)),
            'galat_24_jam', (SELECT count(*) FROM log_sistem WHERE tingkat = 'ERROR' AND waktu > now() - interval '24 hours'),
-           'peringatan_24_jam', (SELECT count(*) FROM log_sistem WHERE tingkat = 'WARN' AND waktu > now() - interval '24 hours'))",
+           'peringatan_24_jam', (SELECT count(*) FROM log_sistem WHERE tingkat = 'WARN' AND waktu > now() - interval '24 hours'),
+           'koneksi_maks', current_setting('max_connections')::int,
+           'kueri_lama', (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND state = 'active' AND now() - query_start > interval '5 seconds'),
+           'cache_hit', (SELECT round(100.0 * sum(blks_hit) / nullif(sum(blks_hit) + sum(blks_read), 0), 1) FROM pg_stat_database WHERE datname = current_database()),
+           'tabel_terbesar', (SELECT COALESCE(json_agg(t), '[]'::json) FROM (
+             SELECT relname AS nama, pg_size_pretty(pg_total_relation_size(relid)) AS ukuran, n_live_tup AS baris
+             FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 8) t))",
     )
     .fetch_one(&s.db)
     .await?;
@@ -180,9 +208,9 @@ async fn log(
         .filter(|c| !c.is_empty());
     let tersimpan: Value = sqlx::query_scalar(
         "SELECT COALESCE(json_agg(json_build_object('id', id, 'waktu', to_char(waktu AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),
-                  'tingkat', tingkat, 'sumber', sumber, 'pesan', pesan) ORDER BY id DESC), '[]'::json)
+                  'tingkat', tingkat, 'sumber', sumber, 'pesan', pesan, 'konteks', konteks - 'jejak', 'ada_jejak', konteks ? 'jejak') ORDER BY id DESC), '[]'::json)
          FROM (SELECT * FROM log_sistem WHERE ($1::text IS NULL OR tingkat = $1)
-               AND ($2::text IS NULL OR pesan ILIKE '%' || $2 || '%' OR sumber ILIKE '%' || $2 || '%')
+               AND ($2::text IS NULL OR pesan ILIKE '%' || $2 || '%' OR sumber ILIKE '%' || $2 || '%' OR konteks::text ILIKE '%' || $2 || '%')
                ORDER BY id DESC LIMIT 300) x",
     )
     .bind(&tingkat)
@@ -194,6 +222,72 @@ async fn log(
         .map(|d| d.iter().rev().cloned().collect())
         .unwrap_or_default();
     Ok(ok(json!({ "tersimpan": tersimpan, "terbaru": terbaru })))
+}
+
+const SQL_ENTRI: &str = "SELECT json_build_object('id', id, 'waktu', to_char(waktu AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),
+    'tingkat', tingkat, 'sumber', sumber, 'pesan', pesan, 'konteks', konteks)
+    FROM log_sistem WHERE $1::bigint IS NULL OR id = $1 ORDER BY id";
+
+/// Satu entri log lengkap, termasuk jejak panic.
+async fn detail_log(
+    State(s): State<AppState>,
+    _: Superadmin,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> Result<Json<Value>, ApiError> {
+    let v: Option<Value> = sqlx::query_scalar(SQL_ENTRI)
+        .bind(Some(id))
+        .fetch_optional(&s.db)
+        .await?;
+    v.map(ok).ok_or(ApiError::new(
+        StatusCode::NOT_FOUND,
+        "TIDAK_DITEMUKAN",
+        "Log tidak ditemukan.",
+    ))
+}
+
+/// Satu baris log gaya Laravel: `[Y-m-d H:i:s] production.TINGKAT: pesan {konteks}` lalu jejak (bila ada).
+fn baris_laravel(e: &Value) -> String {
+    let waktu = e["waktu"]
+        .as_str()
+        .unwrap_or_default()
+        .replace('T', " ")
+        .replace('Z', "");
+    let mut k = e["konteks"].as_object().cloned().unwrap_or_default();
+    let jejak = k.remove("jejak");
+    let mut s = format!(
+        "[{waktu}] production.{}: {} {} {{\"sumber\":{}}}\n",
+        e["tingkat"].as_str().unwrap_or_default(),
+        e["pesan"].as_str().unwrap_or_default(),
+        Value::Object(k),
+        json!(e["sumber"]),
+    );
+    if let Some(j) = jejak.as_ref().and_then(Value::as_str) {
+        s.push_str("[stacktrace]\n");
+        s.push_str(j);
+        s.push('\n');
+    }
+    s
+}
+
+/// Unduh log tersimpan (30 hari) sebagai file teks berformat Laravel, terbaru di bawah.
+async fn berkas_log(State(s): State<AppState>, _: Superadmin) -> Result<Response, ApiError> {
+    let isi: Vec<Value> = sqlx::query_scalar(SQL_ENTRI)
+        .bind(None::<i64>)
+        .fetch_all(&s.db)
+        .await?;
+    let teks: String = isi.iter().map(baris_laravel).collect();
+    Ok((
+        [
+            (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"usaha-pusat.log\"",
+            ),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        teks,
+    )
+        .into_response())
 }
 
 async fn hapus_log(
@@ -458,6 +552,9 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/sistem/status", get(status))
         .route("/admin/sistem/log", get(log).delete(hapus_log))
+        .route("/admin/sistem/log/berkas", get(berkas_log))
+        .route("/admin/sistem/log/{id}", get(detail_log))
+        .route("/admin/sistem/metrik", get(crate::metrik::metrik))
         .route("/admin/sistem/cadangan", get(cadangan))
         .route("/admin/sistem/pulihkan", post(pulihkan))
 }
@@ -557,6 +654,9 @@ mod tests {
         assert_eq!(b["data"]["versi"], env!("CARGO_PKG_VERSION"));
         assert_eq!(b["data"]["database"]["galat_24_jam"], 1);
         assert_eq!(b["data"]["database"]["baris"]["pengguna"], 2);
+        assert!(b["data"]["database"]["tabel_terbesar"]
+            .as_array()
+            .is_some_and(|t| !t.is_empty()));
         let (_, _, b) = kirim(
             &db,
             "GET",
@@ -570,6 +670,70 @@ mod tests {
             (isi.len(), isi[0]["sumber"].as_str()),
             (1, Some("usaha_pusat::api"))
         );
+        let id = isi[0]["id"].as_i64().unwrap();
+        sqlx::query(
+            "UPDATE log_sistem SET konteks = '{\"jejak\":\"0: main\",\"kode\":7}' WHERE id = $1",
+        )
+        .bind(id)
+        .execute(&db)
+        .await
+        .unwrap();
+        let (_, _, b) = kirim(
+            &db,
+            "GET",
+            "/api/v1/admin/sistem/log?tingkat=ERROR",
+            json!(null),
+            Some(&admin),
+        )
+        .await;
+        let e = &b["data"]["tersimpan"][0];
+        assert_eq!(
+            (e["ada_jejak"].as_bool(), e["konteks"].get("jejak")),
+            (Some(true), None),
+            "jejak hanya di detail"
+        );
+        let (st, _, b) = kirim(
+            &db,
+            "GET",
+            &format!("/api/v1/admin/sistem/log/{id}"),
+            json!(null),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(
+            (st, b["data"]["konteks"]["jejak"].as_str()),
+            (StatusCode::OK, Some("0: main"))
+        );
+        let (st, _, _) = kirim(
+            &db,
+            "GET",
+            "/api/v1/admin/sistem/log/999999",
+            json!(null),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        let (st, _, b) = kirim(
+            &db,
+            "GET",
+            "/api/v1/admin/sistem/metrik",
+            json!(null),
+            Some(&admin),
+        )
+        .await;
+        assert_eq!(
+            (st, b["data"]["interval_detik"].as_u64()),
+            (StatusCode::OK, Some(5))
+        );
+        assert_eq!(b["data"]["seri"][0]["bahaya"], 85);
+        for path in ["log/berkas", "metrik", &format!("log/{id}")] {
+            let url = format!("/api/v1/admin/sistem/{path}");
+            assert_eq!(
+                kirim(&db, "GET", &url, json!(null), Some(&pemilik)).await.0,
+                StatusCode::FORBIDDEN,
+                "{path}"
+            );
+        }
         let (st, _, b) = kirim(
             &db,
             "DELETE",
@@ -585,6 +749,16 @@ mod tests {
     }
 
     #[test]
+    fn baris_laravel_berisi_tingkat_konteks_dan_jejak() {
+        let e = json!({"waktu": "2026-12-17T10:00:00Z", "tingkat": "ERROR", "sumber": "panic", "pesan": "boom",
+                       "konteks": {"jejak": "0: main\n1: run", "lokasi": "a.rs:3"}});
+        assert_eq!(
+            baris_laravel(&e),
+            "[2026-12-17 10:00:00] production.ERROR: boom {\"lokasi\":\"a.rs:3\"} {\"sumber\":\"panic\"}\n[stacktrace]\n0: main\n1: run\n"
+        );
+    }
+
+    #[test]
     fn lapisan_menyimpan_info_ke_memori_dan_peringatan_ke_saluran() {
         use tracing_subscriber::layer::SubscriberExt;
         let mut rx = saluran();
@@ -596,11 +770,13 @@ mod tests {
         });
         let terbaru = TERBARU.lock().unwrap();
         assert!(
-            terbaru.iter().any(|l| l["pesan"] == "server mulai kode=7"),
+            terbaru
+                .iter()
+                .any(|l| l["pesan"] == "server mulai" && l["konteks"]["kode"] == 7),
             "{terbaru:?}"
         );
         assert!(!terbaru.iter().any(|l| l["pesan"] == "tidak dicatat"));
-        let (tingkat, _, pesan) = rx.try_recv().unwrap();
+        let (tingkat, _, pesan, _) = rx.try_recv().unwrap();
         assert_eq!(
             (tingkat.as_str(), pesan.as_str()),
             ("WARN", "disk hampir penuh")
