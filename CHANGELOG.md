@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- ADR 0001 diperbarui dari pemeriksaan kode UsahaKu 0.7.16: perilaku desktop saat token ditolak (`401`) dan saat kredensial diganti ke tenant/kantor lain; celah token habis yang tidak terlihat kasir dicatat dengan Issue pasangan alfandy/usahaku#137 (#147).
+
 ## 0.0.10 — 2026-12-17
 
 - **Tabel absensi, gaji, dan purchase order diterima (#145):** dependensi `usahaku-protocol` naik ke 0.4.0 (52 tabel sinkron: `attendance`, `payslips`, `purchase_orders`, `purchase_order_items`). Data UsahaKu 0.7.16 tersinkron dan terlihat di menu **Semua data**. Pasangan alfandy/usahaku#134.
