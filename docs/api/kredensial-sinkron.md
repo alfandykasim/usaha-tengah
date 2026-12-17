@@ -29,7 +29,7 @@ Server mencocokkan kedua kredensial untuk usaha yang sama dan menetapkan kantor 
 | --- | --- | --- |
 | POST | `/api/v2/sinkron/hubungkan` | Validasi kredensial dan baca identitas usaha dan kantor. Badan `{}`. |
 | POST | `/api/v2/sinkron/push` | Format data, batas batch, versi skema, dan respons sama dengan [sinkron v1](sinkron.md). Autentikasi memakai kedua header di atas dan menyertakan `X-Skema-Versi`. Aplikasi wajib mengecualikan entri `shared_settings/license_serial` dari batch. Jika entri itu dikirim, server mengembalikan `422 SERIAL_DILARANG_DIKIRIM`. |
-| GET | `/api/v2/sinkron/status` | Format respons sama dengan v1, untuk kantor yang terikat pada token. |
+| GET | `/api/v2/sinkron/status` | Format respons sama dengan v1, untuk kantor yang terikat pada token, ditambah `token_berakhir` (RFC 3339 UTC, mis. `"2027-12-17T01:00:00Z"`; `null` bila token tanpa batas). Aditif: klien lama mengabaikannya. Desktop memakainya untuk memperingatkan kasir sebelum token habis (ADR 0001, alfandy/usahaku#137). |
 
 Respons hubungkan (`200`) juga berfungsi sebagai **ping**: `kantor.aktif` memberi tahu desktop apakah kantor ini boleh mengirim data. Kantor nonaktif tetap bisa memanggil `hubungkan` dan `status` (jawaban `200`, `aktif: false`), tetapi `push` ditolak `403 KANTOR_NONAKTIF`. Aplikasi desktop yang mendapat `aktif: false` (atau `403 KANTOR_NONAKTIF`) berhenti mengirim ke pusat tanpa mengganggu kasir; pemakaian lokal berjalan seperti biasa.
 

@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- `GET /api/v2/sinkron/status` kini menyertakan `token_berakhir` (masa berlaku Personal Token yang dipakai, `null` bila tanpa batas) agar desktop bisa memperingatkan kasir sebelum token habis; aditif, klien lama tidak terpengaruh (#148, pasangan alfandy/usahaku#137).
+
 - ADR 0001 diperbarui dari pemeriksaan kode UsahaKu 0.7.16: perilaku desktop saat token ditolak (`401`) dan saat kredensial diganti ke tenant/kantor lain; celah token habis yang tidak terlihat kasir dicatat dengan Issue pasangan alfandy/usahaku#137 (#147).
 
 ## 0.0.10 — 2026-12-17
