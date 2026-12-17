@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Tabel `promos` diterima (#138):** dependensi `usahaku-protocol` naik ke 0.3.0 (48 tabel sinkron). Promo & voucher dari UsahaKu 0.7.14 ikut tersinkron dan terlihat di menu **Semua data**. Pasangan alfandy/usahaku#128.
+
 ## 0.0.6 — 2026-12-17
 
 - Sakelar tema (ikon matahari/bulan) dan bahasa (ID/EN) di bilah atas panel dan halaman Masuk (#135).
