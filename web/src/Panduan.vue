@@ -164,8 +164,16 @@ defineEmits<{ tutup: [] }>()
           <li><strong>Aplikasi</strong>: identitas yang tampil di halaman Masuk, Landing page, sidebar, judul tab, dan ikon tab peramban. Isi <strong>Nama aplikasi</strong> (maksimal 60 karakter) dan <strong>Deskripsi singkat</strong> (maksimal 200 karakter), lalu <strong>Simpan</strong>. Untuk logo, tekan <strong>Unggah logo</strong> (atau <strong>Ganti logo</strong>) dan pilih berkas PNG, JPEG, WebP, atau SVG paling besar 512 KB. <strong>Hapus logo</strong> mengembalikan ikon bawaan.</li>
           <li><strong>Email (SMTP)</strong>: server email untuk atur ulang kata sandi lewat email dan ringkasan harian sekitar 07.00 WIB.</li>
         </ul>
-        <h3 class="font-medium">Sistem &amp; log: pulihkan dari cadangan</h3>
-        <p>Menu <strong>Sistem &amp; log</strong> menampilkan status server dan log, serta tombol unduh cadangan database (<code>.dump</code>). Untuk memulihkan, di bagian <strong>Pulihkan dari cadangan</strong> pilih berkas <code>.dump</code>, ketik <code>PULIHKAN</code>, tekan <strong>Pulihkan database</strong>, lalu setujui konfirmasinya. <strong>Seluruh data sekarang diganti</strong> isi cadangan dalam satu transaksi; data yang masuk setelah cadangan dibuat hilang, jadi unduh cadangan terbaru dulu bila ragu. Bila berkas rusak, database tidak berubah. Setelah dipulihkan, Anda mungkin perlu masuk lagi.</p>
+        <h3 class="font-medium">Sistem &amp; log</h3>
+        <p>Menu <strong>Sistem &amp; log</strong> dibagi lima tab:</p>
+        <ul class="list-disc pl-5">
+          <li><strong>Ringkasan</strong>: versi, waktu menyala, memori, dan jumlah galat/peringatan 24 jam.</li>
+          <li><strong>Grafik</strong>: CPU, memori, disk, dan koneksi database satu jam terakhir, diperbarui tiap 5 detik. Tekan <strong>Jeda</strong>/<strong>Putar</strong> untuk menghentikan atau melanjutkan. Garis <strong>hijau</strong> batas aman dan garis <strong>merah</strong> batas bahaya (CPU 60/85 %, memori 70/90 %, disk 75/90 %, koneksi database setengah/90 % batas). Nilai di atas garis merah perlu segera diperiksa.</li>
+          <li><strong>Log</strong>: log server bergaya Laravel (waktu, tingkat, pesan). Klik satu baris untuk melihat detail: konteks, lokasi kode, dan <em>stack trace</em> bila ada (misalnya panic). Tombol <strong>Unduh .log</strong> menyimpan berkas <code>usaha-pusat.log</code> untuk diperiksa atau dikirim ke pengembang.</li>
+          <li><strong>Database</strong>: versi, ukuran, koneksi (dan batasnya), kueri lama, rasio cache, dan tabel terbesar.</li>
+          <li><strong>Cadangan</strong>: unduh cadangan database (<code>.dump</code>) dan pulihkan dari cadangan.</li>
+        </ul>
+        <p>Untuk memulihkan, di tab <strong>Cadangan</strong> pilih berkas <code>.dump</code>, ketik <code>PULIHKAN</code>, tekan <strong>Pulihkan database</strong>, lalu setujui konfirmasinya. <strong>Seluruh data sekarang diganti</strong> isi cadangan dalam satu transaksi; data yang masuk setelah cadangan dibuat hilang, jadi unduh cadangan terbaru dulu bila ragu. Bila berkas rusak, database tidak berubah. Setelah dipulihkan, Anda mungkin perlu masuk lagi.</p>
         <figure><img src="/panduan/aplikasi.png" alt="Pengaturan sistem tab Aplikasi: isian Nama aplikasi dan Deskripsi singkat, tombol Simpan, serta bagian Logo dengan tombol Unggah logo" class="rounded border" /></figure>
       </section>
     </template>
