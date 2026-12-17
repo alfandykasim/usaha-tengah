@@ -59,7 +59,7 @@ Diperiksa dari kode UsahaKu 0.7.16 (commit `c4fdaca`, `crates/core/src/central_p
 
 ## Celah yang diketahui (belum dikerjakan)
 - Tidak ada pengaman yang menolak **satu sumber di dua kantor dalam satu akun** (mencegah laporan ganda tanpa sengaja).
-- Token habis tidak terlihat oleh kasir dan tidak diperingatkan sebelumnya di desktop (lihat bagian di atas). Usulan: server menambahkan `token_berakhir` ke respons `/sinkron/status` (aditif, tanpa versi API baru) dan desktop menampilkan spanduk di layar kerja saat < 14 hari atau saat `401` — Issue pasangan alfandy/usahaku#137.
+- Token habis tidak terlihat oleh kasir dan tidak diperingatkan sebelumnya di desktop (lihat bagian di atas). Server sudah mengirim `token_berakhir` di respons `GET /api/v2/sinkron/status` (aditif, sejak 0.0.11); tersisa di desktop: menampilkan spanduk di layar kerja saat < 14 hari atau saat `401` — Issue pasangan alfandy/usahaku#137.
 - Pengiriman satu database ke dua tenant belum pernah diuji end-to-end.
 
 ## Rujukan

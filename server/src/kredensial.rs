@@ -148,6 +148,8 @@ pub async fn backfill(db: &PgPool, key: &SinkronKey) -> Result<(), ApiError> {
 pub struct OfficeAccess {
     pub kantor_id: Uuid,
     identity: Value,
+    /// Masa berlaku Personal Token yang dipakai (RFC 3339 UTC), `None` bila tanpa batas.
+    pub token_berakhir: Option<String>,
 }
 
 impl FromRequestParts<AppState> for OfficeAccess {
@@ -170,10 +172,11 @@ impl FromRequestParts<AppState> for OfficeAccess {
         let secret = credential("x-secret-key")
             .filter(|s| s.len() == 64)
             .ok_or(INVALID)?;
-        let (tenant, kantor_id, encrypted, identity, _): (Uuid, Uuid, Vec<u8>, Value, bool) = sqlx::query_as(
+        let (tenant, kantor_id, encrypted, identity, token_berakhir): (Uuid, Uuid, Vec<u8>, Value, Option<String>) = sqlx::query_as(
             "SELECT t.id, k.id, t.secret_sinkron, json_build_object(
                 'tenant', json_build_object('id', t.id, 'nama', t.nama),
-                'kantor', json_build_object('id', k.id, 'nama', k.nama, 'aktif', k.aktif)), k.aktif
+                'kantor', json_build_object('id', k.id, 'nama', k.nama, 'aktif', k.aktif)),
+                to_char(p.berakhir AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
              FROM token_sinkron p JOIN kantor k ON k.id = p.kantor_id JOIN tenants t ON t.id = k.tenant_id
              WHERE p.hash = $1 AND p.dicabut_pada IS NULL AND (p.berakhir IS NULL OR p.berakhir > now()) AND t.aktif AND t.secret_sinkron IS NOT NULL",
         ).bind(sha256_hex(token)).fetch_optional(&state.db).await?.ok_or(INVALID)?;
@@ -214,6 +217,7 @@ impl FromRequestParts<AppState> for OfficeAccess {
         Ok(Self {
             kantor_id,
             identity,
+            token_berakhir,
         })
     }
 }
@@ -738,7 +742,14 @@ mod tests {
                 headers,
             )
         };
-        assert_eq!(from("database-satu-0123456789").await.0, StatusCode::OK);
+        let (status, _, body) = from("database-satu-0123456789").await;
+        assert_eq!(status, StatusCode::OK);
+        // Masa berlaku token (bawaan 365 hari) ikut dikirim agar desktop bisa memperingatkan lebih awal.
+        let berakhir: String = sqlx::query_scalar("SELECT to_char(berakhir AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM token_sinkron")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(body["data"]["token_berakhir"], berakhir.as_str());
         assert_eq!(from("database-satu-0123456789").await.0, StatusCode::OK);
         // Database lain (termasuk salinan di mesin berbeda) ditolak walau kredensial benar.
         let (status, _, body) = from("database-dua-0123456789").await;

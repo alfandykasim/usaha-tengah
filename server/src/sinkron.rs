@@ -7,7 +7,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 use tower_http::decompression::RequestDecompressionLayer;
 use usahaku_protocol::{
@@ -229,7 +229,9 @@ async fn status_v2(
     State(s): State<AppState>,
     access: OfficeAccess,
 ) -> Result<Json<Value>, ApiError> {
-    status_for_office(s, access.kantor_id).await
+    let Json(mut v) = status_for_office(s, access.kantor_id).await?;
+    v["data"]["token_berakhir"] = json!(access.token_berakhir);
+    Ok(Json(v))
 }
 
 async fn status_for_office(s: AppState, office: uuid::Uuid) -> Result<Json<Value>, ApiError> {
