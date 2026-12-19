@@ -73,7 +73,8 @@ defineEmits<{ tutup: [] }>()
 
     <section class="kartu flex flex-col gap-3 p-5 text-sm leading-relaxed" aria-labelledby="p-ekspor">
       <h2 id="p-ekspor" class="text-lg font-semibold">4. Unduh CSV (Excel) dan cetak PDF</h2>
-      <p>Tombol <strong>Unduh CSV (Excel)</strong> dan <strong>Cetak / simpan PDF</strong> ada di bagian atas halaman <strong>Penjualan</strong>, <strong>Kas</strong>, <strong>Stok</strong>, <strong>Produk</strong>, <strong>Pelanggan</strong>, <strong>Laporan keuangan</strong>, dan <strong>Semua data</strong> (juga Data keuangan, Pembelian, Laundry, Kos dan sewa, Booking, dan Jadwal kerja).</p>
+      <p>Menu <strong>Jadwal kerja</strong> menampilkan hari dan jam kerja tiap karyawan (dengan nama hari dan toleransi keterlambatan) serta hari libur usaha. Menu <strong>Absensi dan gaji</strong> menampilkan absensi masuk dan pulang serta slip gaji. Keduanya hanya untuk dilihat; ubah lewat aplikasi UsahaKu.</p>
+      <p>Tombol <strong>Unduh CSV (Excel)</strong> dan <strong>Cetak / simpan PDF</strong> ada di bagian atas halaman <strong>Penjualan</strong>, <strong>Kas</strong>, <strong>Stok</strong>, <strong>Produk</strong>, <strong>Pelanggan</strong>, <strong>Laporan keuangan</strong>, dan <strong>Semua data</strong> (juga Data keuangan, Pembelian, Laundry, Kos dan sewa, Booking, Jadwal kerja, dan Absensi dan gaji).</p>
       <ol class="list-decimal pl-6">
         <li>Atur dulu <strong>Filter</strong> (tanggal, usaha, kantor) dan pencarian sampai tabel berisi data yang Anda inginkan.</li>
         <li>Tekan <strong>Unduh CSV (Excel)</strong>. Berkas <code>.csv</code> terunduh dan bisa dibuka di Excel, Google Sheets, atau LibreOffice. Yang diunduh adalah semua baris sesuai filter, bukan hanya halaman yang tampil.</li>
