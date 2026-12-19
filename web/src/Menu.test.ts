@@ -154,6 +154,20 @@ function server(role: string) {
             ],
           }),
         )
+      if (url.includes('/laporan/absensi-gaji'))
+        return Promise.resolve(
+          ok({
+            absensi_gaji: {
+              bulan: '2025-03',
+              karyawan: [
+                { kantor_id: 'k1', user_id: 'u1', nama: 'Budi', berjadwal: true, wajib: 20, hadir: 18, terlambat: 2, tidak_hadir: 2, ada_slip: true, gaji_pokok: 3000000, komisi: 100000, bonus: 0, potongan: 50000, total_gaji: 3050000, dibayar: true },
+                { kantor_id: 'k1', user_id: 'u2', nama: 'Sari', berjadwal: false, wajib: 0, hadir: 5, terlambat: 0, tidak_hadir: 0, ada_slip: false, gaji_pokok: 0, komisi: 0, bonus: 0, potongan: 0, total_gaji: 0, dibayar: false },
+              ],
+              total_gaji: 3050000,
+              sudah_dibayar: 3050000,
+            },
+          }),
+        )
       if (url.includes('/laporan/jadwal-kerja'))
         return Promise.resolve(
           ok({
@@ -308,4 +322,16 @@ test('menu Jadwal kerja menampilkan nama karyawan, nama hari, dan hari libur', a
   expect(w.get('[data-testid=tabel-jadwal-kerja]').text()).toContain('Budi')
   expect(w.get('[data-testid=tabel-jadwal-kerja]').text()).toContain('Senin, Selasa')
   expect(w.get('[data-testid=tabel-hari-libur]').text()).toContain('Natal')
+})
+
+test('menu Absensi dan gaji menampilkan kehadiran dan gaji per karyawan', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-absensi]').trigger('click')
+  await flushPromises()
+  const t = w.get('[data-testid=tabel-absensi-gaji]').text()
+  expect(t).toContain('Budi')
+  expect(t).toContain('Rp 3.050.000')
+  expect(t).toContain('Belum ada slip')
 })

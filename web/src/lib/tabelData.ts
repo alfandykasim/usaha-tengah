@@ -234,10 +234,4 @@ export const TEMA: Record<
       'waitlist',
     ],
   },
-  absensi: {
-    judul: 'Absensi dan gaji',
-    deskripsi:
-      'Absensi masuk dan pulang karyawan serta slip gaji dari aplikasi UsahaKu. Hanya untuk dilihat.',
-    tabel: ['attendance', 'payslips'],
-  },
 }

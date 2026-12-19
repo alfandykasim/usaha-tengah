@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Laporan absensi dan gaji** (#158): `GET /api/v1/laporan/absensi-gaji?bulan=YYYY-MM` dan halaman **Absensi dan gaji** (dengan pilih bulan) menampilkan per karyawan hari wajib, hadir, terlambat, tidak hadir, serta slip gaji (pokok, komisi, bonus, potongan, total, status dibayar). Angka kehadiran sama dengan ringkasan bulan desktop. Kontrak: `docs/api/laporan.md`.
 - **Laporan jadwal kerja** (#157): `GET /api/v1/laporan/jadwal-kerja` dan halaman **Jadwal kerja** menampilkan nama karyawan, nama hari kerja, jam, toleransi, serta hari libur usaha. Menggantikan tampilan mentah dari #156. Kontrak: `docs/api/laporan.md`. Menu baru **Absensi dan gaji** (tabel `attendance`, `payslips`); tabel `promos`, `purchase_orders`, `purchase_order_items` kini punya nama dan tampil di **Semua data** (Pembelian memuat pesanan pembelian).
 - **Protokol 0.5.0** (#156): pin `usahaku-protocol` naik ke `protocol-v0.5.0`; Center menerima tabel sinkron `work_schedules` dan `holidays` (54 tabel). Perlu deploy sebelum desktop dengan M13b-1 dirilis.
 - **Menu Jadwal kerja** (#156): halaman baru untuk melihat tabel `work_schedules` (jam dan hari kerja karyawan) dan `holidays` (hari libur usaha), hanya baca, lewat penjelajah data yang sudah ada; tanpa endpoint baru.
