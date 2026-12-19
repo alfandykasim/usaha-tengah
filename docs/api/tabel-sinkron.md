@@ -33,12 +33,12 @@ Total 52. Kolom `users.base_salary` dan `users.commission_bp` (gaji pokok dan ko
 
 | Butir | Tabel / kolom | Fitur desktop | Status Center |
 | :--- | :--- | :--- | :--- |
-| `M13b-1` | tabel **`work_schedules`** (`user_id`, `weekdays`, `start`, `end`, `grace_min`) | Jadwal kerja per karyawan | Perlu protokol 0.5.0 + deploy |
-| `M13b-1` | tabel **`holidays`** (`id`, `day`, `name`) | Hari libur usaha | Perlu protokol 0.5.0 + deploy |
+| `M13b-1` | tabel **`work_schedules`** (`user_id`, `weekdays`, `start`, `end`, `grace_min`) | Jadwal kerja per karyawan | Diterima sejak pin protokol 0.5.0 (#156); aktif setelah deploy |
+| `M13b-1` | tabel **`holidays`** (`id`, `day`, `name`) | Hari libur usaha | Diterima sejak pin protokol 0.5.0 (#156); aktif setelah deploy |
 | `M14b-1` | kolom `users.pay_type` (`bulanan`/`harian`), `users.daily_rate` | Gaji harian | Tidak perlu skema server; cukup didokumentasikan (tabel `users` sudah diterima) |
 | `M14b-2` | nilai baru `users.pay_type = 'potong'` | Gaji bulanan potong tidak hadir | Sama seperti di atas |
 
-Protokol 0.5.0 = 54 tabel. **Syarat sebelum merilis desktop dengan M13b-1:** tag `protocol-v0.5.0` ada, pin server dinaikkan, Center dideploy.
+Protokol 0.5.0 = 54 tabel. **Syarat sebelum merilis desktop dengan M13b-1:** tag `protocol-v0.5.0` ada (sudah), pin server dinaikkan (sudah, #156), Center dideploy (belum).
 
 ## C. Direncanakan; belum tentu disinkronkan
 
