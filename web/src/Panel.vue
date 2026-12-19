@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import { t } from '@/lib/tampilan'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'jadwal-kerja' | 'absensi' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pembaruan' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'jadwal-kerja' | 'absensi' | 'pesanan-pembelian' | 'promo' | 'member' | 'pinjaman-aset' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pembaruan' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -67,9 +67,13 @@ const menuPemilik = [
   { id: 'pelanggan' as const, label: 'Pelanggan', ikon: Contact },
   { id: 'keuangan-data' as const, label: 'Data keuangan', ikon: Banknote },
   { id: 'pembelian' as const, label: 'Pembelian', ikon: Truck },
+  { id: 'pesanan-pembelian' as const, label: 'Pesanan pembelian', ikon: Truck },
   { id: 'laundry' as const, label: 'Laundry', ikon: Shirt },
   { id: 'kos' as const, label: 'Kos dan sewa', ikon: BedDouble },
   { id: 'absensi' as const, label: 'Absensi dan gaji', ikon: Users },
+  { id: 'member' as const, label: 'Member', ikon: Contact },
+  { id: 'promo' as const, label: 'Promo', ikon: Tag },
+  { id: 'pinjaman-aset' as const, label: 'Pinjaman dan aset', ikon: Banknote },
   { id: 'jadwal-kerja' as const, label: 'Jadwal kerja', ikon: CalendarClock },
   { id: 'booking' as const, label: 'Booking', ikon: CalendarClock },
   { id: 'data' as const, label: 'Semua data', ikon: Database },

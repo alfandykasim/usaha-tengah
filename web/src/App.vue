@@ -16,6 +16,8 @@ import Perhatian from './Perhatian.vue'
 import PerhatianUsaha from './PerhatianUsaha.vue'
 import Analisis from './Analisis.vue'
 import SistemLog from './SistemLog.vue'
+import AbsensiGaji from './AbsensiGaji.vue'
+import LaporanDaftar from './LaporanDaftar.vue'
 import JadwalKerja from './JadwalKerja.vue'
 import Pelanggan from './Pelanggan.vue'
 import Produk from './Produk.vue'
@@ -113,6 +115,8 @@ onMounted(muatSaya)
         <Produk v-else-if="halaman === 'produk'" @keluar="saya = false" />
         <Data v-else-if="halaman === 'data'" @keluar="saya = false" />
         <Data v-else-if="TEMA[halaman]" :key="halaman" :judul="TEMA[halaman]?.judul" :deskripsi="TEMA[halaman]?.deskripsi" :tabel-pilihan="TEMA[halaman]?.tabel" @keluar="saya = false" />
+        <LaporanDaftar v-else-if="['pesanan-pembelian', 'promo', 'member', 'pinjaman-aset'].includes(halaman)" :key="halaman" :jenis="halaman" @keluar="saya = false" />
+        <AbsensiGaji v-else-if="halaman === 'absensi'" @keluar="saya = false" />
         <JadwalKerja v-else-if="halaman === 'jadwal-kerja'" @keluar="saya = false" />
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />

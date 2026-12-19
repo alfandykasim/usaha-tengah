@@ -154,6 +154,32 @@ function server(role: string) {
             ],
           }),
         )
+      if (url.includes('/laporan/absensi-gaji'))
+        return Promise.resolve(
+          ok({
+            absensi_gaji: {
+              bulan: '2025-03',
+              karyawan: [
+                { kantor_id: 'k1', user_id: 'u1', nama: 'Budi', berjadwal: true, wajib: 20, hadir: 18, terlambat: 2, tidak_hadir: 2, ada_slip: true, gaji_pokok: 3000000, komisi: 100000, bonus: 0, potongan: 50000, total_gaji: 3050000, dibayar: true },
+                { kantor_id: 'k1', user_id: 'u2', nama: 'Sari', berjadwal: false, wajib: 0, hadir: 5, terlambat: 0, tidak_hadir: 0, ada_slip: false, gaji_pokok: 0, komisi: 0, bonus: 0, potongan: 0, total_gaji: 0, dibayar: false },
+              ],
+              total_gaji: 3050000,
+              sudah_dibayar: 3050000,
+            },
+          }),
+        )
+      if (url.includes('/laporan/promo'))
+        return Promise.resolve(ok({ promo: [{ kantor_id: 'k1', promo_id: 'p1', nama: 'Diskon Gajian', kode: 'GAJI', jenis: 'percent', nilai: 10, beli: 0, gratis: 0, belanja_min: 50000, mulai: '', selesai: '', hari: '', jam_mulai: '', jam_selesai: '', maks_pakai: 0, aktif: true }] }))
+      if (url.includes('/laporan/pinjaman-aset'))
+        return Promise.resolve(
+          ok({
+            pinjaman_aset: {
+              pinjaman: [{ kantor_id: 'k1', pinjaman_id: 'l1', nama: 'KUR', pokok: 1200000, tenor: 12, bunga_per_bulan: 10000, tanggal_bayar: 5, sudah_dibayar: 3, sisa_pokok: 900000, lunas: false, cicilan_berikut: 110000, terakhir_dibayar: '' }],
+              aset: [{ kantor_id: 'k1', aset_id: 'a1', nama: 'Mesin cuci', harga: 12000000, tanggal_beli: '2025-01-01', umur_bulan: 12, nilai_sisa: 0, susut_per_bulan: 1000000, akumulasi_susut: 6000000, nilai_buku: 6000000 }],
+              biaya_berulang: [],
+            },
+          }),
+        )
       if (url.includes('/laporan/jadwal-kerja'))
         return Promise.resolve(
           ok({
@@ -264,6 +290,7 @@ test('menu Produk dan Pelanggan menampilkan daftar hanya-baca', async () => {
   await flushPromises()
   expect(w.get('[data-testid=tabel-produk]').text()).toContain('Kopi')
   expect(w.get('[data-testid=tabel-produk]').text()).toContain('Rp 12.000')
+  expect(w.get('[data-testid=foto-produk]').attributes('src')).toBe('/api/v1/laporan/gambar/produk/1?kantor_id=k1')
   await w.get('[data-testid=buka-pelanggan]').trigger('click')
   await flushPromises()
   expect(w.get('[data-testid=tabel-pelanggan]').text()).toContain('Budi')
@@ -308,4 +335,33 @@ test('menu Jadwal kerja menampilkan nama karyawan, nama hari, dan hari libur', a
   expect(w.get('[data-testid=tabel-jadwal-kerja]').text()).toContain('Budi')
   expect(w.get('[data-testid=tabel-jadwal-kerja]').text()).toContain('Senin, Selasa')
   expect(w.get('[data-testid=tabel-hari-libur]').text()).toContain('Natal')
+})
+
+test('menu Absensi dan gaji menampilkan kehadiran dan gaji per karyawan', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-absensi]').trigger('click')
+  await flushPromises()
+  const t = w.get('[data-testid=tabel-absensi-gaji]').text()
+  expect(t).toContain('Budi')
+  expect(t).toContain('Rp 3.050.000')
+  expect(t).toContain('Belum ada slip')
+})
+
+test('menu Promo dan Pinjaman dan aset menampilkan daftar hanya-baca', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-promo]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-promo]').text()).toContain('Diskon Gajian')
+  expect(w.get('[data-testid=tabel-promo]').text()).toContain('10%')
+  await w.get('[data-testid=buka-pinjaman-aset]').trigger('click')
+  await flushPromises()
+  const t = w.text()
+  expect(t).toContain('KUR')
+  expect(t).toContain('Rp 900.000')
+  expect(t).toContain('Mesin cuci')
+  expect(t).toContain('Belum ada biaya berulang.')
 })

@@ -18,6 +18,11 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/dasbor` | sama | Kartu Dasbor sama dengan ringkasan aplikasi desktop: pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis. `P55` |
 | GET | `/laporan/laundry` | sama | Laundry: omzet, express, terlambat, kg, per layanan, per hari, HPP bahan, diskon, upah borongan. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/kos` | sama | Sewa kos: penerimaan, ditagih, sisa, proyeksi bulanan, per kamar. Sama dengan aplikasi desktop. `P54` |
+| GET | `/laporan/pesanan-pembelian` | `kantor_id?` | Pesanan ke pemasok: nomor, pemasok, status, jumlah dipesan/diterima/sisa, nilai (hanya baca). |
+| GET | `/laporan/promo` | `kantor_id?` | Aturan promo dan voucher (hanya baca). |
+| GET | `/laporan/member` | `kantor_id?` | Pelanggan member: saldo, poin, paket aktif (hanya baca). |
+| GET | `/laporan/pinjaman-aset` | `kantor_id?` | Pinjaman, aset (penyusutan), dan biaya berulang (hanya baca). |
+| GET | `/laporan/absensi-gaji` | `kantor_id?`, `bulan?` | Kehadiran dan slip gaji per karyawan untuk satu bulan (hanya baca). Lihat bagian di bawah. |
 | GET | `/laporan/jadwal-kerja` | `kantor_id?` | Jadwal kerja karyawan dan hari libur usaha (hanya baca). Lihat bagian di bawah. |
 | GET | `/laporan/booking` | sama | Booking: jadwal, selesai, batal, tidak datang, pendapatan, per kapster/tempat, per layanan, jam ramai. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
@@ -199,3 +204,20 @@ Parameter: `kantor_id?` saja. Dari tabel sinkron `work_schedules`, `holidays`, d
 
 - `jadwal_kerja.jadwal`: `[{ kantor_id, user_id, nama, hari, masuk, pulang, toleransi_menit }]`, urut nama. `hari` = nama hari kerja berurutan (`Senin` … `Minggu`) dari bitmask desktop (Senin = bit 0 … Minggu = bit 6). `nama` = nama pengguna; bila pengguna tidak ditemukan, berisi `user_id`.
 - `jadwal_kerja.libur`: `[{ kantor_id, libur_id, tanggal, nama }]`, urut tanggal.
+
+### GET /laporan/absensi-gaji
+Parameter: `kantor_id?`, `bulan?` (`YYYY-MM`, bawaan bulan ini WIB; format salah → `400`). Dari tabel sinkron `users`, `attendance`, `payslips`, `work_schedules`, `holidays`. Angka kehadiran sama dengan ringkasan bulan di aplikasi desktop (`month_summary`).
+
+- `absensi_gaji.bulan`, `total_gaji` (jumlah slip bulan itu), `sudah_dibayar`.
+- `absensi_gaji.karyawan`: `[{ kantor_id, user_id, nama, berjadwal, wajib, hadir, terlambat, tidak_hadir, ada_slip, gaji_pokok, komisi, bonus, potongan, total_gaji, dibayar }]`, urut nama.
+  - `wajib` = hari terjadwal bukan libur usaha, sampai kemarin (bulan berjalan) atau akhir bulan (bulan lalu). `hadir` = hari yang punya absen pulang. `terlambat` = absen masuk pertama lewat jam masuk + toleransi pada hari wajib. `tidak_hadir` = hari wajib tanpa absen sama sekali.
+  - `berjadwal` = `false` bila karyawan belum punya jadwal kerja; `wajib`, `terlambat`, `tidak_hadir` lalu 0 dan tidak bermakna.
+  - Rincian gaji dari slip bulan itu; tanpa slip `ada_slip` = `false` dan angka gaji 0.
+
+### Laporan daftar: pesanan pembelian, promo, member, pinjaman dan aset
+Semua hanya baca, parameter `kantor_id?` saja; baris terhapus tidak tampil. Dari tabel sinkron `purchase_orders`/`purchase_order_items`/`suppliers`, `promos`, `customers`/`balance_moves`/`point_moves`/`member_packages`, `loans`/`assets`/`recurring_costs`.
+
+- `/laporan/pesanan-pembelian` → `pesanan`: `[{ kantor_id, pesanan_id, nomor, pemasok, status, perkiraan_tiba, dibuat, item, qty, diterima, sisa, nilai }]`, terbaru dulu. `nilai` = jumlah pesan × harga beli; `sisa` = pesan − diterima (tidak negatif).
+- `/laporan/promo` → `promo`: `[{ kantor_id, promo_id, nama, kode, jenis (percent|amount|bxgy), nilai, beli, gratis, belanja_min, mulai, selesai, hari, jam_mulai, jam_selesai, maks_pakai, aktif }]`. Jumlah pemakaian tidak ada karena desktop tidak menyimpannya.
+- `/laporan/member` → `member`: `{ member: [{ kantor_id, pelanggan_id, nama, telepon, no_member, saldo, poin, paket_aktif }], total_saldo, total_poin }`. Ikut: pelanggan bernomor member atau yang punya saldo, poin, atau paket. `saldo`/`poin` = jumlah semua mutasi; `paket_aktif` = paket yang belum kedaluwarsa (WIB).
+- `/laporan/pinjaman-aset` → `pinjaman_aset`: `{ pinjaman, aset, biaya_berulang }`. Pinjaman: cicilan pokok = pokok ÷ tenor (dibulatkan ke bawah, cicilan terakhir menutup sisa) + bunga per bulan tetap; `sisa_pokok`, `cicilan_berikut`, `lunas`. Aset: susut garis lurus per hari sampai hari ini (WIB), `susut_per_bulan`, `akumulasi_susut`, `nilai_buku`. Sama dengan desktop.

@@ -28,7 +28,7 @@ const MAKS_HARI: i64 = 366;
 /// Usaha (tenant) yang boleh dibaca sesi ini. Satu akun bisa menjadi anggota beberapa usaha: tanpa
 /// `tenant_id` di query, laporan menggabungkan semua usaha aktifnya; dengan `tenant_id`, hanya usaha itu
 /// (bukan anggota → 404, sama dengan usaha yang tidak ada). Konfigurasi serial dan lainnya tetap per usaha.
-pub struct TenantSesi(Vec<Uuid>);
+pub struct TenantSesi(pub(crate) Vec<Uuid>);
 
 impl FromRequestParts<AppState> for TenantSesi {
     type Rejection = ApiError;
@@ -266,6 +266,60 @@ const SQL_JADWAL_KERJA: &str = "WITH d AS (
        'libur', COALESCE((SELECT json_agg(json_build_object('kantor_id', kantor_id, 'libur_id', row_id, 'tanggal', COALESCE(data->>'day', ''),
                   'nama', COALESCE(data->>'name', '')) ORDER BY data->>'day', row_id) FROM d WHERE tabel = 'holidays'), '[]'::json))";
 
+/// Absensi dan gaji per karyawan untuk satu bulan ($3 `YYYY-MM`, bawaan bulan ini WIB). Kehadiran sama dengan `month_summary`
+/// di desktop: hari wajib = hari terjadwal bukan libur sampai kemarin; hadir = hari dengan absen pulang; terlambat = absen masuk
+/// pertama lewat jam masuk + toleransi; tidak hadir = hari wajib tanpa absen sama sekali. Karyawan tanpa jadwal tidak punya hari wajib.
+const SQL_ABSENSI_GAJI: &str = "WITH p AS (
+       SELECT b AS bulan, (b || '-01')::date AS awal, ((b || '-01')::date + interval '1 month - 1 day')::date AS akhir,
+              LEAST(((b || '-01')::date + interval '1 month - 1 day')::date, (now() AT TIME ZONE 'Asia/Jakarta')::date - 1) AS sampai
+       FROM (SELECT COALESCE($3, to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM')) AS b) x),
+     d AS (SELECT d.kantor_id, d.tabel, d.row_id, d.data FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+           WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND NOT d.dihapus
+             AND d.tabel IN ('users', 'attendance', 'payslips', 'work_schedules', 'holidays')
+             AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true')),
+     jadwal AS (SELECT kantor_id, data->>'user_id' AS uid, COALESCE(angka(data->>'weekdays'), 0)::int AS bit,
+                       CASE WHEN data->>'start' ~ '^[0-9]{2}:[0-9]{2}$' THEN substr(data->>'start', 1, 2)::int * 60 + substr(data->>'start', 4, 2)::int END AS masuk,
+                       COALESCE(angka(data->>'grace_min'), 0) AS toleransi
+                FROM d WHERE tabel = 'work_schedules'),
+     libur AS (SELECT DISTINCT kantor_id, tanggal(data->>'day') AS tgl FROM d WHERE tabel = 'holidays'),
+     absen AS (SELECT a.kantor_id, a.data->>'user_id' AS uid, tanggal(a.data->>'day') AS tgl, COALESCE(a.data->>'clock_in', '') AS masuk,
+                      COALESCE(a.data->>'clock_out', '') AS pulang
+               FROM d a, p WHERE a.tabel = 'attendance' AND tanggal(a.data->>'day') BETWEEN p.awal AND p.akhir),
+     wajib AS (SELECT j.kantor_id, j.uid, h.tgl::date AS tgl, j.masuk, j.toleransi
+               FROM jadwal j, p, generate_series(p.awal, p.sampai, interval '1 day') h(tgl)
+               WHERE j.bit & (1 << (extract(isodow FROM h.tgl)::int - 1)) <> 0
+                 AND NOT EXISTS (SELECT 1 FROM libur l WHERE l.kantor_id = j.kantor_id AND l.tgl = h.tgl::date)),
+     pertama AS (SELECT kantor_id, uid, tgl, min(masuk) AS masuk FROM absen GROUP BY 1, 2, 3),
+     rekap AS (SELECT w.kantor_id, w.uid, count(*) AS wajib,
+                      count(*) FILTER (WHERE pm.uid IS NULL) AS tidak_hadir,
+                      count(*) FILTER (WHERE CASE WHEN pm.masuk ~ '^.{11}[0-9]{2}:[0-9]{2}'
+                             THEN substr(pm.masuk, 12, 2)::int * 60 + substr(pm.masuk, 15, 2)::int - w.masuk > w.toleransi END) AS terlambat
+               FROM wajib w LEFT JOIN pertama pm ON pm.kantor_id = w.kantor_id AND pm.uid = w.uid AND pm.tgl = w.tgl GROUP BY 1, 2),
+     hadir AS (SELECT kantor_id, uid, count(DISTINCT tgl) FILTER (WHERE pulang <> '') AS hadir FROM absen GROUP BY 1, 2),
+     slip AS (SELECT DISTINCT ON (s.kantor_id, s.data->>'user_id') s.kantor_id, s.data->>'user_id' AS uid, s.data->>'user_name' AS nm,
+                     COALESCE(angka(s.data->>'base'), 0) AS pokok, COALESCE(angka(s.data->>'commission'), 0) AS komisi,
+                     COALESCE(angka(s.data->>'bonus'), 0) AS bonus, COALESCE(angka(s.data->>'deduction'), 0) AS potongan,
+                     COALESCE(angka(s.data->>'total'), 0) AS total, COALESCE(s.data->>'paid', '0') IN ('1', 'true') AS dibayar
+              FROM d s, p WHERE s.tabel = 'payslips' AND s.data->>'period' = p.bulan ORDER BY s.kantor_id, s.data->>'user_id', s.row_id),
+     orang AS (SELECT kantor_id, uid FROM jadwal UNION SELECT kantor_id, uid FROM absen UNION SELECT kantor_id, uid FROM slip),
+     hasil AS (SELECT o.kantor_id, o.uid, COALESCE(u.data->>'name', sl.nm, o.uid) AS nama,
+                      (SELECT count(*) > 0 FROM jadwal j WHERE j.kantor_id = o.kantor_id AND j.uid = o.uid) AS berjadwal,
+                      COALESCE(r.wajib, 0) AS wajib, COALESCE(h.hadir, 0) AS hadir, COALESCE(r.terlambat, 0) AS terlambat,
+                      COALESCE(r.tidak_hadir, 0) AS tidak_hadir, sl.uid IS NOT NULL AS ada_slip,
+                      COALESCE(sl.pokok, 0) AS pokok, COALESCE(sl.komisi, 0) AS komisi, COALESCE(sl.bonus, 0) AS bonus,
+                      COALESCE(sl.potongan, 0) AS potongan, COALESCE(sl.total, 0) AS total, COALESCE(sl.dibayar, false) AS dibayar
+               FROM orang o LEFT JOIN d u ON u.tabel = 'users' AND u.kantor_id = o.kantor_id AND u.row_id = o.uid
+               LEFT JOIN rekap r ON r.kantor_id = o.kantor_id AND r.uid = o.uid
+               LEFT JOIN hadir h ON h.kantor_id = o.kantor_id AND h.uid = o.uid
+               LEFT JOIN slip sl ON sl.kantor_id = o.kantor_id AND sl.uid = o.uid)
+     SELECT json_build_object('bulan', (SELECT bulan FROM p),
+       'karyawan', COALESCE((SELECT json_agg(json_build_object('kantor_id', kantor_id, 'user_id', uid, 'nama', nama, 'berjadwal', berjadwal,
+                  'wajib', wajib, 'hadir', hadir, 'terlambat', terlambat, 'tidak_hadir', tidak_hadir, 'ada_slip', ada_slip,
+                  'gaji_pokok', pokok, 'komisi', komisi, 'bonus', bonus, 'potongan', potongan, 'total_gaji', total, 'dibayar', dibayar)
+                  ORDER BY nama COLLATE \"C\", uid) FROM hasil), '[]'::json),
+       'total_gaji', (SELECT COALESCE(sum(total), 0) FROM hasil),
+       'sudah_dibayar', (SELECT COALESCE(sum(total) FILTER (WHERE dibayar), 0) FROM hasil))";
+
 // Kategori kas pemilik/pembiayaan: bukan pendapatan dan bukan biaya usaha (sama dengan OWNER_SQL di aplikasi).
 macro_rules! non_usaha {
     () => {
@@ -357,7 +411,7 @@ async fn konteks(
 }
 
 /// Kantor milik tenant lain dan kantor yang tidak ada sama-sama 404, agar keberadaannya tidak bocor.
-async fn pastikan_kantor(
+pub(crate) async fn pastikan_kantor(
     db: &PgPool,
     tenant: &[Uuid],
     kantor: Option<Uuid>,
@@ -532,6 +586,37 @@ async fn jadwal_kerja(
     master(&s, &tenant, q, SQL_JADWAL_KERJA, "jadwal_kerja").await
 }
 
+#[derive(Deserialize)]
+struct ParamBulan {
+    kantor_id: Option<Uuid>,
+    bulan: Option<String>,
+}
+
+async fn absensi_gaji(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    q: Result<Query<ParamBulan>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
+    let b = p.bulan.as_deref();
+    let valid = b.is_none_or(|b| {
+        b.len() == 7 && b.as_bytes()[4] == b'-' && b[..4].bytes().all(|c| c.is_ascii_digit()) && matches!(b[5..].parse::<u32>(), Ok(1..=12))
+    });
+    if !valid {
+        return Err(PERMINTAAN_SALAH);
+    }
+    pastikan_kantor(&s.db, &tenant, p.kantor_id).await?;
+    let data: Value = sqlx::query_scalar(SQL_ABSENSI_GAJI)
+        .bind(&tenant)
+        .bind(p.kantor_id)
+        .bind(b)
+        .fetch_one(&s.db)
+        .await?;
+    Ok(ok(
+        json!({ "kantor_id": p.kantor_id, "data_per": data_per(&s.db, &tenant, p.kantor_id).await?, "absensi_gaji": data }),
+    ))
+}
+
 /// Query bertanggal tanpa $5 (kelompok): $1 tenant, $2 kantor, $3 dari, $4 sampai.
 async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(sql)
@@ -644,6 +729,7 @@ mod analisis;
 mod dasbor;
 mod data;
 mod jenis;
+mod lainnya;
 mod paritas;
 mod perhatian;
 pub(crate) use perhatian::daftar_perhatian;
@@ -659,10 +745,12 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/produk", get(produk))
         .route("/laporan/pelanggan", get(pelanggan))
         .route("/laporan/jadwal-kerja", get(jadwal_kerja))
+        .route("/laporan/absensi-gaji", get(absensi_gaji))
         .route("/admin/tenant/{id}/pratinjau", get(pratinjau))
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
         .merge(jenis::routes())
+        .merge(lainnya::routes())
         .merge(data::routes())
         .merge(dasbor::routes())
         .merge(perhatian::routes())
@@ -1189,6 +1277,83 @@ mod tests {
         assert_eq!(j["libur"].as_array().unwrap().len(), 1);
         assert_eq!(j["libur"][0]["nama"], "Natal");
         assert!(!body.to_string().contains("Rahasia B"));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn absensi_gaji_per_karyawan_sesuai_ringkasan_desktop(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, _) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "users", "u1", json!({ "name": "Budi" })).await;
+        // Maret 2025: Senin–Jumat = 21 hari, dikurangi libur Senin 3 Maret = 20 hari wajib.
+        baris(&db, k, "work_schedules", "s1", json!({ "user_id": "u1", "weekdays": 31, "start": "08:00", "end": "17:00", "grace_min": 10 })).await;
+        baris(&db, k, "holidays", "h1", json!({ "day": "2025-03-03", "name": "Libur" })).await;
+        for (id, hari, masuk, pulang) in [("a1", "2025-03-04", "08:05:00", "17:00:00"), ("a2", "2025-03-05", "08:30:00", "17:00:00"), ("a3", "2025-03-06", "08:00:00", "")] {
+            baris(&db, k, "attendance", id, json!({ "user_id": "u1", "day": hari, "clock_in": format!("{hari} {masuk}"), "clock_out": if pulang.is_empty() { String::new() } else { format!("{hari} {pulang}") } })).await;
+        }
+        baris(&db, k, "payslips", "p1", json!({ "user_id": "u1", "user_name": "Budi", "period": "2025-03", "base": 3000000, "commission": 100000, "bonus": 0, "deduction": 50000, "total": 3050000, "paid": 1 })).await;
+        baris(&db, kb, "payslips", "pb", json!({ "user_id": "ub", "user_name": "Rahasia B", "period": "2025-03", "total": 9 })).await;
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/absensi-gaji?bulan=2025-03").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let g = &body["data"]["absensi_gaji"];
+        let r = &g["karyawan"][0];
+        assert_eq!(g["karyawan"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            (r["nama"].as_str(), r["wajib"].as_i64(), r["hadir"].as_i64(), r["terlambat"].as_i64(), r["tidak_hadir"].as_i64()),
+            (Some("Budi"), Some(20), Some(2), Some(1), Some(17))
+        );
+        assert_eq!((r["total_gaji"].as_i64(), r["dibayar"].as_bool()), (Some(3050000), Some(true)));
+        assert_eq!((g["total_gaji"].as_i64(), g["sudah_dibayar"].as_i64()), (Some(3050000), Some(3050000)));
+        assert!(!body.to_string().contains("Rahasia B"));
+        let (st, _) = ambil(&db, Some(&cookie), "/api/v1/laporan/absensi-gaji?bulan=2025-13").await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn laporan_pesanan_promo_member_dan_pinjaman_aset(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, _) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "suppliers", "s1", json!({ "name": "Toko A" })).await;
+        baris(&db, k, "purchase_orders", "po1", json!({ "number": "PO-1", "supplier_id": "s1", "status": "dipesan", "expected_date": "2026-01-10", "created_at": "2026-01-02 09:00:00" })).await;
+        baris(&db, k, "purchase_order_items", "i1", json!({ "order_id": "po1", "qty": 10, "cost": 5000, "received": 4 })).await;
+        baris(&db, k, "purchase_order_items", "i2", json!({ "order_id": "po1", "qty": 5, "cost": 2000, "received": 5 })).await;
+        baris(&db, k, "promos", "pr1", json!({ "name": "Diskon 10%", "kind": "percent", "value": 10, "active": 1 })).await;
+        baris(&db, kb, "promos", "prb", json!({ "name": "Rahasia B", "kind": "percent", "value": 5, "active": 1 })).await;
+        baris(&db, k, "customers", "c1", json!({ "name": "Budi", "member_no": "M-1" })).await;
+        baris(&db, k, "customers", "c2", json!({ "name": "Tanpa Member" })).await;
+        baris(&db, k, "balance_moves", "b1", json!({ "customer_id": "c1", "amount": 50000, "kind": "isi" })).await;
+        baris(&db, k, "balance_moves", "b2", json!({ "customer_id": "c1", "amount": -20000, "kind": "belanja" })).await;
+        baris(&db, k, "point_moves", "m1", json!({ "customer_id": "c1", "amount": 100, "kind": "belanja" })).await;
+        baris(&db, k, "point_moves", "m2", json!({ "customer_id": "c1", "amount": -30, "kind": "tukar" })).await;
+        baris(&db, k, "member_packages", "mp1", json!({ "customer_id": "c1", "module": "laundry", "name": "10 kg", "quota": 10, "price": 1, "expires": "" })).await;
+        baris(&db, k, "member_packages", "mp2", json!({ "customer_id": "c1", "module": "laundry", "name": "Lama", "quota": 10, "price": 1, "expires": "2000-01-01" })).await;
+        baris(&db, k, "loans", "l1", json!({ "name": "KUR", "principal": 1200000, "tenor": 12, "interest": 10000, "day": 5, "paid_n": 3 })).await;
+        baris(&db, k, "assets", "a1", json!({ "name": "Mesin", "cost": 12000000, "bought": "2000-01-01", "life_months": 12, "salvage": 0 })).await;
+        baris(&db, k, "recurring_costs", "r1", json!({ "name": "Sewa", "category": "Sewa", "amount": 1500000, "day": 5, "method": "tunai" })).await;
+
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/pesanan-pembelian").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let po = &body["data"]["pesanan"][0];
+        assert_eq!((po["nomor"].as_str(), po["pemasok"].as_str(), po["item"].as_i64()), (Some("PO-1"), Some("Toko A"), Some(2)));
+        assert_eq!((po["qty"].as_i64(), po["diterima"].as_i64(), po["sisa"].as_i64(), po["nilai"].as_i64()), (Some(15), Some(9), Some(6), Some(60000)));
+
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/promo").await;
+        assert_eq!(body["data"]["promo"].as_array().unwrap().len(), 1);
+        assert_eq!(body["data"]["promo"][0]["nama"], "Diskon 10%");
+        assert!(!body.to_string().contains("Rahasia B"));
+
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/member").await;
+        let m = &body["data"]["member"];
+        assert_eq!(m["member"].as_array().unwrap().len(), 1, "pelanggan tanpa member/saldo/poin tidak ikut");
+        assert_eq!((m["member"][0]["saldo"].as_i64(), m["member"][0]["poin"].as_i64(), m["member"][0]["paket_aktif"].as_i64()), (Some(30000), Some(70), Some(1)));
+        assert_eq!((m["total_saldo"].as_i64(), m["total_poin"].as_i64()), (Some(30000), Some(70)));
+
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/pinjaman-aset").await;
+        let x = &body["data"]["pinjaman_aset"];
+        let l = &x["pinjaman"][0];
+        assert_eq!((l["sisa_pokok"].as_i64(), l["cicilan_berikut"].as_i64(), l["lunas"].as_bool()), (Some(900000), Some(110000), Some(false)));
+        let a = &x["aset"][0];
+        assert_eq!((a["susut_per_bulan"].as_i64(), a["akumulasi_susut"].as_i64(), a["nilai_buku"].as_i64()), (Some(1000000), Some(12000000), Some(0)));
+        assert_eq!((x["biaya_berulang"][0]["nama"].as_str(), x["biaya_berulang"][0]["jumlah"].as_i64()), (Some("Sewa"), Some(1500000)));
     }
 
     #[sqlx::test(migrations = "../migrations")]
