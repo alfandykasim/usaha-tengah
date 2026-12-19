@@ -154,6 +154,17 @@ function server(role: string) {
             ],
           }),
         )
+      if (url.includes('/laporan/jadwal-kerja'))
+        return Promise.resolve(
+          ok({
+            jadwal_kerja: {
+              jadwal: [
+                { kantor_id: 'k1', user_id: 'u1', nama: 'Budi', hari: ['Senin', 'Selasa'], masuk: '08:00', pulang: '17:00', toleransi_menit: 10 },
+              ],
+              libur: [{ kantor_id: 'k1', libur_id: 'h1', tanggal: '2026-12-25', nama: 'Natal' }],
+            },
+          }),
+        )
       if (url.includes('/laporan/pelanggan'))
         return Promise.resolve(
           ok({
@@ -286,4 +297,15 @@ test('halaman bertema Laundry hanya menawarkan tabel laundry dan memberi nama ko
   expect(w.get('[data-testid=tabel-data]').text()).toContain('Nama')
   expect(w.get('[data-testid=tabel-data]').text()).toContain('Rp 12.000')
   expect(w.text()).toContain('Data laundry')
+})
+
+test('menu Jadwal kerja menampilkan nama karyawan, nama hari, dan hari libur', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-jadwal-kerja]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-jadwal-kerja]').text()).toContain('Budi')
+  expect(w.get('[data-testid=tabel-jadwal-kerja]').text()).toContain('Senin, Selasa')
+  expect(w.get('[data-testid=tabel-hari-libur]').text()).toContain('Natal')
 })

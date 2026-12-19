@@ -47,6 +47,11 @@ export const NAMA_TABEL: Record<string, string> = {
   shared_settings: 'Pengaturan bersama',
   recurring_costs: 'Biaya berulang',
   assets: 'Aset',
+  attendance: 'Absensi',
+  payslips: 'Slip gaji',
+  promos: 'Promo',
+  purchase_orders: 'Pesanan pembelian',
+  purchase_order_items: 'Item pesanan pembelian',
   work_schedules: 'Jadwal kerja',
   holidays: 'Hari libur',
 }
@@ -55,7 +60,31 @@ export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
 // Nama kolom desktop dalam bahasa Indonesia; kolom yang belum dikenal tampil apa adanya.
 const KOLOM: Record<string, string> = {
   id: 'ID',
-  weekdays: 'Hari kerja (bitmask, bit 0 = Senin)',
+  user_name: 'Nama karyawan',
+  clock_in: 'Jam masuk',
+  clock_out: 'Jam pulang',
+  period: 'Periode',
+  base: 'Gaji pokok',
+  commission: 'Komisi',
+  bonus: 'Bonus',
+  deduction: 'Potongan',
+  days_present: 'Hari hadir',
+  number: 'Nomor',
+  expected_date: 'Perkiraan tiba',
+  received: 'Diterima',
+  order_id: 'ID pesanan',
+  code: 'Kode',
+  buy_qty: 'Beli (jumlah)',
+  free_qty: 'Gratis (jumlah)',
+  min_total: 'Belanja minimal',
+  start_date: 'Mulai',
+  end_date: 'Selesai',
+  days: 'Hari berlaku',
+  start_time: 'Jam mulai',
+  end_time: 'Jam selesai',
+  max_uses: 'Batas pakai',
+  active: 'Aktif',
+  weekdays: 'Hari kerja (kode)',
   grace_min: 'Toleransi (menit)',
   day: 'Tanggal',
   start: 'Masuk',
@@ -134,6 +163,10 @@ const UANG = new Set([
   'opening',
   'closing',
   'salary',
+  'base',
+  'commission',
+  'bonus',
+  'deduction',
   'tarif',
   'purchase_price',
 ])
@@ -161,8 +194,8 @@ export const TEMA: Record<
   pembelian: {
     judul: 'Pembelian dan pemasok',
     deskripsi:
-      'Pembelian, item pembelian, dan pemasok dari aplikasi UsahaKu. Hanya untuk dilihat.',
-    tabel: ['purchases', 'purchase_items', 'suppliers'],
+      'Pembelian, pesanan pembelian, item, dan pemasok dari aplikasi UsahaKu. Hanya untuk dilihat.',
+    tabel: ['purchases', 'purchase_items', 'suppliers', 'purchase_orders', 'purchase_order_items'],
   },
   laundry: {
     judul: 'Data laundry',
@@ -201,10 +234,10 @@ export const TEMA: Record<
       'waitlist',
     ],
   },
-  'jadwal-kerja': {
-    judul: 'Jadwal kerja dan hari libur',
+  absensi: {
+    judul: 'Absensi dan gaji',
     deskripsi:
-      'Jam dan hari kerja tiap karyawan serta hari libur usaha dari aplikasi UsahaKu. Hanya untuk dilihat.',
-    tabel: ['work_schedules', 'holidays'],
+      'Absensi masuk dan pulang karyawan serta slip gaji dari aplikasi UsahaKu. Hanya untuk dilihat.',
+    tabel: ['attendance', 'payslips'],
   },
 }

@@ -18,6 +18,7 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/dasbor` | sama | Kartu Dasbor sama dengan ringkasan aplikasi desktop: pemasukan, pengeluaran, laba kotor, piutang, pemasukan per modul, barang terlaris, stok menipis. `P55` |
 | GET | `/laporan/laundry` | sama | Laundry: omzet, express, terlambat, kg, per layanan, per hari, HPP bahan, diskon, upah borongan. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/kos` | sama | Sewa kos: penerimaan, ditagih, sisa, proyeksi bulanan, per kamar. Sama dengan aplikasi desktop. `P54` |
+| GET | `/laporan/jadwal-kerja` | `kantor_id?` | Jadwal kerja karyawan dan hari libur usaha (hanya baca). Lihat bagian di bawah. |
 | GET | `/laporan/booking` | sama | Booking: jadwal, selesai, batal, tidak datang, pendapatan, per kapster/tempat, per layanan, jam ramai. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
@@ -192,3 +193,9 @@ Parameter `dari`, `sampai`, `kantor_id`; hasil di `data.laporan`. Angka mengikut
 ### GET /laporan/jenis-usaha (P43)
 
 Parameter `dari`, `sampai`, `kantor_id`. `data.ringkasan`: `laundry { pesanan, total, per_status[{status,jumlah}] }` (menurut `created_at`), `kos { kamar, terisi, tagihan, total_tagihan }` (kamar = posisi saat ini, tidak termasuk yang dihapus; tagihan sewa menurut `created_at`), `booking { jumlah, pendapatan, per_status[] }` (menurut `start_at`; pendapatan hanya status `selesai`).
+
+### GET /laporan/jadwal-kerja
+Parameter: `kantor_id?` saja. Dari tabel sinkron `work_schedules`, `holidays`, dan `users` (protokol 0.5.0); baris terhapus tidak tampil.
+
+- `jadwal_kerja.jadwal`: `[{ kantor_id, user_id, nama, hari, masuk, pulang, toleransi_menit }]`, urut nama. `hari` = nama hari kerja berurutan (`Senin` … `Minggu`) dari bitmask desktop (Senin = bit 0 … Minggu = bit 6). `nama` = nama pengguna; bila pengguna tidak ditemukan, berisi `user_id`.
+- `jadwal_kerja.libur`: `[{ kantor_id, libur_id, tanggal, nama }]`, urut tanggal.
