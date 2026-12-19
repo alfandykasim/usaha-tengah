@@ -57,6 +57,7 @@ v1.0  Rilis ke pelanggan pertama
 - [x] **`P40`** — Menu Pengaturan aplikasi untuk pemilik dan manajer (#55).
 - [x] **`P36`** — Menu Tenant superadmin per tab (Ringkasan, Pengguna, Kantor, Serial, Sinkron) dan validasi form berbahasa Indonesia dengan fokus ke isian salah (#50).
 - [x] **`P37`** — Seragamkan tombol IDDS dan jarak aksi pada daftar serta formulir (#51).
+- [ ] **`P57`** — Registri kesiapan sinkron `docs/api/tabel-sinkron.md`: Center menyiapkan tabel lebih dulu dari desktop; protokol 0.5.0 (`work_schedules`, `holidays`) lalu deploy (#154).
 - [x] **`P56`** — Pengguna dan Pengaturan usaha untuk akun banyak usaha (pilih usaha lewat `?usaha=`) (#78).
 - [x] **`P55`** — Dasbor, Penjualan per hari, Kas, dan Stok sama dengan aplikasi desktop (diuji dengan data golden) (#69).
 - [x] **`P54`** — Laporan Laundry, Sewa kos, dan Booking sama dengan aplikasi desktop (diuji dengan data golden) (#68).

@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Registri tabel sinkron** (#154, dokumen saja): `docs/api/tabel-sinkron.md` memetakan semua tabel dan kolom sinkron UsahaKu (52 diterima, 2 menunggu protokol 0.5.0, rencana lain) dan menetapkan aturan Center lebih dulu dari desktop.
+
 ## 0.0.13 — 2026-12-17
 
 - Rilis pembaruan aplikasi bisa lewat **link luar** (GitLab Releases, R2, dan sejenisnya) selain unggah ke server, sehingga installer tidak hilang saat disk server dibersihkan; tanda tangan tetap disimpan di server (#152).
