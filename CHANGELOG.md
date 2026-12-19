@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Protokol 0.5.0** (#156): pin `usahaku-protocol` naik ke `protocol-v0.5.0`; Center menerima tabel sinkron `work_schedules` dan `holidays` (54 tabel). Perlu deploy sebelum desktop dengan M13b-1 dirilis.
 - **Registri tabel sinkron** (#154, dokumen saja): `docs/api/tabel-sinkron.md` memetakan semua tabel dan kolom sinkron UsahaKu (52 diterima, 2 menunggu protokol 0.5.0, rencana lain) dan menetapkan aturan Center lebih dulu dari desktop.
 
 ## 0.0.13 — 2026-12-17
