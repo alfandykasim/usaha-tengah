@@ -55,7 +55,7 @@ export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
 // Nama kolom desktop dalam bahasa Indonesia; kolom yang belum dikenal tampil apa adanya.
 const KOLOM: Record<string, string> = {
   id: 'ID',
-  weekdays: 'Hari kerja (bitmask, bit 0 = Senin)',
+  weekdays: 'Hari kerja (kode)',
   grace_min: 'Toleransi (menit)',
   day: 'Tanggal',
   start: 'Masuk',
@@ -200,11 +200,5 @@ export const TEMA: Record<
       'booking_items',
       'waitlist',
     ],
-  },
-  'jadwal-kerja': {
-    judul: 'Jadwal kerja dan hari libur',
-    deskripsi:
-      'Jam dan hari kerja tiap karyawan serta hari libur usaha dari aplikasi UsahaKu. Hanya untuk dilihat.',
-    tabel: ['work_schedules', 'holidays'],
   },
 }

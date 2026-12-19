@@ -247,6 +247,25 @@ const SQL_PELANGGAN: &str = "WITH hasil AS (
               'alamat', alamat, 'email', email, 'no_member', no_member, 'grup', grup, 'batas_kredit', batas_kredit,
               'ulang_tahun', ulang_tahun, 'catatan', catatan)), '[]'::json) FROM hasil";
 
+/// Jadwal kerja per karyawan (bitmask hari: Senin = bit 0 … Minggu = bit 6, sama dengan desktop) dan hari libur usaha.
+const SQL_JADWAL_KERJA: &str = "WITH d AS (
+       SELECT d.kantor_id, d.tabel, d.row_id, d.data FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+       WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND NOT d.dihapus
+         AND d.tabel IN ('work_schedules', 'holidays', 'users') AND COALESCE(d.data->>'deleted', '0') NOT IN ('1', 'true')),
+     j AS (SELECT s.kantor_id, s.data->>'user_id' AS user_id, COALESCE(u.data->>'name', s.data->>'user_id') AS nama,
+                  COALESCE(angka(s.data->>'weekdays'), 0)::int AS bit, COALESCE(s.data->>'start', '') AS masuk,
+                  COALESCE(s.data->>'end', '') AS pulang, COALESCE(angka(s.data->>'grace_min'), 0) AS toleransi
+           FROM d s LEFT JOIN d u ON u.tabel = 'users' AND u.kantor_id = s.kantor_id AND u.row_id = s.data->>'user_id'
+           WHERE s.tabel = 'work_schedules')
+     SELECT json_build_object(
+       'jadwal', COALESCE((SELECT json_agg(json_build_object('kantor_id', kantor_id, 'user_id', user_id, 'nama', nama,
+                  'hari', (SELECT COALESCE(json_agg(h.nm ORDER BY h.i), '[]'::json)
+                           FROM unnest(ARRAY['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu']) WITH ORDINALITY h(nm, i)
+                           WHERE bit & (1 << (h.i::int - 1)) <> 0),
+                  'masuk', masuk, 'pulang', pulang, 'toleransi_menit', toleransi) ORDER BY nama COLLATE \"C\", user_id) FROM j), '[]'::json),
+       'libur', COALESCE((SELECT json_agg(json_build_object('kantor_id', kantor_id, 'libur_id', row_id, 'tanggal', COALESCE(data->>'day', ''),
+                  'nama', COALESCE(data->>'name', '')) ORDER BY data->>'day', row_id) FROM d WHERE tabel = 'holidays'), '[]'::json))";
+
 // Kategori kas pemilik/pembiayaan: bukan pendapatan dan bukan biaya usaha (sama dengan OWNER_SQL di aplikasi).
 macro_rules! non_usaha {
     () => {
@@ -505,6 +524,14 @@ async fn pelanggan(
     master(&s, &tenant, q, SQL_PELANGGAN, "pelanggan").await
 }
 
+async fn jadwal_kerja(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    q: Result<Query<ParamKantor>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    master(&s, &tenant, q, SQL_JADWAL_KERJA, "jadwal_kerja").await
+}
+
 /// Query bertanggal tanpa $5 (kelompok): $1 tenant, $2 kantor, $3 dari, $4 sampai.
 async fn jalankan4(db: &PgPool, sql: &'static str, k: &Konteks) -> Result<Value, ApiError> {
     Ok(sqlx::query_scalar(sql)
@@ -631,6 +658,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/stok", get(stok))
         .route("/laporan/produk", get(produk))
         .route("/laporan/pelanggan", get(pelanggan))
+        .route("/laporan/jadwal-kerja", get(jadwal_kerja))
         .route("/admin/tenant/{id}/pratinjau", get(pratinjau))
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
@@ -1138,6 +1166,28 @@ mod tests {
             ),
             (Some("Budi"), Some("M-1"), Some(50000))
         );
+        assert!(!body.to_string().contains("Rahasia B"));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn jadwal_kerja_memakai_nama_hari_dan_nama_karyawan(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, _) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "users", "u1", json!({ "name": "Budi" })).await;
+        // 63 = Senin sampai Sabtu; 65 = Senin dan Minggu.
+        baris(&db, k, "work_schedules", "s1", json!({ "user_id": "u1", "weekdays": 63, "start": "08:00", "end": "17:00", "grace_min": 10 })).await;
+        baris(&db, k, "work_schedules", "s2", json!({ "user_id": "u9", "weekdays": 65, "start": "09:00", "end": "15:00", "grace_min": 5 })).await;
+        baris(&db, k, "holidays", "h1", json!({ "day": "2026-12-25", "name": "Natal" })).await;
+        baris(&db, kb, "holidays", "hb", json!({ "day": "2026-01-01", "name": "Rahasia B" })).await;
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/jadwal-kerja").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let j = &body["data"]["jadwal_kerja"];
+        assert_eq!(j["jadwal"][0]["nama"], "Budi");
+        assert_eq!(j["jadwal"][0]["hari"], json!(["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]));
+        assert_eq!(j["jadwal"][1]["nama"], "u9", "pengguna tak dikenal tampil dengan ID");
+        assert_eq!(j["jadwal"][1]["hari"], json!(["Senin", "Minggu"]));
+        assert_eq!(j["libur"].as_array().unwrap().len(), 1);
+        assert_eq!(j["libur"][0]["nama"], "Natal");
         assert!(!body.to_string().contains("Rahasia B"));
     }
 
