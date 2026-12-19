@@ -729,6 +729,7 @@ mod analisis;
 mod dasbor;
 mod data;
 mod jenis;
+mod lainnya;
 mod paritas;
 mod perhatian;
 pub(crate) use perhatian::daftar_perhatian;
@@ -749,6 +750,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
         .merge(jenis::routes())
+        .merge(lainnya::routes())
         .merge(data::routes())
         .merge(dasbor::routes())
         .merge(perhatian::routes())
@@ -1304,6 +1306,54 @@ mod tests {
         assert!(!body.to_string().contains("Rahasia B"));
         let (st, _) = ambil(&db, Some(&cookie), "/api/v1/laporan/absensi-gaji?bulan=2025-13").await;
         assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn laporan_pesanan_promo_member_dan_pinjaman_aset(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, _) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "suppliers", "s1", json!({ "name": "Toko A" })).await;
+        baris(&db, k, "purchase_orders", "po1", json!({ "number": "PO-1", "supplier_id": "s1", "status": "dipesan", "expected_date": "2026-01-10", "created_at": "2026-01-02 09:00:00" })).await;
+        baris(&db, k, "purchase_order_items", "i1", json!({ "order_id": "po1", "qty": 10, "cost": 5000, "received": 4 })).await;
+        baris(&db, k, "purchase_order_items", "i2", json!({ "order_id": "po1", "qty": 5, "cost": 2000, "received": 5 })).await;
+        baris(&db, k, "promos", "pr1", json!({ "name": "Diskon 10%", "kind": "percent", "value": 10, "active": 1 })).await;
+        baris(&db, kb, "promos", "prb", json!({ "name": "Rahasia B", "kind": "percent", "value": 5, "active": 1 })).await;
+        baris(&db, k, "customers", "c1", json!({ "name": "Budi", "member_no": "M-1" })).await;
+        baris(&db, k, "customers", "c2", json!({ "name": "Tanpa Member" })).await;
+        baris(&db, k, "balance_moves", "b1", json!({ "customer_id": "c1", "amount": 50000, "kind": "isi" })).await;
+        baris(&db, k, "balance_moves", "b2", json!({ "customer_id": "c1", "amount": -20000, "kind": "belanja" })).await;
+        baris(&db, k, "point_moves", "m1", json!({ "customer_id": "c1", "amount": 100, "kind": "belanja" })).await;
+        baris(&db, k, "point_moves", "m2", json!({ "customer_id": "c1", "amount": -30, "kind": "tukar" })).await;
+        baris(&db, k, "member_packages", "mp1", json!({ "customer_id": "c1", "module": "laundry", "name": "10 kg", "quota": 10, "price": 1, "expires": "" })).await;
+        baris(&db, k, "member_packages", "mp2", json!({ "customer_id": "c1", "module": "laundry", "name": "Lama", "quota": 10, "price": 1, "expires": "2000-01-01" })).await;
+        baris(&db, k, "loans", "l1", json!({ "name": "KUR", "principal": 1200000, "tenor": 12, "interest": 10000, "day": 5, "paid_n": 3 })).await;
+        baris(&db, k, "assets", "a1", json!({ "name": "Mesin", "cost": 12000000, "bought": "2000-01-01", "life_months": 12, "salvage": 0 })).await;
+        baris(&db, k, "recurring_costs", "r1", json!({ "name": "Sewa", "category": "Sewa", "amount": 1500000, "day": 5, "method": "tunai" })).await;
+
+        let (st, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/pesanan-pembelian").await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let po = &body["data"]["pesanan"][0];
+        assert_eq!((po["nomor"].as_str(), po["pemasok"].as_str(), po["item"].as_i64()), (Some("PO-1"), Some("Toko A"), Some(2)));
+        assert_eq!((po["qty"].as_i64(), po["diterima"].as_i64(), po["sisa"].as_i64(), po["nilai"].as_i64()), (Some(15), Some(9), Some(6), Some(60000)));
+
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/promo").await;
+        assert_eq!(body["data"]["promo"].as_array().unwrap().len(), 1);
+        assert_eq!(body["data"]["promo"][0]["nama"], "Diskon 10%");
+        assert!(!body.to_string().contains("Rahasia B"));
+
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/member").await;
+        let m = &body["data"]["member"];
+        assert_eq!(m["member"].as_array().unwrap().len(), 1, "pelanggan tanpa member/saldo/poin tidak ikut");
+        assert_eq!((m["member"][0]["saldo"].as_i64(), m["member"][0]["poin"].as_i64(), m["member"][0]["paket_aktif"].as_i64()), (Some(30000), Some(70), Some(1)));
+        assert_eq!((m["total_saldo"].as_i64(), m["total_poin"].as_i64()), (Some(30000), Some(70)));
+
+        let (_, body) = ambil(&db, Some(&cookie), "/api/v1/laporan/pinjaman-aset").await;
+        let x = &body["data"]["pinjaman_aset"];
+        let l = &x["pinjaman"][0];
+        assert_eq!((l["sisa_pokok"].as_i64(), l["cicilan_berikut"].as_i64(), l["lunas"].as_bool()), (Some(900000), Some(110000), Some(false)));
+        let a = &x["aset"][0];
+        assert_eq!((a["susut_per_bulan"].as_i64(), a["akumulasi_susut"].as_i64(), a["nilai_buku"].as_i64()), (Some(1000000), Some(12000000), Some(0)));
+        assert_eq!((x["biaya_berulang"][0]["nama"].as_str(), x["biaya_berulang"][0]["jumlah"].as_i64()), (Some("Sewa"), Some(1500000)));
     }
 
     #[sqlx::test(migrations = "../migrations")]

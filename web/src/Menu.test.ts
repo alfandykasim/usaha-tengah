@@ -168,6 +168,18 @@ function server(role: string) {
             },
           }),
         )
+      if (url.includes('/laporan/promo'))
+        return Promise.resolve(ok({ promo: [{ kantor_id: 'k1', promo_id: 'p1', nama: 'Diskon Gajian', kode: 'GAJI', jenis: 'percent', nilai: 10, beli: 0, gratis: 0, belanja_min: 50000, mulai: '', selesai: '', hari: '', jam_mulai: '', jam_selesai: '', maks_pakai: 0, aktif: true }] }))
+      if (url.includes('/laporan/pinjaman-aset'))
+        return Promise.resolve(
+          ok({
+            pinjaman_aset: {
+              pinjaman: [{ kantor_id: 'k1', pinjaman_id: 'l1', nama: 'KUR', pokok: 1200000, tenor: 12, bunga_per_bulan: 10000, tanggal_bayar: 5, sudah_dibayar: 3, sisa_pokok: 900000, lunas: false, cicilan_berikut: 110000, terakhir_dibayar: '' }],
+              aset: [{ kantor_id: 'k1', aset_id: 'a1', nama: 'Mesin cuci', harga: 12000000, tanggal_beli: '2025-01-01', umur_bulan: 12, nilai_sisa: 0, susut_per_bulan: 1000000, akumulasi_susut: 6000000, nilai_buku: 6000000 }],
+              biaya_berulang: [],
+            },
+          }),
+        )
       if (url.includes('/laporan/jadwal-kerja'))
         return Promise.resolve(
           ok({
@@ -334,4 +346,21 @@ test('menu Absensi dan gaji menampilkan kehadiran dan gaji per karyawan', async 
   expect(t).toContain('Budi')
   expect(t).toContain('Rp 3.050.000')
   expect(t).toContain('Belum ada slip')
+})
+
+test('menu Promo dan Pinjaman dan aset menampilkan daftar hanya-baca', async () => {
+  server('owner')
+  const w = mount(App)
+  await flushPromises()
+  await w.get('[data-testid=buka-promo]').trigger('click')
+  await flushPromises()
+  expect(w.get('[data-testid=tabel-promo]').text()).toContain('Diskon Gajian')
+  expect(w.get('[data-testid=tabel-promo]').text()).toContain('10%')
+  await w.get('[data-testid=buka-pinjaman-aset]').trigger('click')
+  await flushPromises()
+  const t = w.text()
+  expect(t).toContain('KUR')
+  expect(t).toContain('Rp 900.000')
+  expect(t).toContain('Mesin cuci')
+  expect(t).toContain('Belum ada biaya berulang.')
 })
