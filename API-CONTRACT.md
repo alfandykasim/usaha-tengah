@@ -65,6 +65,7 @@ Galat:
 | Kredensial & sinkron laporan | [docs/api/kredensial-sinkron.md](docs/api/kredensial-sinkron.md) | Desktop dan web pemilik | Lintas repo / internal |
 | Sinkron data | [docs/api/sinkron.md](docs/api/sinkron.md) | Perangkat | Lintas repo |
 | Login web | [docs/api/auth.md](docs/api/auth.md) | Web | Internal |
+| Foto produk dari penyimpanan kantor | [docs/api/media.md](docs/api/media.md) | Perangkat (kirim pengaturan) dan web (baca) | Lintas repo |
 | Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (pemilik, manajer, superadmin via impersonate) | Internal |
 | Admin | [docs/api/admin.md](docs/api/admin.md) | Web (superadmin) | Internal |
 | Landing page | [docs/api/landing.md](docs/api/landing.md) | Publik (baca), superadmin (ubah) | Internal |

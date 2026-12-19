@@ -28,7 +28,7 @@ const MAKS_HARI: i64 = 366;
 /// Usaha (tenant) yang boleh dibaca sesi ini. Satu akun bisa menjadi anggota beberapa usaha: tanpa
 /// `tenant_id` di query, laporan menggabungkan semua usaha aktifnya; dengan `tenant_id`, hanya usaha itu
 /// (bukan anggota → 404, sama dengan usaha yang tidak ada). Konfigurasi serial dan lainnya tetap per usaha.
-pub struct TenantSesi(Vec<Uuid>);
+pub struct TenantSesi(pub(crate) Vec<Uuid>);
 
 impl FromRequestParts<AppState> for TenantSesi {
     type Rejection = ApiError;
@@ -411,7 +411,7 @@ async fn konteks(
 }
 
 /// Kantor milik tenant lain dan kantor yang tidak ada sama-sama 404, agar keberadaannya tidak bocor.
-async fn pastikan_kantor(
+pub(crate) async fn pastikan_kantor(
     db: &PgPool,
     tenant: &[Uuid],
     kantor: Option<Uuid>,
@@ -599,7 +599,7 @@ async fn absensi_gaji(
 ) -> Result<Json<Value>, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
     let b = p.bulan.as_deref();
-    let valid = b.map_or(true, |b| {
+    let valid = b.is_none_or(|b| {
         b.len() == 7 && b.as_bytes()[4] == b'-' && b[..4].bytes().all(|c| c.is_ascii_digit()) && matches!(b[5..].parse::<u32>(), Ok(1..=12))
     });
     if !valid {

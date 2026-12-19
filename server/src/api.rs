@@ -10,7 +10,7 @@ use serde_json::json;
 #[derive(Debug)]
 pub struct ApiError {
     status: StatusCode,
-    kode: &'static str,
+    pub(crate) kode: &'static str,
     pesan: &'static str,
 }
 

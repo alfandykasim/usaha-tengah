@@ -290,6 +290,7 @@ test('menu Produk dan Pelanggan menampilkan daftar hanya-baca', async () => {
   await flushPromises()
   expect(w.get('[data-testid=tabel-produk]').text()).toContain('Kopi')
   expect(w.get('[data-testid=tabel-produk]').text()).toContain('Rp 12.000')
+  expect(w.get('[data-testid=foto-produk]').attributes('src')).toBe('/api/v1/laporan/gambar/produk/1?kantor_id=k1')
   await w.get('[data-testid=buka-pelanggan]').trigger('click')
   await flushPromises()
   expect(w.get('[data-testid=tabel-pelanggan]').text()).toContain('Budi')
