@@ -14,6 +14,7 @@ mod kredensial;
 mod landing;
 mod laporan;
 mod lisensi;
+mod media;
 mod metrik;
 mod otomatis;
 mod paket;
@@ -111,6 +112,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .merge(lisensi::routes())
         .merge(sinkron::routes())
         .merge(laporan::routes())
+        .merge(media::routes())
         .merge(ekspor_usaha::routes())
         .merge(pengguna::routes())
         .merge(pengaturan::routes())
@@ -122,7 +124,7 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .nest(usahaku_protocol::api::API_PREFIX, api)
         .nest(
             "/api/v2",
-            sinkron::routes_v2().fallback(|| async { TIDAK_DITEMUKAN }),
+            sinkron::routes_v2().merge(media::routes_v2()).fallback(|| async { TIDAK_DITEMUKAN }),
         )
         .fallback_service(spa)
         .with_state(state)
