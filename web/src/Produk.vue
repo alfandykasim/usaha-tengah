@@ -21,6 +21,18 @@ const tampil = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return (data.value?.produk ?? []).filter((p) => !q || [p.nama, p.sku, p.barcode, p.kategori].some((x) => x.toLowerCase().includes(q)))
 })
+// Foto dibaca Center dari penyimpanan S3/WebDAV kantor; kantor tanpa penyimpanan (atau tanpa foto) dijawab 404.
+// Setelah 5 kegagalan berturut-turut tanpa satu pun berhasil, kantor itu tidak dicoba lagi supaya tidak membanjiri permintaan.
+const foto = ref(new Map<string, { gagal: number; berhasil: boolean }>())
+const rusak = ref(new Set<string>())
+const urlFoto = (r: Produk) => `/api/v1/laporan/gambar/produk/${encodeURIComponent(r.produk_id)}?kantor_id=${r.kantor_id}`
+const bolehFoto = (r: Produk) => !rusak.value.has(`${r.kantor_id}/${r.produk_id}`) && (foto.value.get(r.kantor_id)?.berhasil || (foto.value.get(r.kantor_id)?.gagal ?? 0) < 5)
+const fotoOk = (r: Produk) => { foto.value.set(r.kantor_id, { gagal: 0, berhasil: true }) }
+const fotoGagal = (r: Produk) => {
+  rusak.value.add(`${r.kantor_id}/${r.produk_id}`)
+  const k = foto.value.get(r.kantor_id) ?? { gagal: 0, berhasil: false }
+  foto.value.set(r.kantor_id, { ...k, gagal: k.gagal + 1 })
+}
 const columns = [
   { label: 'Barang', value: (r: Produk) => r.nama },
   { label: 'SKU', value: (r: Produk) => r.sku },
@@ -43,6 +55,7 @@ const columns = [
     <KartuData datax="tabel-produk" :memuat="!data && !galat" :kosong="!!data && !tampil.length" pesan-kosong="Tidak ada barang yang cocok.">
       <TabelRekaman v-if="data" resource="produk" label="produk" judul="Daftar produk" :rows="tampil" :columns="columns" :row-key="(r) => `${r.kantor_id}-${r.produk_id}`">
         <template #field="{ row, column, value }">
+          <img v-if="column === 'Barang' && bolehFoto(row)" :src="urlFoto(row)" alt="" loading="lazy" class="mr-2 inline-block size-10 rounded-md border object-cover align-middle" data-testid="foto-produk" @load="fotoOk(row)" @error="fotoGagal(row)">
           <template v-if="column === 'Harga jual' || column === 'Harga modal'">{{ rupiah(Number(value)) }}</template>
           <template v-else>{{ value || '—' }}</template>
           <span v-if="column === 'Barang' && !f.kantorId && kantor.has(row.kantor_id)" class="block text-xs text-muted-foreground">{{ kantor.get(row.kantor_id) }}</span>
