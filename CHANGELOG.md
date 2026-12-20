@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.14 — 2026-12-20
+
 - **`usaha-pusat reset-sandi <email>`** (#170): mengganti kata sandi akun mana pun dari terminal (kata sandi diminta dua kali), mengakhiri semua sesinya, dan mencatat audit. Untuk superadmin yang lupa kata sandi tanpa SMTP.
 - **`buat-superadmin` meminta kata sandi dua kali** (#168): di terminal interaktif kata sandi diminta dua kali tanpa tampil di layar; lewat pipe tetap satu baris stdin.
 - **Pemasang: ulangi kata sandi** (#167): halaman pemasang meminta kata sandi superadmin dua kali dan punya tombol Tampilkan, agar salah ketik tidak mengunci akun pertama.
