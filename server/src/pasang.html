@@ -66,6 +66,8 @@
       <h2>Superadmin pertama</h2>
       <label for="email">Email</label><input id="email" type="email">
       <label for="sandi">Kata sandi (min. 8 karakter)</label><input id="sandi" type="password" minlength="8">
+      <label for="sandi2">Ulangi kata sandi</label><input id="sandi2" type="password" minlength="8">
+      <label class="cek"><input id="lihat" type="checkbox"> Tampilkan kata sandi</label>
       <small id="akun-info" hidden>Database ini sudah punya superadmin; akun baru tidak dibuat.</small>
     </div>
 
@@ -111,8 +113,12 @@ $('uji').onclick = async () => {
     pesan(d.ada_superadmin ? 'Terhubung. Database sudah punya superadmin.' : 'Terhubung. Database siap dipasang.', true)
   } catch (e) { pesan(e.message, false) } finally { sibuk(false) }
 }
+$('lihat').onchange = () => { for (const i of ['sandi', 'sandi2']) $(i).type = $('lihat').checked ? 'text' : 'password' }
 $('form').onsubmit = async (e) => {
-  e.preventDefault(); sibuk(true); pesan('Memasang database… (bisa beberapa detik)', true)
+  e.preventDefault()
+  // Database yang sudah punya superadmin mengabaikan akun; selain itu kedua isian harus sama agar tidak terkunci karena salah ketik.
+  if ($('akun-info').hidden && $('sandi').value !== $('sandi2').value) return pesan('Kata sandi dan ulangannya tidak sama.', false)
+  sibuk(true); pesan('Memasang database… (bisa beberapa detik)', true)
   try {
     await kirim('/pasang/simpan')
     pesan('Selesai. Menyalakan aplikasi…', true)
