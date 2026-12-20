@@ -211,7 +211,7 @@ onMounted(muat)
             <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
             <Button size="sm" hierarchy="secondary" :aria-label="`${t.aktif ? 'Nonaktifkan' : 'Aktifkan'} ${t.nama}`" :data-testid="`aktif-${t.id}`" @click="setAktif(t, !t.aktif)">{{ t.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
             <Button v-if="t.bisa_dihapus" size="sm" hierarchy="secondary" :aria-label="`Hapus ${t.nama}`" :data-testid="`hapus-${t.id}`" @click="hapusTenant(t)">Hapus</Button>
-            <span v-else class="text-xs text-muted-foreground">Hanya bisa dinonaktifkan (sudah ada kantor, serial, atau data)</span>
+            <span v-else class="sr-only">Hanya bisa dinonaktifkan (sudah ada kantor, serial, atau data)</span>
           </template>
         </TabelRekaman>
       </KartuData>

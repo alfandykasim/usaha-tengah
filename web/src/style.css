@@ -193,15 +193,15 @@
     @apply sticky right-0 w-0 p-0;
   }
   .tabel .aksi-timpa > .action-group {
-    @apply absolute top-1/2 right-3 z-10 w-auto -translate-y-1/2 flex-nowrap rounded-lg border bg-background p-1 opacity-0 shadow-md transition-opacity;
+    @apply absolute top-1/2 right-2 z-10 w-auto -translate-y-1/2 translate-x-1 flex-nowrap items-center gap-1 rounded-xl border bg-background/95 px-1.5 py-1 opacity-0 shadow-lg ring-1 ring-black/5 backdrop-blur-sm transition duration-150 pointer-events-none;
   }
   .tabel tbody tr:hover .aksi-timpa > .action-group,
   .tabel tbody tr:focus-within .aksi-timpa > .action-group {
-    @apply opacity-100;
+    @apply translate-x-0 opacity-100 pointer-events-auto;
   }
   @media (hover: none) {
     .tabel .aksi-timpa > .action-group {
-      @apply opacity-100;
+      @apply translate-x-0 opacity-100 pointer-events-auto;
     }
   }
   .tabel tbody tr + tr {
