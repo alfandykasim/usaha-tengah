@@ -187,25 +187,25 @@
   .tabel td {
     @apply px-5 py-3 align-middle;
   }
-  /* Tombol aksi melayang di atas baris, menempel di tepi kanan area yang terlihat saat tabel digulir, dan muncul
-     saat kursor di baris itu atau fokus papan ketik di dalamnya. Layar sentuh selalu menampilkannya. */
-  .tabel .aksi-timpa {
-    @apply sticky right-0 w-0 p-0;
-  }
-  .tabel .aksi-timpa > .action-group {
-    @apply absolute top-1/2 right-2 z-10 w-auto -translate-y-1/2 translate-x-1 flex-nowrap items-center gap-1 rounded-xl border bg-background/95 px-1.5 py-1 opacity-0 shadow-lg ring-1 ring-black/5 backdrop-blur-sm transition duration-150 pointer-events-none;
-  }
-  .tabel tbody tr:hover .aksi-timpa > .action-group,
-  .tabel tbody tr:focus-within .aksi-timpa > .action-group {
-    @apply translate-x-0 opacity-100 pointer-events-auto;
-  }
-  @media (hover: none) {
+  /* Tombol aksi melayang di atas baris (hanya layar laptop ke atas): menempel di tepi kanan area yang terlihat saat tabel
+     digulir, muncul saat kursor di baris itu atau fokus papan ketik di dalamnya, dan hanya berupa ikon. Di bawah lebar
+     laptop (ponsel, tablet) tombol tampil biasa di sel terakhir, selalu terlihat, ikon dan teks. */
+  @media (min-width: 64rem) {
+    .tabel .aksi-timpa {
+      @apply sticky right-0 w-0 p-0;
+    }
     .tabel .aksi-timpa > .action-group {
+      @apply absolute top-1/2 right-2 z-10 w-auto -translate-y-1/2 translate-x-1 flex-nowrap items-center gap-1 rounded-xl border bg-background/95 px-1.5 py-1 opacity-0 shadow-lg ring-1 ring-black/5 backdrop-blur-sm transition duration-150 pointer-events-none;
+    }
+    .tabel tbody tr:hover .aksi-timpa > .action-group,
+    .tabel tbody tr:focus-within .aksi-timpa > .action-group {
       @apply translate-x-0 opacity-100 pointer-events-auto;
     }
-  }
-  /* Layar laptop: tombol aksi hanya ikon. */
-  @media (min-width: 64rem) {
+    @media (hover: none) {
+      .tabel .aksi-timpa > .action-group {
+        @apply translate-x-0 opacity-100 pointer-events-auto;
+      }
+    }
     .tabel .tombol-aksi {
       @apply gap-0 px-2;
     }
