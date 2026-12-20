@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Drawer rincian di semua tabel** (#161): tombol **Detail** pada tiap baris (kasir, transaksi, produk, dan lainnya) membuka drawer kanan berisi semua kolom, termasuk yang disembunyikan lewat pemilih kolom. Tanpa perubahan API.
 - **Foto produk dari penyimpanan kantor** (#160): klien mengirim pengaturan S3/WebDAV-nya ke `PUT /api/v2/sinkron/penyimpanan` (disimpan terenkripsi per kantor), dan Center membaca `produk/indeks.json` serta `produk/<id>-<sidik>.img` untuk `GET /api/v1/laporan/gambar/produk/{id}`; halaman **Produk** menampilkan thumbnail. Gambar tidak disalin ke database atau disk Center; alamat jaringan dalam ditolak. Migrasi `0026`. Kontrak: `docs/api/media.md`. Perlu Issue pasangan di UsahaKu untuk mengirim pengaturan.
 - **Laporan Pesanan pembelian, Promo, Member, dan Pinjaman dan aset** (#159): empat endpoint `GET /api/v1/laporan/{pesanan-pembelian,promo,member,pinjaman-aset}` dan menu barunya (hanya baca): pesanan ke pemasok dengan sisa yang belum diterima, aturan promo, saldo dan poin member, pinjaman dengan cicilan berikut, penyusutan aset, dan biaya berulang. Kontrak: `docs/api/laporan.md`.
 - **Laporan absensi dan gaji** (#158): `GET /api/v1/laporan/absensi-gaji?bulan=YYYY-MM` dan halaman **Absensi dan gaji** (dengan pilih bulan) menampilkan per karyawan hari wajib, hadir, terlambat, tidak hadir, serta slip gaji (pokok, komisi, bonus, potongan, total, status dibayar). Angka kehadiran sama dengan ringkasan bulan desktop. Kontrak: `docs/api/laporan.md`.
