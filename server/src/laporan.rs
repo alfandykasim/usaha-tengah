@@ -344,7 +344,7 @@ const SQL_PEMBELIAN: &str = concat!(
                     FROM data_sinkron i JOIN kantor k ON k.id = i.kantor_id
                     WHERE k.tenant_id = ANY($1::uuid[]) AND i.tabel = 'purchase_items' AND NOT i.dihapus GROUP BY 1, 2)
      SELECT COALESCE(json_agg(q), '[]'::json) FROM (
-       SELECT d.row_id AS id, k.nama AS kantor, d.data->>'created_at' AS waktu,
+       SELECT d.row_id AS id, d.kantor_id, k.nama AS kantor, d.data->>'created_at' AS waktu,
               COALESCE(s.data->>'name', 'Tanpa supplier') AS supplier, angka(d.data->>'total') AS total,
               COALESCE(b.n, 0) AS jumlah_barang, COALESCE(d.data->>'note', '') AS catatan
        FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
@@ -732,6 +732,57 @@ async fn struk(
     ))
 }
 
+const SQL_RINCIAN_PEMBELIAN: &str = "
+  SELECT json_build_object(
+    'id', t.row_id, 'waktu', t.data->>'created_at', 'catatan', COALESCE(t.data->>'note', ''),
+    'pemasok', COALESCE((SELECT s.data->>'name' FROM data_sinkron s WHERE s.kantor_id = t.kantor_id AND s.tabel = 'suppliers' AND s.row_id = t.data->>'supplier_id'), ''),
+    'total', angka(t.data->>'total'),
+    'item', COALESCE((SELECT json_agg(json_build_object(
+              'nama', COALESCE((SELECT pr.data->>'name' FROM data_sinkron pr WHERE pr.kantor_id = t.kantor_id AND pr.tabel = 'products' AND pr.row_id = i.data->>'product_id'), i.data->>'name', ''),
+              'qty', COALESCE(angka(i.data->>'qty'), 0), 'harga', COALESCE(angka(i.data->>'cost'), 0),
+              'subtotal', COALESCE(angka(i.data->>'qty'), 0) * COALESCE(angka(i.data->>'cost'), 0)) ORDER BY i.row_id)
+            FROM data_sinkron i WHERE i.kantor_id = t.kantor_id AND i.tabel = 'purchase_items' AND NOT i.dihapus
+              AND i.data->>'purchase_id' = t.row_id), '[]'::json))
+  FROM data_sinkron t
+  WHERE t.kantor_id = $1 AND t.tabel = 'purchases' AND t.row_id = $2 AND NOT t.dihapus";
+
+const SQL_RINCIAN_PESANAN: &str = "
+  SELECT json_build_object(
+    'id', t.row_id, 'waktu', t.data->>'created_at', 'nomor', COALESCE(t.data->>'number', ''), 'status', COALESCE(t.data->>'status', ''),
+    'perkiraan_tiba', COALESCE(t.data->>'expected_date', ''), 'catatan', COALESCE(t.data->>'note', ''),
+    'pemasok', COALESCE((SELECT s.data->>'name' FROM data_sinkron s WHERE s.kantor_id = t.kantor_id AND s.tabel = 'suppliers' AND s.row_id = t.data->>'supplier_id'), ''),
+    'item', COALESCE((SELECT json_agg(json_build_object(
+              'nama', COALESCE((SELECT pr.data->>'name' FROM data_sinkron pr WHERE pr.kantor_id = t.kantor_id AND pr.tabel = 'products' AND pr.row_id = i.data->>'product_id'), i.data->>'name', ''),
+              'qty', COALESCE(angka(i.data->>'qty'), 0), 'diterima', COALESCE(angka(i.data->>'received'), 0),
+              'sisa', GREATEST(COALESCE(angka(i.data->>'qty'), 0) - COALESCE(angka(i.data->>'received'), 0), 0),
+              'harga', COALESCE(angka(i.data->>'cost'), 0),
+              'subtotal', COALESCE(angka(i.data->>'qty'), 0) * COALESCE(angka(i.data->>'cost'), 0)) ORDER BY i.row_id)
+            FROM data_sinkron i WHERE i.kantor_id = t.kantor_id AND i.tabel = 'purchase_order_items' AND NOT i.dihapus
+              AND COALESCE(i.data->>'deleted', '0') NOT IN ('1', 'true') AND i.data->>'order_id' = t.row_id), '[]'::json))
+  FROM data_sinkron t
+  WHERE t.kantor_id = $1 AND t.tabel = 'purchase_orders' AND t.row_id = $2 AND NOT t.dihapus
+    AND COALESCE(t.data->>'deleted', '0') NOT IN ('1', 'true')";
+
+/// Satu dokumen beserta barangnya (struk, pembelian, pesanan). Kantor wajib milik usaha sesi.
+async fn rincian(s: &AppState, tenant: &[Uuid], id: &str, q: Result<Query<ParamStruk>, QueryRejection>, sql: &'static str, kunci: &str) -> Result<Json<Value>, ApiError> {
+    let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
+    pastikan_kantor(&s.db, tenant, Some(p.kantor_id)).await?;
+    let data: Option<Value> = sqlx::query_scalar(sql).bind(p.kantor_id).bind(id).fetch_optional(&s.db).await?;
+    data.map(|d| ok(json!({ kunci: d }))).ok_or(ApiError::new(
+        axum::http::StatusCode::NOT_FOUND,
+        "DATA_TIDAK_DITEMUKAN",
+        "Data tidak ditemukan.",
+    ))
+}
+
+async fn rincian_pembelian(State(s): State<AppState>, TenantSesi(t): TenantSesi, Path(id): Path<String>, q: Result<Query<ParamStruk>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    rincian(&s, &t, &id, q, SQL_RINCIAN_PEMBELIAN, "pembelian").await
+}
+
+async fn rincian_pesanan(State(s): State<AppState>, TenantSesi(t): TenantSesi, Path(id): Path<String>, q: Result<Query<ParamStruk>, QueryRejection>) -> Result<Json<Value>, ApiError> {
+    rincian(&s, &t, &id, q, SQL_RINCIAN_PESANAN, "pesanan").await
+}
+
 async fn pembelian(
     State(s): State<AppState>,
     TenantSesi(t): TenantSesi,
@@ -798,6 +849,8 @@ pub fn routes() -> Router<AppState> {
         .merge(analisis::routes())
         .route("/laporan/transaksi", get(transaksi))
         .route("/laporan/transaksi/{id}", get(struk))
+        .route("/laporan/pembelian/{id}", get(rincian_pembelian))
+        .route("/laporan/pesanan-pembelian/{id}", get(rincian_pesanan))
         .route("/laporan/pembelian", get(pembelian))
 }
 
@@ -1340,7 +1393,31 @@ mod tests {
         assert_eq!(ambil(&db, None, &u).await.0, StatusCode::UNAUTHORIZED);
     }
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../migrations")]
+    async fn rincian_pembelian_dan_pesanan_tertutup_antar_tenant(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (_, cookie_b) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "suppliers", "s1", json!({ "name": "PT Maju" })).await;
+        baris(&db, k, "products", "pr1", json!({ "name": "Beras" })).await;
+        baris(&db, k, "purchases", "b1", json!({ "supplier_id": "s1", "total": 50000, "created_at": "2025-03-04 10:00:00" })).await;
+        baris(&db, k, "purchase_items", "bi1", json!({ "purchase_id": "b1", "product_id": "pr1", "qty": 10, "cost": 5000 })).await;
+        baris(&db, k, "purchase_orders", "po1", json!({ "supplier_id": "s1", "number": "PO-1", "status": "sent" })).await;
+        baris(&db, k, "purchase_order_items", "poi1", json!({ "order_id": "po1", "product_id": "pr1", "qty": 10, "cost": 5000, "received": 4 })).await;
+        let (st, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/pembelian/b1?kantor_id={k}")).await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let g = &body["data"]["pembelian"];
+        assert_eq!((g["pemasok"].as_str(), g["item"][0]["nama"].as_str(), g["item"][0]["subtotal"].as_i64()), (Some("PT Maju"), Some("Beras"), Some(50000)));
+        let (st, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/pesanan-pembelian/po1?kantor_id={k}")).await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let g = &body["data"]["pesanan"];
+        assert_eq!((g["nomor"].as_str(), g["item"][0]["nama"].as_str(), g["item"][0]["sisa"].as_i64()), (Some("PO-1"), Some("Beras"), Some(6)));
+        for u in [format!("/api/v1/laporan/pembelian/b1?kantor_id={k}"), format!("/api/v1/laporan/pesanan-pembelian/po1?kantor_id={k}")] {
+            assert_eq!(ambil(&db, Some(&cookie_b), &u).await.0, StatusCode::NOT_FOUND);
+            assert_eq!(ambil(&db, None, &u).await.0, StatusCode::UNAUTHORIZED);
+        }
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
     async fn absensi_gaji_per_karyawan_sesuai_ringkasan_desktop(db: PgPool) {
         let (k, cookie) = tenant(&db, "a@x.id", "A").await;
         let (kb, _) = tenant(&db, "b@x.id", "B").await;

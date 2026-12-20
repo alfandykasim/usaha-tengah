@@ -27,6 +27,8 @@ Pasangan di UsahaKu: `M21`. Dipanggil web (Vue) dengan cookie sesi.
 | GET | `/laporan/booking` | sama | Booking: jadwal, selesai, batal, tidak datang, pendapatan, per kapster/tempat, per layanan, jam ramai. Sama dengan aplikasi desktop. `P54` |
 | GET | `/laporan/transaksi` | sama | 200 transaksi terbaru. `P41` |
 | GET | `/laporan/transaksi/{id}?kantor_id=` | sesi web; `kantor_id` wajib | 200 `{ struk }` rincian satu transaksi: kasir, `item` (`sale_items`: nama, qty, harga, diskon, subtotal), `pembayaran`. 404 `KANTOR_TIDAK_DITEMUKAN` (kantor bukan milik usaha sesi) atau `TRANSAKSI_TIDAK_DITEMUKAN`. `#162` |
+| GET | `/laporan/pembelian/{id}?kantor_id=` | sesi web; `kantor_id` wajib | 200 `{ pembelian }`: pemasok, catatan, total, `item` (nama, qty, harga, subtotal). 404 `KANTOR_TIDAK_DITEMUKAN` / `DATA_TIDAK_DITEMUKAN`. `#163` |
+| GET | `/laporan/pesanan-pembelian/{id}?kantor_id=` | sama | 200 `{ pesanan }`: nomor, status, pemasok, `item` (nama, qty, diterima, sisa, harga, subtotal). Galat sama. `#163` |
 | GET | `/laporan/pembelian` | sama | 200 pembelian terbaru. `P41` |
 | GET | `/laporan/piutang` | sama | Sisa piutang pelanggan per umur. `P41` |
 | GET | `/laporan/utang-supplier` | sama | Sisa utang supplier per umur. `P41` |
