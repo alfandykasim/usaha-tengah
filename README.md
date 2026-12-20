@@ -159,6 +159,9 @@ pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build
 
 **Uji browser end-to-end** (`pnpm e2e` atau `scripts/uji-e2e.sh`): membangun image produksi, menjalankannya di compose sementara (port 3100, database kosong), menjalankan Chromium (Playwright, `web/e2e/uji.mjs`), lalu membersihkan semuanya; `docker/.env` Anda tidak disentuh. `SKIP_BUILD=1` memakai image yang sudah ada. Gambar Panduan dibuat ulang dengan `pnpm --dir web panduan:gambar` dan gambar Landing page dengan `pnpm --dir web landing:gambar` (server dev dengan data contoh).
 
+## Instalasi pertama tanpa database
+Jalankan server **tanpa** `DATABASE_URL`: halaman instalasi muncul di `/`. Masukkan token (dicetak di log, atau `TOKEN_PASANG`), pilih **Supabase** (connection string, port 5432) atau **PostgreSQL sendiri**, uji koneksi, buat superadmin pertama, lalu Pasang. Migrasi berjalan otomatis dan server lanjut tanpa restart. Di Docker, pasang volume agar alamat database tersimpan: `docker run -p 3000:3000 -v usaha-konfigurasi:/data/konfigurasi <IMAGE>`. Kontrak: [docs/api/pasang.md](docs/api/pasang.md).
+
 ## Produksi (Docker)
 
 ```bash
