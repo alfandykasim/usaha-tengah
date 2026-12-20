@@ -187,29 +187,22 @@
   .tabel td {
     @apply px-5 py-3 align-middle;
   }
-  /* Kolom aksi selebar tombolnya: tanpa ini teks tombol terpecah per huruf saat tabel sempit. */
-  .tabel td:has(> .action-group) {
-    @apply w-px whitespace-nowrap;
+  /* Tombol aksi melayang di atas baris, menempel di tepi kanan area yang terlihat saat tabel digulir, dan muncul
+     saat kursor di baris itu atau fokus papan ketik di dalamnya. Layar sentuh selalu menampilkannya. */
+  .tabel .aksi-timpa {
+    @apply sticky right-0 w-0 p-0;
   }
-  /* Kolom aksi menempel di tepi kanan saat tabel digulir mendatar. */
-  .tabel .kolom-aksi {
-    @apply sticky right-0 bg-background shadow-[-6px_0_6px_-6px_rgb(0_0_0/0.15)];
+  .tabel .aksi-timpa > .action-group {
+    @apply absolute top-1/2 right-3 z-10 w-auto -translate-y-1/2 flex-nowrap rounded-lg border bg-background p-1 opacity-0 shadow-md transition-opacity;
   }
-  /* Tombol aksi hanya terlihat saat kursor di baris itu atau fokus papan ketik di dalamnya; layar sentuh selalu menampilkannya. */
-  .tabel tbody .kolom-aksi .action-group {
-    @apply opacity-0 transition-opacity;
-  }
-  .tabel tbody tr:hover .kolom-aksi .action-group,
-  .tabel tbody tr:focus-within .kolom-aksi .action-group {
+  .tabel tbody tr:hover .aksi-timpa > .action-group,
+  .tabel tbody tr:focus-within .aksi-timpa > .action-group {
     @apply opacity-100;
   }
   @media (hover: none) {
-    .tabel tbody .kolom-aksi .action-group {
+    .tabel .aksi-timpa > .action-group {
       @apply opacity-100;
     }
-  }
-  .tabel thead .kolom-aksi {
-    @apply bg-muted;
   }
   .tabel tbody tr + tr {
     @apply border-t;
