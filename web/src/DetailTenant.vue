@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { UserCheck } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import { Badge, Button } from '@idds/vue'
 import { ArrowLeft, Building2, KeyRound, LayoutDashboard, RefreshCw, Users } from '@lucide/vue'
@@ -151,7 +153,7 @@ watch(() => props.tenantId, load, { immediate: true })
           <p v-if="!data.pengguna.length" class="text-sm text-muted-foreground">Belum ada pengguna tenant.</p>
           <TabelRekaman v-else resource="detail-tenant-pengguna" label="pengguna tenant" :rows="data.pengguna" :row-key="(u) => u.id" :columns="[{ label: 'Email', value: (u) => u.email }, { label: 'Peran', value: (u) => (u.role === 'owner' ? 'Pemilik' : 'Manajer') }, { label: 'Status', value: (u) => (u.aktif ? 'Aktif' : 'Nonaktif') }]">
             <template #aksi="{ row: user }">
-              <Button v-if="data.aktif && user.aktif && user.role === 'owner'" hierarchy="secondary" size="sm" @click="emit('lihat', user.id)">Lihat sebagai</Button>
+              <TombolAksi :ikon="UserCheck" label="Lihat sebagai" v-if="data.aktif && user.aktif && user.role === 'owner'" @click="emit('lihat', user.id)"/>
             </template>
           </TabelRekaman>
           <form class="grid gap-2 border-t pt-3 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="tambahPemilik">

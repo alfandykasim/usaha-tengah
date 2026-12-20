@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Ban, Power, PowerOff, Unlink } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import TabelRekaman from './components/TabelRekaman.vue'
 import { nextTick, onMounted, ref } from 'vue'
@@ -161,9 +163,9 @@ async function buatUlangKunci() {
         </div>
         <TabelRekaman resource="ikatan-kantor" label="ikatan database per kantor" :rows="daftar.kantor" :row-key="(k) => k.id" :columns="[{ label: 'Kantor', value: (k) => k.nama }, { label: 'Status', value: (k) => (k.aktif === false ? 'Nonaktif' : 'Aktif') }, { label: 'Database terhubung', value: (k) => (k.ikatan ? `${k.ikatan.mesin}, sinkron terakhir ${waktu(k.ikatan.terakhir_pada)}` : 'Belum ada database terhubung') }]">
           <template #aksi="{ row: k }">
-            <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" :data-testid="`aktif-${k.id}`" @click="setAktif(k, k.aktif === false)">{{ k.aktif === false ? 'Aktifkan' : 'Nonaktifkan' }}</Button>
+            <TombolAksi :ikon="k.aktif === false ? Power : PowerOff" :label="k.aktif === false ? 'Aktifkan' : 'Nonaktifkan'" :disabled="sibuk" :data-testid="`aktif-${k.id}`" @click="setAktif(k, k.aktif === false)"/>
             <template v-if="k.ikatan">
-              <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="lepas(k)">Lepas ikatan</Button>
+              <TombolAksi :ikon="Unlink" label="Lepas ikatan" :disabled="sibuk" @click="lepas(k)"/>
             </template>
           </template>
         </TabelRekaman>
@@ -201,7 +203,7 @@ async function buatUlangKunci() {
             <template v-else>{{ value }}</template>
           </template>
           <template #aksi="{ row: t }">
-            <Button type="button" size="sm" hierarchy="secondary" :disabled="sibuk" @click="cabut(t)">Cabut</Button>
+            <TombolAksi :ikon="Ban" label="Cabut" :disabled="sibuk" @click="cabut(t)"/>
           </template>
         </TabelRekaman>
         <p v-else class="text-sm text-muted-foreground">Belum ada Personal Token aktif.</p>

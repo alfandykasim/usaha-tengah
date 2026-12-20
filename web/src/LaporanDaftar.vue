@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { ListChecks } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { computed, ref } from 'vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import KartuStat from './components/KartuStat.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import RincianPembelian from './RincianPembelian.vue'
-import { Button } from '@idds/vue'
 import FilterLaporan from './FilterLaporan.vue'
 import TombolEkspor from './TombolEkspor.vue'
 import { rupiah } from '@/lib/api'
@@ -135,7 +136,7 @@ const kartu = computed(() => (data.value && k.value.kartu ? k.value.kartu(data.v
           <span v-if="column === b.kolom[0].label && !f.kantorId && kantor.has(String(row.kantor_id))" class="block text-xs text-muted-foreground">{{ kantor.get(String(row.kantor_id)) }}</span>
         </template>
         <template v-if="props.jenis === 'pesanan-pembelian'" #aksi="{ row }">
-          <Button size="sm" hierarchy="secondary" data-testid="detail-pembelian" @click="pesanan = { id: String(row.pesanan_id), kantorId: String(row.kantor_id) }">Rincian</Button>
+          <TombolAksi :ikon="ListChecks" label="Rincian" data-testid="detail-pembelian" @click="pesanan = { id: String(row.pesanan_id), kantorId: String(row.kantor_id) }"/>
         </template>
       </TabelRekaman>
     </KartuData>

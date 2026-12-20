@@ -204,6 +204,12 @@
       @apply translate-x-0 opacity-100 pointer-events-auto;
     }
   }
+  /* Layar laptop: tombol aksi hanya ikon. */
+  @media (min-width: 64rem) {
+    .tabel .tombol-aksi {
+      @apply gap-0 px-2;
+    }
+  }
   .tabel tbody tr + tr {
     @apply border-t;
   }

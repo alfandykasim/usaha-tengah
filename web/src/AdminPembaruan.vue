@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Trash2 } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import TabelRekaman from './components/TabelRekaman.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
@@ -91,7 +93,7 @@ async function hapus(r: Rilis) {
       <TabelRekaman data-testid="rilis" resource="rilis-aplikasi" label="rilis aplikasi" judul="Rilis tersedia" :rows="data ?? []" :row-key="(r) => String(r.id)" :columns="kolom">
         <template #aksi="{ row: r }">
           <a :href="r.url" class="mr-2 text-sm underline" download>Unduh</a>
-          <Button hierarchy="secondary" size="sm" @click="hapus(r)">Hapus</Button>
+          <TombolAksi :ikon="Trash2" label="Hapus" @click="hapus(r)"/>
         </template>
       </TabelRekaman>
     </KartuData>

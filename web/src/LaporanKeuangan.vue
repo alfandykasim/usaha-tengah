@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { ListChecks, Receipt } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { ArrowDownLeft, ShoppingCart, TrendingUp } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { Button } from '@idds/vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import KartuStat from './components/KartuStat.vue'
@@ -283,10 +284,10 @@ const selisihPersen = (ini: number, lalu: number) => {
       </template>
       <KartuData v-else :datax="`laporan-${tab}`" :kosong="!baris().length">
         <TabelRekaman v-if="tab === 'transaksi'" resource="laporan-transaksi" label="transaksi" judul="Transaksi" :rows="baris<Transaksi>()" :columns="kolomTransaksi">
-          <template #aksi="{ row }"><Button size="sm" hierarchy="secondary" data-testid="detail-struk" @click="struk = row">Struk</Button></template>
+          <template #aksi="{ row }"><TombolAksi :ikon="Receipt" label="Struk" data-testid="detail-struk" @click="struk = row"/></template>
         </TabelRekaman>
         <TabelRekaman v-else-if="tab === 'pembelian'" resource="laporan-pembelian" label="pembelian" judul="Pembelian" :rows="baris<Pembelian>()" :columns="kolomPembelian">
-          <template #aksi="{ row }"><Button size="sm" hierarchy="secondary" data-testid="detail-pembelian" @click="beli = row">Rincian</Button></template>
+          <template #aksi="{ row }"><TombolAksi :ikon="ListChecks" label="Rincian" data-testid="detail-pembelian" @click="beli = row"/></template>
         </TabelRekaman>
         <TabelRekaman v-else :resource="`laporan-${tab}`" :label="tab === 'piutang' ? 'piutang pelanggan' : 'utang supplier'" :judul="tab === 'piutang' ? 'Piutang pelanggan' : 'Utang supplier'" :rows="baris<Tagihan>()" :columns="kolomTagihan" />
         <p v-if="baris().length >= 200" class="mt-2 text-sm text-muted-foreground">Menampilkan 200 data terbaru. Persempit periode untuk melihat lainnya.</p>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { KeyRound, Power, PowerOff } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
@@ -126,8 +128,8 @@ onMounted(muat)
               <option value="owner">Pemilik</option>
               <option value="manajer">Manajer</option>
             </select>
-            <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="reset = { id: p.id, sandi: '' }">Reset kata sandi</Button>
-            <Button :disabled="menyimpan" size="sm" hierarchy="secondary" @click="gantiStatus(p)">{{ p.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
+            <TombolAksi :ikon="KeyRound" label="Reset kata sandi" :disabled="menyimpan" @click="reset = { id: p.id, sandi: '' }"/>
+            <TombolAksi :ikon="p.aktif ? PowerOff : Power" :label="p.aktif ? 'Nonaktifkan' : 'Aktifkan'" :disabled="menyimpan" @click="gantiStatus(p)"/>
           </template>
         </template>
       </TabelRekaman>

@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="Row">
 import { computed, ref, watch } from 'vue'
 import { PER_HALAMAN } from '@/lib/paginasi'
-import { Columns3 } from '@lucide/vue'
+import { Columns3, Eye } from '@lucide/vue'
+import TombolAksi from './TombolAksi.vue'
 import { Button } from '@idds/vue'
 import Lembar from '../Lembar.vue'
 import Paginasi from './Paginasi.vue'
@@ -67,7 +68,7 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
             <td v-for="column in tampilKolom" :key="column.label">
               <slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot>
             </td>
-            <td class="aksi-timpa"><div class="action-group"><Button size="sm" hierarchy="secondary" data-testid="detail-baris" @click="detail = row">Detail</Button><slot name="aksi" :row="row" /></div></td>
+            <td class="aksi-timpa"><div class="action-group"><TombolAksi :ikon="Eye" label="Detail" data-testid="detail-baris" @click="detail = row" /><slot name="aksi" :row="row" /></div></td>
           </tr>
         </tbody>
       </table>
@@ -80,7 +81,7 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
             <dd><slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot></dd>
           </div>
         </dl>
-        <div class="action-group border-t pt-3"><Button size="sm" hierarchy="secondary" data-testid="detail-baris" @click="detail = row">Detail</Button><slot name="aksi" :row="row" /></div>
+        <div class="action-group border-t pt-3"><TombolAksi :ikon="Eye" label="Detail" data-testid="detail-baris" @click="detail = row" /><slot name="aksi" :row="row" /></div>
       </li>
     </ul>
     <p v-if="!tampilKolom.length" class="text-sm text-muted-foreground">Tidak ada kolom yang dipilih. Tekan Kolom untuk memilih.</p>
