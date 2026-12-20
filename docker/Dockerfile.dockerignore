@@ -1,6 +1,7 @@
 # Daftar izin: hanya input build yang dipakai Dockerfile (web, server, migrations, Cargo). Selain itu tidak masuk context.
 **
 !Dockerfile
+!docker/entrypoint.sh
 !Cargo.toml
 !Cargo.lock
 !migrations

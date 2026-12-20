@@ -36,10 +36,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && mkdir -p /data/pembaruan /data/konfigurasi && chown usaha /data/pembaruan /data/konfigurasi
 WORKDIR /app
 COPY --from=server /usr/local/bin/usaha-pusat /app/usaha-pusat
+COPY docker/entrypoint.sh /app/entrypoint.sh
 COPY --from=web /web/dist /app/web
 # /data/pembaruan: installer UsahaKu yang diunggah superadmin (pasang sebagai volume agar tidak hilang saat image diganti).
 # /data/konfigurasi: alamat database yang disimpan pemasang pertama kali (pasang sebagai volume).
 ENV WEB_DIR=/app/web PORT=3000 PEMBARUAN_DIR=/data/pembaruan KONFIGURASI_DIR=/data/konfigurasi
 EXPOSE 3000
-USER usaha
+# Mulai sebagai root hanya untuk memperbaiki kepemilikan volume; entrypoint lalu menurunkan hak ke `usaha`.
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["/app/usaha-pusat"]
