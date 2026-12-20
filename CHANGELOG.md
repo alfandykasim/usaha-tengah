@@ -2,7 +2,7 @@
 
 ## Belum dirilis
 
-- **Perbaikan tombol Detail/Aksi di tabel** (#164): teks tombol tidak lagi terpecah per huruf pada tabel sempit, dan kolom Aksi menempel di tepi kanan saat tabel digulir mendatar; berlaku di semua halaman.
+- **Perbaikan tombol Detail/Aksi di tabel** (#164): teks tombol tidak lagi terpecah per huruf pada tabel sempit, dan kolom Aksi menempel di tepi kanan saat tabel digulir mendatar, dan tombolnya muncul saat kursor ada di baris itu (selalu tampil di layar sentuh); berlaku di semua halaman.
 - **Rincian barang per pembelian dan per pesanan pembelian** (#163): `GET /api/v1/laporan/pembelian/{id}` dan `/laporan/pesanan-pembelian/{id}` (`?kantor_id=` wajib) dan tombol **Rincian** yang membuka drawer. Daftar pembelian kini menyertakan `kantor_id`. Kontrak: `docs/api/laporan.md`.
 - **Rincian isi transaksi per struk** (#162): `GET /api/v1/laporan/transaksi/{id}?kantor_id=` (kasir, barang, pembayaran) dan tombol **Struk** di tab Transaksi yang membuka drawer. Daftar transaksi kini menyertakan `kantor_id`. Kontrak: `docs/api/laporan.md`.
 - **Drawer rincian di semua tabel** (#161): tombol **Detail** pada tiap baris (kasir, transaksi, produk, dan lainnya) membuka drawer kanan berisi semua kolom, termasuk yang disembunyikan lewat pemilih kolom. Tanpa perubahan API.

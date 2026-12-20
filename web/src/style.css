@@ -195,6 +195,19 @@
   .tabel .kolom-aksi {
     @apply sticky right-0 bg-background shadow-[-6px_0_6px_-6px_rgb(0_0_0/0.15)];
   }
+  /* Tombol aksi hanya terlihat saat kursor di baris itu atau fokus papan ketik di dalamnya; layar sentuh selalu menampilkannya. */
+  .tabel tbody .kolom-aksi .action-group {
+    @apply opacity-0 transition-opacity;
+  }
+  .tabel tbody tr:hover .kolom-aksi .action-group,
+  .tabel tbody tr:focus-within .kolom-aksi .action-group {
+    @apply opacity-100;
+  }
+  @media (hover: none) {
+    .tabel tbody .kolom-aksi .action-group {
+      @apply opacity-100;
+    }
+  }
   .tabel thead .kolom-aksi {
     @apply bg-muted;
   }
