@@ -183,6 +183,31 @@ async fn buat_superadmin(db: &PgPool, email: &str) {
     }
 }
 
+/// `usaha-pusat reset-sandi <email>`: mengganti kata sandi akun mana pun (mis. superadmin yang lupa dan SMTP belum aktif)
+/// dan mengakhiri semua sesinya. Kata sandi diminta seperti `buat-superadmin`.
+async fn reset_sandi(db: &PgPool, email: &str) {
+    let kata = baca_kata_sandi();
+    if !(8..=1024).contains(&kata.len()) {
+        eprintln!("kata sandi minimal 8 karakter");
+        std::process::exit(1);
+    }
+    let id: Option<uuid::Uuid> = sqlx::query_scalar("UPDATE users SET password_hash = $2 WHERE email = $1 RETURNING id")
+        .bind(email.trim().to_lowercase())
+        .bind(auth::hash_kata_sandi(&kata))
+        .fetch_optional(db)
+        .await
+        .expect("gagal mengganti kata sandi");
+    let Some(id) = id else {
+        eprintln!("akun tidak ditemukan: {email}");
+        std::process::exit(1);
+    };
+    sqlx::query("DELETE FROM sesi WHERE user_id = $1").bind(id).execute(db).await.expect("gagal mengakhiri sesi");
+    audit::catat(db, None, "pengguna.sandi_reset", Some(id.to_string()), json!({ "lewat": "cli" }), "cli")
+        .await
+        .expect("gagal mencatat audit");
+    println!("kata sandi diganti, semua sesi diakhiri: {email}");
+}
+
 /// `usaha-pusat reset-2fa <email>`: mematikan verifikasi dua langkah akun yang kehilangan aplikasi autentikatornya
 /// (termasuk superadmin, yang tidak bisa direset dari web).
 async fn reset_dua_langkah(db: &PgPool, email: &str) {
@@ -245,6 +270,9 @@ async fn main() {
     if let [_, perintah, email] = args.as_slice() {
         if perintah == "buat-superadmin" {
             return buat_superadmin(&pool, email).await;
+        }
+        if perintah == "reset-sandi" {
+            return reset_sandi(&pool, email).await;
         }
         if perintah == "reset-2fa" {
             return reset_dua_langkah(&pool, email).await;

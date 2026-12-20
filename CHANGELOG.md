@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **`usaha-pusat reset-sandi <email>`** (#170): mengganti kata sandi akun mana pun dari terminal (kata sandi diminta dua kali), mengakhiri semua sesinya, dan mencatat audit. Untuk superadmin yang lupa kata sandi tanpa SMTP.
 - **`buat-superadmin` meminta kata sandi dua kali** (#168): di terminal interaktif kata sandi diminta dua kali tanpa tampil di layar; lewat pipe tetap satu baris stdin.
 - **Pemasang: ulangi kata sandi** (#167): halaman pemasang meminta kata sandi superadmin dua kali dan punya tombol Tampilkan, agar salah ketik tidak mengunci akun pertama.
 - **Pemasang pertama kali tanpa database** (#165): bila `DATABASE_URL` kosong dan belum ada konfigurasi tersimpan, server membuka halaman instalasi di `/` untuk memilih database (Supabase atau PostgreSQL sendiri), menguji koneksi, menjalankan migrasi, membuat superadmin pertama, dan menyimpan alamat ke `KONFIGURASI_DIR/konfigurasi.json`; lalu server lanjut ke mode normal tanpa restart. Dijaga token (`TOKEN_PASANG` atau acak di log) dan terkunci setelah 10 token salah. Image Docker: volume `/data/konfigurasi`. Kontrak: `docs/api/pasang.md`.

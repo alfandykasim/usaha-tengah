@@ -139,6 +139,7 @@ Kontrak lengkap: [docs/api/kredensial-sinkron.md](docs/api/kredensial-sinkron.md
 Menu **Keamanan akun** (semua peran): ganti kata sandi dan **Siapkan verifikasi dua langkah** (pindai QR dengan Google Authenticator/Microsoft Authenticator/Aegis, masukkan kode 6 digit). Sejak itu login meminta kode setelah kata sandi. Butuh `KUNCI_ENKRIPSI_SINKRON` (rahasia disimpan terenkripsi). Ponsel hilang: superadmin menekan **Reset 2FA** di menu Pengguna untuk pemilik/manajer; akun superadmin direset dari server:
 
 ```bash
+usaha-pusat reset-sandi admin@domainanda.com   # lupa kata sandi (diminta dua kali; semua sesi diakhiri)
 usaha-pusat reset-2fa admin@domainanda.com    # Docker: docker compose ... exec app /app/usaha-pusat reset-2fa …; Fly: fly ssh console -C "/app/usaha-pusat reset-2fa …"
 ```
 
@@ -174,6 +175,18 @@ curl localhost:3000/health
 Panduan lengkap, cadangan, dan pembaruan: [docker/README.md](docker/README.md), [docs/deploy.md](docs/deploy.md), [docs/operasi.md](docs/operasi.md).
 
 ## Deploy ke Fly.io
+
+**Cara tercepat (tanpa database di Fly, pakai Supabase atau Postgres sendiri lewat halaman pemasang):**
+
+```bash
+fly apps create <app> -o <org>                 # lalu ganti `app` di fly.toml dengan nama itu
+fly volumes create konfigurasi -r sin -s 1 -a <app>   # menyimpan alamat database yang Anda masukkan di pemasang
+fly secrets set -a <app> PUBLIC_URL=https://<app>.fly.dev PROXY_TERPERCAYA=true TOKEN_PASANG=<token-min-8-karakter> KUNCI_ENKRIPSI_SINKRON=<64-heks>
+docker/build.sh                                 # image dibangun lokal (repo protokol privat)
+fly deploy -a <app> --local-only --image usaha-pusat:production --ha=false
+```
+
+Buka `https://<app>.fly.dev`, masukkan `TOKEN_PASANG`, pilih Supabase (port 5432) atau PostgreSQL sendiri, buat superadmin (kata sandi diminta dua kali), lalu Pasang. Setelah selesai, `fly secrets unset TOKEN_PASANG -a <app>`. Akun Fly harus punya metode pembayaran (mesin percobaan berhenti setelah 5 menit). Lupa kata sandi: `fly ssh console -a <app> -C "/app/usaha-pusat reset-sandi <email>"` (di terminal interaktif diminta dua kali; tambahkan `-t`/`--pty` bila perlu). Cara berbasis Fly Postgres di bawah tetap berlaku bila Anda memilihnya.
 
 Konfigurasi sudah ada di [`fly.toml`](fly.toml) (app `usaha-tengah`, wilayah Singapura `sin`, port 3000). Jalankan semua perintah dari root repo dan ganti:
 
