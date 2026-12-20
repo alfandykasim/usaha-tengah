@@ -61,13 +61,13 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
     <template #default="{ mode, desktop }">
     <div v-if="mode === 'daftar'" class="kartu overflow-x-auto" tabindex="0" role="region" :aria-label="label">
       <table class="tabel">
-        <thead><tr><th v-for="column in tampilKolom" :key="column.label" scope="col">{{ column.label }}</th><th scope="col" class="text-right">{{ aksiLabel }}</th></tr></thead>
+        <thead><tr><th v-for="column in tampilKolom" :key="column.label" scope="col">{{ column.label }}</th><th scope="col" class="kolom-aksi text-right">{{ aksiLabel }}</th></tr></thead>
         <tbody>
           <tr v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index">
             <td v-for="column in tampilKolom" :key="column.label">
               <slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot>
             </td>
-            <td class="text-right"><div class="action-group justify-end"><Button size="sm" hierarchy="secondary" data-testid="detail-baris" @click="detail = row">Detail</Button><slot name="aksi" :row="row" /></div></td>
+            <td class="kolom-aksi text-right"><div class="action-group justify-end"><Button size="sm" hierarchy="secondary" data-testid="detail-baris" @click="detail = row">Detail</Button><slot name="aksi" :row="row" /></div></td>
           </tr>
         </tbody>
       </table>

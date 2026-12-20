@@ -191,6 +191,13 @@
   .tabel td:has(> .action-group) {
     @apply w-px whitespace-nowrap;
   }
+  /* Kolom aksi menempel di tepi kanan saat tabel digulir mendatar. */
+  .tabel .kolom-aksi {
+    @apply sticky right-0 bg-background shadow-[-6px_0_6px_-6px_rgb(0_0_0/0.15)];
+  }
+  .tabel thead .kolom-aksi {
+    @apply bg-muted;
+  }
   .tabel tbody tr + tr {
     @apply border-t;
   }
