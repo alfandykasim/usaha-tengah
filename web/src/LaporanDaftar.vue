@@ -4,6 +4,8 @@ import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import KartuStat from './components/KartuStat.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
+import RincianPembelian from './RincianPembelian.vue'
+import { Button } from '@idds/vue'
 import FilterLaporan from './FilterLaporan.vue'
 import TombolEkspor from './TombolEkspor.vue'
 import { rupiah } from '@/lib/api'
@@ -109,6 +111,7 @@ const emit = defineEmits<{ keluar: [] }>()
 const k = computed(() => KONFIG[props.jenis] ?? KONFIG.promo)
 const f = useFilterUrl()
 const kantor = ref(new Map<string, string>())
+const pesanan = ref<{ id: string; kantorId: string } | null>(null)
 const { data, galat, muat } = useMuat<Record<string, unknown>>(() => `/laporan/${k.value.jalur}${kueriKantor(f.value)}`, [() => f.value.kantorId, () => f.value.tenantId, () => props.jenis], () => emit('keluar'))
 const bagian = computed(() => (data.value ? k.value.bagian(data.value) : []))
 const kartu = computed(() => (data.value && k.value.kartu ? k.value.kartu(data.value) : []))
@@ -131,7 +134,11 @@ const kartu = computed(() => (data.value && k.value.kartu ? k.value.kartu(data.v
           <template v-else>{{ value === '' || value == null ? '—' : value }}</template>
           <span v-if="column === b.kolom[0].label && !f.kantorId && kantor.has(String(row.kantor_id))" class="block text-xs text-muted-foreground">{{ kantor.get(String(row.kantor_id)) }}</span>
         </template>
+        <template v-if="props.jenis === 'pesanan-pembelian'" #aksi="{ row }">
+          <Button size="sm" hierarchy="secondary" data-testid="detail-pembelian" @click="pesanan = { id: String(row.pesanan_id), kantorId: String(row.kantor_id) }">Rincian</Button>
+        </template>
       </TabelRekaman>
     </KartuData>
+  <RincianPembelian v-if="pesanan" jenis="pesanan-pembelian" :id="pesanan.id" :kantor-id="pesanan.kantorId" @tutup="pesanan = null" />
   </HalamanPanel>
 </template>
