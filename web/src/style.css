@@ -146,7 +146,7 @@
     @apply flex flex-wrap items-center justify-end gap-2 max-lg:w-full;
   }
   .action-group > .ina-button {
-    @apply max-lg:flex-auto;
+    @apply max-lg:flex-auto whitespace-nowrap;
   }
   .isian {
     @apply w-full min-h-11 min-w-0 rounded-lg border border-input bg-background px-3 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:border-primary;
@@ -186,6 +186,10 @@
   }
   .tabel td {
     @apply px-5 py-3 align-middle;
+  }
+  /* Kolom aksi selebar tombolnya: tanpa ini teks tombol terpecah per huruf saat tabel sempit. */
+  .tabel td:has(> .action-group) {
+    @apply w-px whitespace-nowrap;
   }
   .tabel tbody tr + tr {
     @apply border-t;
