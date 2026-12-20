@@ -131,13 +131,42 @@ fn app(state: AppState, web_dir: &str) -> Router {
         .with_state(state)
 }
 
+/// Satu baris dari stdin. Di terminal interaktif kata sandi diminta dua kali tanpa tampil di layar (via `stty`, hanya Unix)
+/// supaya salah ketik tidak mengunci akun; lewat pipe cukup satu baris.
+fn baca_kata_sandi() -> String {
+    use std::io::{IsTerminal, Write};
+    let baca = || {
+        let mut k = String::new();
+        std::io::stdin().read_line(&mut k).expect("gagal membaca kata sandi");
+        k.trim_end_matches(['\r', '\n']).to_string()
+    };
+    if !std::io::stdin().is_terminal() {
+        return baca();
+    }
+    let stty = |arg: &str| {
+        let _ = std::process::Command::new("stty").arg(arg).status();
+    };
+    let tanya = |label: &str| {
+        print!("{label}: ");
+        let _ = std::io::stdout().flush();
+        stty("-echo");
+        let k = baca();
+        stty("echo");
+        println!();
+        k
+    };
+    let pertama = tanya("Kata sandi");
+    if tanya("Ulangi kata sandi") != pertama {
+        eprintln!("kata sandi dan ulangannya tidak sama");
+        std::process::exit(1);
+    }
+    pertama
+}
+
 /// `usaha-pusat buat-superadmin <email>`: kata sandi dibaca dari baris pertama stdin.
 async fn buat_superadmin(db: &PgPool, email: &str) {
-    let mut kata = String::new();
-    std::io::stdin()
-        .read_line(&mut kata)
-        .expect("gagal membaca kata sandi");
-    let kata = kata.trim_end_matches(['\r', '\n']);
+    let kata = baca_kata_sandi();
+    let kata = kata.as_str();
     assert!(kata.len() >= 8, "kata sandi minimal 8 karakter");
     let hasil =
         sqlx::query("INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'superadmin')")
