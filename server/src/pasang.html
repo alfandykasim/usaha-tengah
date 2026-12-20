@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pemasangan UsahaKu Center</title>
+<style>
+  :root { color-scheme: light dark; --b: #7c3aed; --bd: #d4d4d8; --bg: #fafafa; --kartu: #fff; --t: #18181b; --m: #71717a; --err: #dc2626; --ok: #16a34a; }
+  @media (prefers-color-scheme: dark) { :root { --bd: #3f3f46; --bg: #09090b; --kartu: #18181b; --t: #fafafa; --m: #a1a1aa; } }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--t); }
+  main { max-width: 34rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem } h2 { font-size: 1rem; margin: 1.5rem 0 .5rem }
+  p { color: var(--m); margin: .25rem 0 1rem }
+  .kartu { background: var(--kartu); border: 1px solid var(--bd); border-radius: .75rem; padding: 1.25rem; }
+  label { display: block; font-size: .85rem; margin: .75rem 0 .25rem; font-weight: 600 }
+  input, textarea { width: 100%; padding: .6rem .7rem; border: 1px solid var(--bd); border-radius: .5rem; background: var(--bg); color: var(--t); font: inherit; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--b); outline-offset: 1px }
+  .baris { display: grid; grid-template-columns: 1fr 6rem; gap: .5rem }
+  .tab { display: flex; gap: .25rem; background: var(--bg); border: 1px solid var(--bd); border-radius: .6rem; padding: .2rem; margin-bottom: .5rem }
+  .tab button { flex: 1; border: 0; background: none; color: var(--t); padding: .5rem; border-radius: .45rem; font: inherit; font-weight: 600; cursor: pointer }
+  .tab button[aria-selected=true] { background: var(--b); color: #fff }
+  .aksi { display: flex; gap: .5rem; margin-top: 1.25rem; flex-wrap: wrap }
+  .aksi button { padding: .65rem 1rem; border-radius: .55rem; border: 1px solid var(--bd); background: var(--kartu); color: var(--t); font: inherit; font-weight: 600; cursor: pointer }
+  .aksi button.utama { background: var(--b); border-color: var(--b); color: #fff }
+  button:disabled { opacity: .6; cursor: wait }
+  .cek { display: flex; gap: .5rem; align-items: center; font-weight: 400; margin-top: .75rem } .cek input { width: auto }
+  small { color: var(--m); display: block; margin-top: .25rem }
+  #pesan { margin-top: 1rem; font-weight: 600 } .gagal { color: var(--err) } .sukses { color: var(--ok) }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pemasangan UsahaKu Center</h1>
+  <p>Server ini belum terhubung ke database. Pilih database, buat akun superadmin pertama, lalu selesai.</p>
+  <form class="kartu" id="form" autocomplete="off">
+    <label for="token">Token pemasangan</label>
+    <input id="token" required spellcheck="false">
+    <small>Dicetak di log server saat mulai (atau nilai <code>TOKEN_PASANG</code>). Melindungi halaman ini dari orang lain.</small>
+
+    <h2>Database</h2>
+    <div class="tab" role="tablist">
+      <button type="button" role="tab" id="t-supabase" aria-selected="true">Supabase</button>
+      <button type="button" role="tab" id="t-postgres" aria-selected="false">PostgreSQL sendiri</button>
+    </div>
+
+    <div id="p-supabase">
+      <label for="s-url">Connection string</label>
+      <input id="s-url" placeholder="postgresql://postgres:[YOUR-PASSWORD]@db.xxxx.supabase.co:5432/postgres" spellcheck="false">
+      <small>Supabase: Project Settings, Database, Connection string. Pakai <b>Direct connection</b> atau <b>Session pooler</b> (port 5432), bukan Transaction pooler (6543).</small>
+      <label for="s-sandi">Kata sandi database</label>
+      <input id="s-sandi" type="password">
+      <small>Menggantikan <code>[YOUR-PASSWORD]</code> di atas. Dikosongkan bila kata sandi sudah ada di alamat.</small>
+    </div>
+
+    <div id="p-postgres" hidden>
+      <div class="baris"><div><label for="h">Host</label><input id="h" placeholder="localhost atau db.contoh.id"></div><div><label for="po">Port</label><input id="po" value="5432" inputmode="numeric"></div></div>
+      <label for="d">Nama database</label><input id="d" placeholder="usaha">
+      <label for="u">Pengguna</label><input id="u" placeholder="usaha">
+      <label for="k">Kata sandi</label><input id="k" type="password">
+      <label class="cek"><input id="ssl" type="checkbox"> Pakai SSL (wajib untuk database di internet)</label>
+    </div>
+
+    <div id="akun">
+      <h2>Superadmin pertama</h2>
+      <label for="email">Email</label><input id="email" type="email">
+      <label for="sandi">Kata sandi (min. 8 karakter)</label><input id="sandi" type="password" minlength="8">
+      <small id="akun-info" hidden>Database ini sudah punya superadmin; akun baru tidak dibuat.</small>
+    </div>
+
+    <div class="aksi">
+      <button type="button" id="uji">Uji koneksi</button>
+      <button type="submit" class="utama" id="pasang">Pasang</button>
+    </div>
+    <div id="pesan" role="status" aria-live="polite"></div>
+  </form>
+</main>
+<script>
+const $ = (i) => document.getElementById(i)
+let jenis = 'supabase'
+for (const j of ['supabase', 'postgres']) {
+  $('t-' + j).onclick = () => {
+    jenis = j
+    for (const x of ['supabase', 'postgres']) { $('t-' + x).setAttribute('aria-selected', x === j); $('p-' + x).hidden = x !== j }
+  }
+}
+function alamat() {
+  if (jenis === 'supabase') {
+    let u = $('s-url').value.trim()
+    if ($('s-sandi').value) u = u.replace('[YOUR-PASSWORD]', encodeURIComponent($('s-sandi').value))
+    return u
+  }
+  const e = encodeURIComponent
+  return `postgresql://${e($('u').value)}:${e($('k').value)}@${$('h').value.trim()}:${$('po').value.trim() || 5432}/${e($('d').value)}`
+}
+const badan = () => ({ token: $('token').value, jenis, url: alamat(), ssl: jenis === 'postgres' && $('ssl').checked, email: $('email').value, sandi: $('sandi').value })
+function pesan(t, ok) { $('pesan').textContent = t; $('pesan').className = ok ? 'sukses' : 'gagal' }
+async function kirim(jalur) {
+  const r = await fetch(jalur, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(badan()) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error?.pesan || 'Permintaan gagal.')
+  return j.data
+}
+function sibuk(b) { $('uji').disabled = b; $('pasang').disabled = b }
+$('uji').onclick = async () => {
+  sibuk(true); pesan('Menguji koneksi…', true)
+  try {
+    const d = await kirim('/pasang/uji')
+    $('akun-info').hidden = !d.ada_superadmin
+    pesan(d.ada_superadmin ? 'Terhubung. Database sudah punya superadmin.' : 'Terhubung. Database siap dipasang.', true)
+  } catch (e) { pesan(e.message, false) } finally { sibuk(false) }
+}
+$('form').onsubmit = async (e) => {
+  e.preventDefault(); sibuk(true); pesan('Memasang database… (bisa beberapa detik)', true)
+  try {
+    await kirim('/pasang/simpan')
+    pesan('Selesai. Menyalakan aplikasi…', true)
+    for (let i = 0; i < 60; i++) {
+      await new Promise((r) => setTimeout(r, 1000))
+      try { const h = await (await fetch('/health')).json(); if (h.data?.db === 'ok') return (location.href = '/') } catch (_) {}
+    }
+    pesan('Pemasangan selesai, tetapi aplikasi belum menjawab. Muat ulang halaman ini.', false)
+  } catch (e) { pesan(e.message, false); sibuk(false) }
+}
+</script>
+</body>
+</html>

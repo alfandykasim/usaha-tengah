@@ -33,12 +33,13 @@ FROM debian:stable-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home --uid 10001 usaha \
-    && mkdir -p /data/pembaruan && chown usaha /data/pembaruan
+    && mkdir -p /data/pembaruan /data/konfigurasi && chown usaha /data/pembaruan /data/konfigurasi
 WORKDIR /app
 COPY --from=server /usr/local/bin/usaha-pusat /app/usaha-pusat
 COPY --from=web /web/dist /app/web
 # /data/pembaruan: installer UsahaKu yang diunggah superadmin (pasang sebagai volume agar tidak hilang saat image diganti).
-ENV WEB_DIR=/app/web PORT=3000 PEMBARUAN_DIR=/data/pembaruan
+# /data/konfigurasi: alamat database yang disimpan pemasang pertama kali (pasang sebagai volume).
+ENV WEB_DIR=/app/web PORT=3000 PEMBARUAN_DIR=/data/pembaruan KONFIGURASI_DIR=/data/konfigurasi
 EXPOSE 3000
 USER usaha
 CMD ["/app/usaha-pusat"]

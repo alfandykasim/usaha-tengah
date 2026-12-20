@@ -17,6 +17,7 @@ mod lisensi;
 mod media;
 mod metrik;
 mod otomatis;
+mod pasang;
 mod paket;
 mod pantau;
 mod pembaruan;
@@ -196,7 +197,13 @@ async fn main() {
             .with(sistem::LapisanLog)
             .init();
     }
-    let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL belum diisi");
+    let port = std::env::var("PORT").unwrap_or_else(|_| "3000".into());
+    // Urutan: DATABASE_URL, lalu konfigurasi dari pemasang, lalu mode pemasang (hanya tanpa perintah CLI).
+    let database_url = match std::env::var("DATABASE_URL").ok().filter(|u| !u.is_empty()).or_else(pasang::baca_url) {
+        Some(u) => u,
+        None if std::env::args().len() > 1 => panic!("DATABASE_URL belum diisi"),
+        None => pasang::jalankan(&port).await,
+    };
     let pool = sqlx::PgPool::connect(&database_url)
         .await
         .expect("gagal terhubung ke database");
@@ -235,7 +242,6 @@ async fn main() {
         return;
     }
 
-    let port = std::env::var("PORT").unwrap_or_else(|_| "3000".into());
     let web_dir = std::env::var("WEB_DIR").unwrap_or_else(|_| "web/dist".into());
     let secure = std::env::var("PUBLIC_URL").is_ok_and(|u| u.starts_with("https://"));
     let mut state = AppState::baru(pool, secure);
