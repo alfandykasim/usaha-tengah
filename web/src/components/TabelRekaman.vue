@@ -46,6 +46,7 @@ function atur(labels: string[]) {
 const adaKolom = (label: string) => !dipilih.value || dipilih.value.includes(label)
 const ganti = (label: string) => atur(props.columns.map((c) => c.label).filter((l) => (l === label ? !adaKolom(label) : adaKolom(l))))
 const panelKolom = ref(false)
+const detail = ref<Row | null>(null)
 const halaman = ref(1)
 watch(() => props.rows, () => (halaman.value = 1))
 const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHalaman, halaman.value * props.perHalaman))
@@ -60,13 +61,13 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
     <template #default="{ mode, desktop }">
     <div v-if="mode === 'daftar'" class="kartu overflow-x-auto" tabindex="0" role="region" :aria-label="label">
       <table class="tabel">
-        <thead><tr><th v-for="column in tampilKolom" :key="column.label" scope="col">{{ column.label }}</th><th v-if="$slots.aksi" scope="col" class="text-right">{{ aksiLabel }}</th></tr></thead>
+        <thead><tr><th v-for="column in tampilKolom" :key="column.label" scope="col">{{ column.label }}</th><th scope="col" class="text-right">{{ aksiLabel }}</th></tr></thead>
         <tbody>
           <tr v-for="(row, index) in tampil" :key="rowKey?.(row) ?? index">
             <td v-for="column in tampilKolom" :key="column.label">
               <slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot>
             </td>
-            <td v-if="$slots.aksi" class="text-right"><div class="action-group justify-end"><slot name="aksi" :row="row" /></div></td>
+            <td class="text-right"><div class="action-group justify-end"><Button size="sm" hierarchy="secondary" data-testid="detail-baris" @click="detail = row">Detail</Button><slot name="aksi" :row="row" /></div></td>
           </tr>
         </tbody>
       </table>
@@ -79,13 +80,22 @@ const tampil = computed(() => props.rows.slice((halaman.value - 1) * props.perHa
             <dd><slot name="field" :row="row" :column="column.label" :value="column.value(row)">{{ column.value(row) ?? '—' }}</slot></dd>
           </div>
         </dl>
-        <div v-if="$slots.aksi" class="action-group border-t pt-3"><slot name="aksi" :row="row" /></div>
+        <div class="action-group border-t pt-3"><Button size="sm" hierarchy="secondary" data-testid="detail-baris" @click="detail = row">Detail</Button><slot name="aksi" :row="row" /></div>
       </li>
     </ul>
     <p v-if="!tampilKolom.length" class="text-sm text-muted-foreground">Tidak ada kolom yang dipilih. Tekan Kolom untuk memilih.</p>
     <Paginasi v-model="halaman" :total="rows.length" :per-halaman="perHalaman" />
     </template>
   </TampilanData>
+  <Lembar v-if="detail" :judul="`Detail ${label}`" cadangan="[data-testid=detail-baris]" @tutup="detail = null">
+    <dl class="grid gap-3 text-sm wrap-anywhere" data-testid="isi-detail">
+      <div v-for="c in columns" :key="c.label" class="grid gap-0.5 border-b pb-2">
+        <dt class="text-muted-foreground">{{ c.label }}</dt>
+        <dd><slot name="field" :row="detail" :column="c.label" :value="c.value(detail)">{{ c.value(detail) ?? '—' }}</slot></dd>
+      </div>
+    </dl>
+    <template #aksi><Button type="button" @click="detail = null">Tutup</Button></template>
+  </Lembar>
   <Lembar v-if="panelKolom" judul="Pilih kolom" cadangan="[data-testid=pilih-kolom]" @tutup="panelKolom = false">
     <div class="flex flex-col gap-2" data-testid="daftar-kolom">
       <label v-for="c in columns" :key="c.label" class="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" :checked="adaKolom(c.label)" @change="ganti(c.label)" /> {{ c.label }}</label>
