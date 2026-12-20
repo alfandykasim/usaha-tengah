@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Mode gelap dan bahasa di landing page** (#172): sakelar tema dan ID/EN kini ada di header landing (desktop dan ponsel), bukan hanya di halaman login. Teks bawaan landing diterjemahkan ke Inggris; konten yang diisi admin tampil apa adanya.
+
 ## 0.0.14 — 2026-12-20
 
 - **`usaha-pusat reset-sandi <email>`** (#170): mengganti kata sandi akun mana pun dari terminal (kata sandi diminta dua kali), mengakhiri semua sesinya, dan mencatat audit. Untuk superadmin yang lupa kata sandi tanpa SMTP.
