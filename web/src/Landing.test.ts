@@ -114,3 +114,16 @@ test('editor menyimpan paket baru lewat PUT /admin/landing', async () => {
   expect(w.get('[role=status]').text()).toBe('Tersimpan.')
   expect(adaToast(toast, 'Landing page disimpan.')).toBe(true)
 })
+
+test('landing punya sakelar mode gelap dan bahasa; bahasa Inggris menerjemahkan teks bawaan', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(kosong())))
+  const w = mount(Landing, { attachTo: document.body })
+  await flushPromises()
+  expect(w.find('[data-testid=sakelar-tema]').exists()).toBe(true)
+  await w.get('[data-testid=sakelar-bahasa]').trigger('click')
+  expect(w.get('h1').text()).toContain('point of sale')
+  expect(w.get('[data-testid=masuk]').text()).toBe('Sign in')
+  await w.get('[data-testid=sakelar-bahasa]').trigger('click')
+  expect(w.get('h1').text()).toContain('Kasir untuk usaha kecil')
+  w.unmount()
+})

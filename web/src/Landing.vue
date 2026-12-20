@@ -5,9 +5,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Accordion, Badge, Button } from '@idds/vue'
 import Lembar from './Lembar.vue'
 import MerekAplikasi from './components/MerekAplikasi.vue'
+import SakelarTampilan from './components/SakelarTampilan.vue'
 import { aplikasi } from '@/lib/aplikasi'
 import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
+import { t } from '@/lib/tampilan'
 import { BAWAAN, kosong, type Konten, tautanWa } from '@/lib/landing'
 
 defineEmits<{ masuk: [] }>()
@@ -20,28 +22,28 @@ onMounted(async () => {
 
 const { desktop } = useLayout()
 const IKON = [CloudOff, RefreshCw, BarChart3, Building2]
-const judul = computed(() => k.value.judul || BAWAAN.judul)
-const subjudul = computed(() => k.value.subjudul || BAWAAN.subjudul)
-const fitur = computed(() => (k.value.fitur.length ? k.value.fitur : BAWAAN.fitur).map((f, i) => ({ ...f, ikon: IKON[i % IKON.length] })))
-const langkah = computed(() => (k.value.langkah.length ? k.value.langkah : BAWAAN.langkah(aplikasi.nama)))
+const judul = computed(() => t(k.value.judul || BAWAAN.judul))
+const subjudul = computed(() => t(k.value.subjudul || BAWAAN.subjudul))
+const fitur = computed(() => (k.value.fitur.length ? k.value.fitur : BAWAAN.fitur).map((f, i) => ({ judul: t(f.judul), isi: t(f.isi), ikon: IKON[i % IKON.length] })))
+const langkah = computed(() => (k.value.langkah.length ? k.value.langkah : [t('Pasang aplikasi {nama}', { nama: aplikasi.nama }), t('Aktifkan dengan serial'), t('Lihat laporan di web')]))
 const adaKontak = computed(() => k.value.whatsapp || k.value.email)
 // Bagian yang tampil saja yang masuk navigasi.
 const bagian = computed(() => [
-  { id: 'fitur', label: 'Fitur', ikon: Layers },
-  { id: 'usaha', label: 'Untuk usaha', ikon: Store },
-  { id: 'cara', label: 'Cara kerja', ikon: RefreshCw },
-  ...(k.value.paket.length ? [{ id: 'harga', label: 'Harga', ikon: Tag }] : []),
-  ...(k.value.faq.length ? [{ id: 'faq', label: 'Pertanyaan umum', ikon: HelpCircle }] : []),
-  ...(adaKontak.value ? [{ id: 'kontak', label: 'Kontak', ikon: Mail }] : []),
+  { id: 'fitur', label: t('Fitur'), ikon: Layers },
+  { id: 'usaha', label: t('Untuk usaha'), ikon: Store },
+  { id: 'cara', label: t('Cara kerja'), ikon: RefreshCw },
+  ...(k.value.paket.length ? [{ id: 'harga', label: t('Harga'), ikon: Tag }] : []),
+  ...(k.value.faq.length ? [{ id: 'faq', label: t('Pertanyaan umum'), ikon: HelpCircle }] : []),
+  ...(adaKontak.value ? [{ id: 'kontak', label: t('Kontak'), ikon: Mail }] : []),
 ])
 // Mobile (gaya PWA): tab bawah untuk bagian utama, sisanya lewat laci Menu.
 const tabBawah = computed(() => bagian.value.filter((b) => ['fitur', 'cara', 'harga', 'faq'].includes(b.id)).slice(0, 3))
-const USAHA = [
-  { nama: 'Toko & kasir', ikon: ShoppingCart, isi: 'Penjualan, kas, dan stok barang tiap hari.' },
-  { nama: 'Laundry', ikon: Shirt, isi: 'Cucian berjalan dan upah borongan.' },
-  { nama: 'Kos & sewa', ikon: BedDouble, isi: 'Tagihan sewa dan penerimaan per bulan.' },
-  { nama: 'Booking', ikon: CalendarClock, isi: 'Jadwal hari ini dan pemasukan sesi.' },
-]
+const USAHA = computed(() => [
+  { nama: t('Toko & kasir'), ikon: ShoppingCart, isi: t('Penjualan, kas, dan stok barang tiap hari.') },
+  { nama: t('Laundry'), ikon: Shirt, isi: t('Cucian berjalan dan upah borongan.') },
+  { nama: t('Kos & sewa'), ikon: BedDouble, isi: t('Tagihan sewa dan penerimaan per bulan.') },
+  { nama: t('Booking'), ikon: CalendarClock, isi: t('Jadwal hari ini dan pemasukan sesi.') },
+])
 // Muncul pelan saat digulir ke layar; tanpa IntersectionObserver langsung tampil (gerak dimatikan oleh CSS bila diminta pengguna).
 const vMuncul = {
   mounted(el: HTMLElement) {
@@ -118,24 +120,28 @@ function lompat(id: string) {
         </a>
         <nav aria-label="Navigasi situs" class="flex items-center gap-1">
           <a v-for="b in bagian" :key="b.id" :href="`#${b.id}`" class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground" :class="aktif === b.id && 'bg-accent text-accent-foreground'" :aria-current="aktif === b.id ? 'location' : undefined">{{ b.label }}</a>
-          <Button data-testid="masuk" size="sm" class="ml-3" @click="$emit('masuk')">Masuk</Button>
+          <SakelarTampilan class="ml-3" />
+          <Button data-testid="masuk" size="sm" class="ml-1" @click="$emit('masuk')">{{ t('Masuk') }}</Button>
         </nav>
       </div>
       <div v-else class="flex h-14 items-center justify-between gap-2 px-4">
         <a href="#" class="flex min-h-11 items-center gap-2 font-bold tracking-tight" aria-label="Halaman depan">
           <MerekAplikasi kotak="primer" />
         </a>
-        <Button data-testid="masuk" size="sm" @click="$emit('masuk')">Masuk</Button>
+        <div class="flex items-center gap-2">
+          <SakelarTampilan />
+          <Button data-testid="masuk" size="sm" @click="$emit('masuk')">{{ t('Masuk') }}</Button>
+        </div>
       </div>
     </header>
 
     <!-- Mobile: bilah tab bawah. Tab Menu membuka laci berisi semua bagian dan kontak. -->
-    <nav v-if="!desktop" class="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]" aria-label="Menu bawah" data-testid="menu-bawah" :inert="bukaMenu || undefined">
-      <a href="#" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium" :class="aktif === '' ? 'text-primary' : 'text-muted-foreground'" @click="aktif = ''"><Home :size="22" aria-hidden="true" /><span>Beranda</span></a>
+    <nav v-if="!desktop" class="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]" :aria-label="t('Menu bawah')" data-testid="menu-bawah" :inert="bukaMenu || undefined">
+      <a href="#" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium" :class="aktif === '' ? 'text-primary' : 'text-muted-foreground'" @click="aktif = ''"><Home :size="22" aria-hidden="true" /><span>{{ t('Beranda') }}</span></a>
       <a v-for="b in tabBawah" :key="b.id" :href="`#${b.id}`" :data-testid="`tab-${b.id}`" class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium" :class="aktif === b.id ? 'text-primary' : 'text-muted-foreground'" :aria-current="aktif === b.id ? 'location' : undefined" @click.prevent="lompat(b.id)">
         <component :is="b.ikon" :size="22" aria-hidden="true" /><span class="max-w-full truncate">{{ b.label }}</span>
       </a>
-      <button type="button" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground" aria-label="Buka menu bagian" :aria-expanded="bukaMenu" data-testid="buka-bagian" @click="bukaMenu = true"><Menu :size="22" aria-hidden="true" /><span>Menu</span></button>
+      <button type="button" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground" :aria-label="t('Buka menu bagian')" :aria-expanded="bukaMenu" data-testid="buka-bagian" @click="bukaMenu = true"><Menu :size="22" aria-hidden="true" /><span>Menu</span></button>
     </nav>
 
     <Lembar v-if="!desktop && bukaMenu" judul="Menu" cadangan="[data-testid=buka-bagian]" @tutup="bukaMenu = false">
@@ -145,7 +151,7 @@ function lompat(id: string) {
             <a :href="`#${b.id}`" class="flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium hover:bg-accent" :class="aktif === b.id && 'bg-accent text-accent-foreground'" @click.prevent="lompat(b.id)"><component :is="b.ikon" :size="20" class="shrink-0 text-primary" aria-hidden="true" />{{ b.label }}</a>
           </li>
         </ul>
-        <Button size="lg" class="w-full" :suffix-icon="ArrowRight" @click="bukaMenu = false; $emit('masuk')">Masuk ke laporan</Button>
+        <Button size="lg" class="w-full" :suffix-icon="ArrowRight" @click="bukaMenu = false; $emit('masuk')">{{ t('Masuk ke laporan') }}</Button>
         <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp)" class="flex min-h-12 items-center justify-center gap-2 rounded-xl border font-semibold"><MessageCircle :size="18" aria-hidden="true" />WhatsApp</a>
       </nav>
     </Lembar>
@@ -159,10 +165,10 @@ function lompat(id: string) {
             <h1 class="max-w-[18ch] font-bold leading-[1.06] tracking-tight text-balance" :class="desktop ? 'text-5xl xl:text-6xl' : 'text-4xl wrap-anywhere'">{{ judul }}</h1>
             <p class="mt-5 max-w-lg leading-relaxed text-muted-foreground" :class="desktop ? 'text-lg' : 'text-base'">{{ subjudul }}</p>
             <div class="mt-8 flex items-center gap-4" :class="desktop ? 'flex-wrap' : 'flex-col items-stretch'">
-              <Button size="lg" class="min-h-12" :suffix-icon="ArrowRight" @click="$emit('masuk')">Masuk ke laporan</Button>
-              <a :href="k.paket.length ? '#harga' : '#fitur'" class="inline-flex min-h-12 items-center justify-center rounded-lg px-2 text-sm font-semibold text-accent-foreground hover:underline" :class="!desktop && 'border bg-background'">{{ k.paket.length ? 'Lihat harga' : 'Jelajahi fitur' }}</a>
+              <Button size="lg" class="min-h-12" :suffix-icon="ArrowRight" @click="$emit('masuk')">{{ t('Masuk ke laporan') }}</Button>
+              <a :href="k.paket.length ? '#harga' : '#fitur'" class="inline-flex min-h-12 items-center justify-center rounded-lg px-2 text-sm font-semibold text-accent-foreground hover:underline" :class="!desktop && 'border bg-background'">{{ k.paket.length ? t('Lihat harga') : t('Jelajahi fitur') }}</a>
             </div>
-            <ul class="mt-8 flex flex-wrap gap-2" aria-label="Keunggulan">
+            <ul class="mt-8 flex flex-wrap gap-2" :aria-label="t('Keunggulan')">
               <li v-for="f in fitur.slice(0, 3)" :key="f.judul" class="flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium"><Check :size="14" class="text-primary" aria-hidden="true" />{{ f.judul }}</li>
             </ul>
           </div>
@@ -177,8 +183,8 @@ function lompat(id: string) {
       </section>
 
       <section id="fitur" tabindex="-1" aria-labelledby="fitur-judul" class="mx-auto max-w-7xl scroll-mt-16 outline-none" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
-        <h2 v-muncul id="fitur-judul" class="max-w-xl font-bold tracking-tight text-balance" :class="desktop ? 'text-4xl' : 'text-3xl'">Semua yang pemilik usaha perlu lihat</h2>
-        <p class="mt-3 max-w-xl text-muted-foreground">Kasir tetap jalan tanpa internet. Laporan tersedia online kapan saja.</p>
+        <h2 v-muncul id="fitur-judul" class="max-w-xl font-bold tracking-tight text-balance" :class="desktop ? 'text-4xl' : 'text-3xl'">{{ t('Semua yang pemilik usaha perlu lihat') }}</h2>
+        <p class="mt-3 max-w-xl text-muted-foreground">{{ t('Kasir tetap jalan tanpa internet. Laporan tersedia online kapan saja.') }}</p>
         <ul v-muncul class="mt-10 grid gap-4" :class="desktop ? 'grid-cols-4' : 'grid-cols-1'">
           <li v-for="(f, i) in fitur" :key="f.judul" class="angkat flex flex-col gap-3 rounded-2xl border p-6" :class="[i === 0 ? (desktop ? 'col-span-2 row-span-1 bg-primary text-primary-foreground' : 'bg-primary text-primary-foreground') : 'bg-card', desktop && i === 1 && 'col-span-2']">
             <span class="grid size-11 place-items-center rounded-xl" :class="i === 0 ? 'bg-primary-foreground/15' : 'bg-accent text-accent-foreground'"><component :is="f.ikon" :size="22" aria-hidden="true" /></span>
@@ -189,7 +195,7 @@ function lompat(id: string) {
       </section>
 
       <section id="usaha" tabindex="-1" aria-labelledby="usaha-judul" data-testid="usaha" class="mx-auto max-w-7xl scroll-mt-16 outline-none" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
-        <h2 v-muncul id="usaha-judul" class="max-w-xl font-bold tracking-tight text-balance" :class="desktop ? 'text-4xl' : 'text-3xl'">Untuk usaha apa saja</h2>
+        <h2 v-muncul id="usaha-judul" class="max-w-xl font-bold tracking-tight text-balance" :class="desktop ? 'text-4xl' : 'text-3xl'">{{ t('Untuk usaha apa saja') }}</h2>
         <ul v-muncul class="mt-10 grid gap-4" :class="desktop ? 'grid-cols-4' : 'grid-cols-1'">
           <li v-for="u in USAHA" :key="u.nama" class="angkat flex flex-col gap-3 rounded-2xl border bg-card p-6">
             <span class="grid size-11 place-items-center rounded-xl bg-accent text-accent-foreground"><component :is="u.ikon" :size="22" aria-hidden="true" /></span>
@@ -201,7 +207,7 @@ function lompat(id: string) {
 
       <section id="cara" tabindex="-1" aria-labelledby="cara-judul" class="scroll-mt-16 bg-muted/50 outline-none">
         <div class="mx-auto max-w-7xl" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
-          <h2 v-muncul id="cara-judul" class="font-bold tracking-tight" :class="desktop ? 'text-4xl' : 'text-3xl'">Cara kerja</h2>
+          <h2 v-muncul id="cara-judul" class="font-bold tracking-tight" :class="desktop ? 'text-4xl' : 'text-3xl'">{{ t('Cara kerja') }}</h2>
           <ol v-muncul class="mt-10 grid gap-6" :class="desktop ? 'grid-cols-3' : 'grid-cols-1'">
             <li v-for="(l, i) in langkah" :key="l" class="relative flex gap-4" :class="desktop && 'flex-col'">
               <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">{{ i + 1 }}</span>
@@ -213,21 +219,21 @@ function lompat(id: string) {
       </section>
 
       <section v-if="k.paket.length" id="harga" tabindex="-1" aria-labelledby="harga-judul" data-testid="harga" class="mx-auto max-w-7xl scroll-mt-16 outline-none" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
-        <h2 v-muncul id="harga-judul" class="font-bold tracking-tight" :class="desktop ? 'text-4xl' : 'text-3xl'">Harga</h2>
+        <h2 v-muncul id="harga-judul" class="font-bold tracking-tight" :class="desktop ? 'text-4xl' : 'text-3xl'">{{ t('Harga') }}</h2>
         <ul v-muncul class="mt-10 gap-5" :class="desktop ? 'grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]' : 'flex flex-col'">
           <li v-for="p in k.paket" :key="p.nama" class="angkat flex flex-col gap-5 rounded-2xl border p-7" :class="p.sorot ? 'border-primary bg-accent/60 shadow-[0_20px_50px_-24px_rgb(80_36_107/0.5)] ring-2 ring-primary' : 'bg-card'">
-            <h3 class="font-semibold">{{ p.nama }}<Badge v-if="p.sorot" variant="brand" size="sm" class="ml-2">Paling dipilih</Badge></h3>
+            <h3 class="font-semibold">{{ p.nama }}<Badge v-if="p.sorot" variant="brand" size="sm" class="ml-2">{{ t('Paling dipilih') }}</Badge></h3>
             <p><span class="text-4xl font-bold tracking-tight">{{ p.harga }}</span> <span class="text-sm text-muted-foreground">{{ p.periode }}</span></p>
             <ul class="flex flex-1 flex-col gap-2 text-sm"><li v-for="f in p.fitur" :key="f" class="flex gap-2"><Check :size="16" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{{ f }}</li></ul>
-            <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp, p.nama)" class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold" :class="p.sorot ? 'bg-primary text-primary-foreground' : 'border'">Pesan lewat WhatsApp</a>
-            <a v-else-if="k.email" :href="`mailto:${k.email}`" class="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold">Hubungi kami</a>
+            <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp, p.nama)" class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold" :class="p.sorot ? 'bg-primary text-primary-foreground' : 'border'">{{ t('Pesan lewat WhatsApp') }}</a>
+            <a v-else-if="k.email" :href="`mailto:${k.email}`" class="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold">{{ t('Hubungi kami') }}</a>
           </li>
         </ul>
       </section>
 
       <section v-if="k.faq.length" id="faq" tabindex="-1" aria-labelledby="faq-judul" class="scroll-mt-16 bg-muted/50 outline-none">
         <div class="mx-auto max-w-3xl" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
-          <h2 v-muncul id="faq-judul" class="mb-8 font-bold tracking-tight" :class="desktop ? 'text-4xl' : 'text-3xl'">Pertanyaan umum</h2>
+          <h2 v-muncul id="faq-judul" class="mb-8 font-bold tracking-tight" :class="desktop ? 'text-4xl' : 'text-3xl'">{{ t('Pertanyaan umum') }}</h2>
           <div v-muncul class="flex flex-col gap-2">
             <Accordion v-for="f in k.faq" :key="f.tanya" :title="f.tanya">{{ f.jawab }}</Accordion>
           </div>
@@ -237,8 +243,8 @@ function lompat(id: string) {
       <section v-if="adaKontak" id="kontak" tabindex="-1" aria-labelledby="kontak-judul" data-testid="kontak" class="mx-auto max-w-7xl scroll-mt-16 outline-none" :class="desktop ? 'px-8 py-20' : 'px-4 py-14'">
         <div v-muncul class="rounded-3xl bg-primary p-8 text-primary-foreground" :class="desktop && 'flex items-center justify-between gap-8 p-12'">
           <div>
-            <h2 id="kontak-judul" class="font-bold tracking-tight text-balance" :class="desktop ? 'text-3xl' : 'text-2xl'">Siap mencoba {{ aplikasi.nama }}?</h2>
-            <p class="mt-2 text-primary-foreground/90">Hubungi kami, atau masuk bila Anda sudah punya akun.</p>
+            <h2 id="kontak-judul" class="font-bold tracking-tight text-balance" :class="desktop ? 'text-3xl' : 'text-2xl'">{{ t('Siap mencoba {nama}?', { nama: aplikasi.nama }) }}</h2>
+            <p class="mt-2 text-primary-foreground/90">{{ t('Hubungi kami, atau masuk bila Anda sudah punya akun.') }}</p>
           </div>
           <div class="flex gap-3" :class="desktop ? 'shrink-0 flex-wrap' : 'mt-6 flex-col'">
             <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp)" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-background px-5 font-semibold text-foreground"><MessageCircle :size="18" aria-hidden="true" />WhatsApp {{ k.whatsapp }}</a>
@@ -250,6 +256,6 @@ function lompat(id: string) {
 
     <a v-if="k.whatsapp" :href="tautanWa(k.whatsapp)" class="fixed right-4 z-20 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105" :class="desktop ? 'bottom-6' : 'bottom-20'" aria-label="Chat WhatsApp" data-testid="wa-melayang"><MessageCircle :size="22" aria-hidden="true" /></a>
 
-    <footer class="border-t px-4 py-6 text-center text-sm text-muted-foreground">{{ k.footer || `${aplikasi.nama} · ${aplikasi.deskripsi || 'kasir offline-first untuk usaha kecil'}` }} · v{{ versi }}</footer>
+    <footer class="border-t px-4 py-6 text-center text-sm text-muted-foreground">{{ k.footer || `${aplikasi.nama} · ${aplikasi.deskripsi || t('kasir offline-first untuk usaha kecil')}` }} · v{{ versi }}</footer>
   </div>
 </template>
