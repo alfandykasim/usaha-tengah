@@ -1,7 +1,7 @@
 //! Laporan online per tenant (P7), dihitung dari data terakhir yang sudah tersinkron.
 //! Kontrak dan definisi angka: docs/api/laporan.md. Tenant selalu dari sesi, tidak dari parameter.
 use axum::{
-    extract::{rejection::QueryRejection, FromRequestParts, Query, State},
+    extract::{rejection::QueryRejection, FromRequestParts, Path, Query, State},
     http::request::Parts,
     routing::get,
     Json, Router,
@@ -329,7 +329,7 @@ macro_rules! non_usaha {
 
 const SQL_TRANSAKSI: &str = concat!(
     "SELECT COALESCE(json_agg(q), '[]'::json) FROM (
-       SELECT d.row_id AS id, k.nama AS kantor, d.data->>'created_at' AS waktu, d.data->>'kind' AS jenis,
+       SELECT d.row_id AS id, d.kantor_id, k.nama AS kantor, d.data->>'created_at' AS waktu, d.data->>'kind' AS jenis,
               d.data->>'module' AS modul, COALESCE(d.data->>'category', '') AS kategori,
               COALESCE(d.data->>'description', '') AS keterangan, angka(d.data->>'amount') AS jumlah,
               COALESCE(d.data->>'method', '') AS metode, COALESCE(d.data->>'paid', '1') IN ('1', 'true') AS lunas
@@ -691,6 +691,47 @@ async fn transaksi(
     daftar_tanggal(s, t, q, SQL_TRANSAKSI, "baris").await
 }
 
+const SQL_STRUK: &str = "
+  SELECT json_build_object(
+    'id', t.row_id, 'waktu', t.data->>'created_at', 'jenis', t.data->>'kind', 'modul', t.data->>'module',
+    'keterangan', COALESCE(t.data->>'description', ''), 'jumlah', angka(t.data->>'amount'),
+    'batal', COALESCE(t.data->>'voided_at', '') <> '',
+    'kasir', (SELECT u.data->>'name' FROM data_sinkron u WHERE u.kantor_id = t.kantor_id AND u.tabel = 'users' AND u.row_id = t.data->>'user_id'),
+    'item', COALESCE((SELECT json_agg(json_build_object('nama', COALESCE(i.data->>'name', ''), 'qty', COALESCE(angka(i.data->>'qty'), 0),
+              'harga', COALESCE(angka(i.data->>'price'), 0), 'diskon', COALESCE(angka(i.data->>'discount'), 0),
+              'subtotal', COALESCE(angka(i.data->>'qty'), 0) * COALESCE(angka(i.data->>'price'), 0) - COALESCE(angka(i.data->>'discount'), 0))
+              ORDER BY i.row_id)
+            FROM data_sinkron i WHERE i.kantor_id = t.kantor_id AND i.tabel = 'sale_items' AND NOT i.dihapus
+              AND i.data->>'transaction_id' = t.row_id), '[]'::json),
+    'pembayaran', COALESCE((SELECT json_agg(json_build_object('metode', COALESCE(p.data->>'method', ''), 'jumlah', COALESCE(angka(p.data->>'amount'), 0))
+              ORDER BY p.row_id)
+            FROM data_sinkron p WHERE p.kantor_id = t.kantor_id AND p.tabel = 'payments' AND NOT p.dihapus
+              AND p.data->>'transaction_id' = t.row_id), '[]'::json))
+  FROM data_sinkron t
+  WHERE t.kantor_id = $1 AND t.tabel = 'transactions' AND t.row_id = $2 AND NOT t.dihapus";
+
+#[derive(Deserialize)]
+struct ParamStruk {
+    kantor_id: Uuid,
+}
+
+/// Rincian satu transaksi: kasir, barang (`sale_items`), dan pembayaran. Kantor wajib milik usaha sesi.
+async fn struk(
+    State(s): State<AppState>,
+    TenantSesi(tenant): TenantSesi,
+    Path(id): Path<String>,
+    q: Result<Query<ParamStruk>, QueryRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
+    pastikan_kantor(&s.db, &tenant, Some(p.kantor_id)).await?;
+    let data: Option<Value> = sqlx::query_scalar(SQL_STRUK).bind(p.kantor_id).bind(&id).fetch_optional(&s.db).await?;
+    data.map(|d| ok(json!({ "struk": d }))).ok_or(ApiError::new(
+        axum::http::StatusCode::NOT_FOUND,
+        "TRANSAKSI_TIDAK_DITEMUKAN",
+        "Transaksi tidak ditemukan.",
+    ))
+}
+
 async fn pembelian(
     State(s): State<AppState>,
     TenantSesi(t): TenantSesi,
@@ -756,6 +797,7 @@ pub fn routes() -> Router<AppState> {
         .merge(perhatian::routes())
         .merge(analisis::routes())
         .route("/laporan/transaksi", get(transaksi))
+        .route("/laporan/transaksi/{id}", get(struk))
         .route("/laporan/pembelian", get(pembelian))
 }
 
@@ -1280,6 +1322,25 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../migrations")]
+    async fn struk_memuat_item_pembayaran_dan_tertutup_antar_tenant(db: PgPool) {
+        let (k, cookie) = tenant(&db, "a@x.id", "A").await;
+        let (kb, cookie_b) = tenant(&db, "b@x.id", "B").await;
+        baris(&db, k, "users", "u1", json!({ "name": "Sari" })).await;
+        baris(&db, k, "transactions", "t1", json!({ "kind": "masuk", "module": "kasir", "amount": 30000, "user_id": "u1", "created_at": "2025-03-04 10:00:00" })).await;
+        baris(&db, k, "sale_items", "i1", json!({ "transaction_id": "t1", "name": "Beras", "qty": 2, "price": 15000, "discount": 0 })).await;
+        baris(&db, k, "payments", "p1", json!({ "transaction_id": "t1", "method": "tunai", "amount": 30000 })).await;
+        let u = format!("/api/v1/laporan/transaksi/t1?kantor_id={k}");
+        let (st, body) = ambil(&db, Some(&cookie), &u).await;
+        assert_eq!(st, StatusCode::OK, "{body}");
+        let g = &body["data"]["struk"];
+        assert_eq!((g["kasir"].as_str(), g["item"][0]["nama"].as_str(), g["item"][0]["subtotal"].as_i64(), g["pembayaran"][0]["metode"].as_str()), (Some("Sari"), Some("Beras"), Some(30000), Some("tunai")));
+        // Tenant lain: kantor bukan miliknya → 404; kantornya sendiri tanpa transaksi itu → 404.
+        assert_eq!(ambil(&db, Some(&cookie_b), &u).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(ambil(&db, Some(&cookie_b), &format!("/api/v1/laporan/transaksi/t1?kantor_id={kb}")).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(ambil(&db, None, &u).await.0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[sqlx::test]
     async fn absensi_gaji_per_karyawan_sesuai_ringkasan_desktop(db: PgPool) {
         let (k, cookie) = tenant(&db, "a@x.id", "A").await;
         let (kb, _) = tenant(&db, "b@x.id", "B").await;

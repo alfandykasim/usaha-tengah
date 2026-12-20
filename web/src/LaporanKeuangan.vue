@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ArrowDownLeft, ShoppingCart, TrendingUp } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { Button } from '@idds/vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
 import KartuStat from './components/KartuStat.vue'
 import TabHalaman from './components/TabHalaman.vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import FilterLaporan from './FilterLaporan.vue'
+import RincianStruk from './RincianStruk.vue'
 import TombolEkspor from './TombolEkspor.vue'
 import { api, rupiah } from '@/lib/api'
 import { kueri, kueriKantor, useMuat } from '@/lib/muat'
@@ -18,7 +20,7 @@ interface LabaRugi {
   biaya: { nama: string; jumlah: number }[]; biaya_total: number
   kerugian_barang: number; kelebihan_barang: number; penyusutan: number; pembelian: number; laba_bersih: number
 }
-interface Transaksi { id: string; kantor: string; waktu: string; jenis: string; modul: string; kategori: string; keterangan: string; jumlah: number; metode: string; lunas: boolean }
+interface Transaksi { id: string; kantor_id: string; kantor: string; waktu: string; jenis: string; modul: string; kategori: string; keterangan: string; jumlah: number; metode: string; lunas: boolean }
 interface Pembelian { id: string; kantor: string; waktu: string; supplier: string; total: number; jumlah_barang: number; catatan: string }
 interface Tagihan { pihak_id: string | null; nama: string; telepon: string; bank?: string; total: number; jumlah: number; tertua: string; umur_0_30: number; umur_31_60: number; umur_60_lebih: number; jatuh_tempo?: string; lewat_tempo?: number }
 interface Barang { nama: string; kategori: string; qty: number; omzet: number; modal: number; laba: number }
@@ -77,6 +79,7 @@ const TAB = [
 ] as const
 const emit = defineEmits<{ keluar: [] }>()
 const tab = useParam('tab', 'laba-rugi', true)
+const struk = ref<Transaksi | null>(null)
 const f = useFilterUrl()
 const tanpaTanggal = computed(() => ['piutang', 'utang-supplier', 'saldo-kas'].includes(tab.value))
 const path = () => tanpaTanggal.value
@@ -277,11 +280,14 @@ const selisihPersen = (ini: number, lalu: number) => {
         </KartuData>
       </template>
       <KartuData v-else :datax="`laporan-${tab}`" :kosong="!baris().length">
-        <TabelRekaman v-if="tab === 'transaksi'" resource="laporan-transaksi" label="transaksi" judul="Transaksi" :rows="baris<Transaksi>()" :columns="kolomTransaksi" />
+        <TabelRekaman v-if="tab === 'transaksi'" resource="laporan-transaksi" label="transaksi" judul="Transaksi" :rows="baris<Transaksi>()" :columns="kolomTransaksi">
+          <template #aksi="{ row }"><Button size="sm" hierarchy="secondary" data-testid="detail-struk" @click="struk = row">Struk</Button></template>
+        </TabelRekaman>
         <TabelRekaman v-else-if="tab === 'pembelian'" resource="laporan-pembelian" label="pembelian" judul="Pembelian" :rows="baris<Pembelian>()" :columns="kolomPembelian" />
         <TabelRekaman v-else :resource="`laporan-${tab}`" :label="tab === 'piutang' ? 'piutang pelanggan' : 'utang supplier'" :judul="tab === 'piutang' ? 'Piutang pelanggan' : 'Utang supplier'" :rows="baris<Tagihan>()" :columns="kolomTagihan" />
         <p v-if="baris().length >= 200" class="mt-2 text-sm text-muted-foreground">Menampilkan 200 data terbaru. Persempit periode untuk melihat lainnya.</p>
       </KartuData>
     </template>
+    <RincianStruk v-if="struk" :id="struk.id" :kantor-id="struk.kantor_id" @tutup="struk = null" />
   </HalamanPanel>
 </template>
