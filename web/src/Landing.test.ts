@@ -29,6 +29,20 @@ test('tanpa konfigurasi: teks bawaan, tanpa harga dan kontak', async () => {
   expect(gambar.attributes('alt')).toContain('Tangkapan layar Dasbor')
 })
 
+test('landing punya sakelar tema dan bahasa; bahasa EN menerjemahkan teks bawaan, isi admin tetap', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ ...kosong(), judul: 'Judul dari admin' })))
+  const w = mount(Landing)
+  await flushPromises()
+  expect(w.find('[data-testid=sakelar-tema]').exists()).toBe(true)
+  await w.get('[data-testid=sakelar-bahasa]').trigger('click')
+  expect(w.get('h1').text()).toBe('Judul dari admin')
+  expect(w.text()).toContain('Features')
+  expect(w.text()).toContain('How it works')
+  expect(w.get('[data-testid=masuk]').text()).toBe('Sign in')
+  await w.get('[data-testid=sakelar-bahasa]').trigger('click')
+  expect(w.get('[data-testid=masuk]').text()).toBe('Masuk')
+})
+
 test('teks bawaan menyebut nama aplikasi yang aktif; isi dari superadmin tidak ditimpa', async () => {
   aplikasi.nama = 'KasirKita'
   vi.stubGlobal(

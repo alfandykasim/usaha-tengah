@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Sakelar tema dan bahasa di landing page** (#168): mode gelap/terang dan ID/EN kini juga ada di bilah atas landing (bukan hanya Masuk); teks bawaan landing diterjemahkan, sedangkan isi yang diatur superadmin (judul, fitur, harga, FAQ) tetap seperti yang ditulis.
 - **Pemasang: ulangi kata sandi** (#167): halaman pemasang meminta kata sandi superadmin dua kali dan punya tombol Tampilkan, agar salah ketik tidak mengunci akun pertama.
 - **Pemasang pertama kali tanpa database** (#165): bila `DATABASE_URL` kosong dan belum ada konfigurasi tersimpan, server membuka halaman instalasi di `/` untuk memilih database (Supabase atau PostgreSQL sendiri), menguji koneksi, menjalankan migrasi, membuat superadmin pertama, dan menyimpan alamat ke `KONFIGURASI_DIR/konfigurasi.json`; lalu server lanjut ke mode normal tanpa restart. Dijaga token (`TOKEN_PASANG` atau acak di log) dan terkunci setelah 10 token salah. Image Docker: volume `/data/konfigurasi`. Kontrak: `docs/api/pasang.md`.
 - **Pemasang pertama kali tanpa database** (#165, volume Fly #166): bila `DATABASE_URL` kosong dan belum ada konfigurasi tersimpan, server membuka halaman instalasi di `/` untuk memilih database (Supabase atau PostgreSQL sendiri), menguji koneksi, menjalankan migrasi, membuat superadmin pertama, dan menyimpan alamat ke `KONFIGURASI_DIR/konfigurasi.json`; lalu server lanjut ke mode normal tanpa restart. Dijaga token (`TOKEN_PASANG` atau acak di log) dan terkunci setelah 10 token salah. Image Docker: volume `/data/konfigurasi`. Kontrak: `docs/api/pasang.md`.
