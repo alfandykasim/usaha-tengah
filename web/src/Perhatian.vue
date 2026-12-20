@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Badge, Button, SelectDropdown } from '@idds/vue'
-import { ChevronRight } from '@lucide/vue'
+import { ExternalLink } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
+import { Badge, SelectDropdown } from '@idds/vue'
 import { computed } from 'vue'
 import Bidang from './Bidang.vue'
 import BilahAlat from './components/BilahAlat.vue'
@@ -47,7 +48,7 @@ const chip = computed(() => (jenis.value ? [{ kunci: 'jenis', label: `Jenis: ${J
           <template v-else>{{ value }}</template>
         </template>
         <template #aksi="{ row }">
-          <Button type="button" size="sm" hierarchy="secondary" :suffix-icon="ChevronRight" :data-testid="`buka-${row.jenis}`" @click="buka(row)">Buka</Button>
+          <TombolAksi :ikon="ExternalLink" label="Buka" :data-testid="`buka-${row.jenis}`" @click="buka(row)"/>
         </template>
       </TabelRekaman>
     </KartuData>

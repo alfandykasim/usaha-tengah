@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { Power, PowerOff, Settings2, Trash2, UserCheck } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
-import { ChevronRight, Plus } from '@lucide/vue'
+import { Plus } from '@lucide/vue'
 import TabelRekaman from './components/TabelRekaman.vue'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
@@ -207,11 +209,11 @@ onMounted(muat)
             <template v-else>{{ value }}</template>
           </template>
           <template #aksi="{ row: t }">
-            <Button size="sm" :suffix-icon="ChevronRight" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id">Kelola</Button>
-            <Button v-for="p in t.pemilik.slice(0, 1)" :key="p.id" size="sm" hierarchy="secondary" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)">Lihat sebagai</Button>
-            <Button size="sm" hierarchy="secondary" :aria-label="`${t.aktif ? 'Nonaktifkan' : 'Aktifkan'} ${t.nama}`" :data-testid="`aktif-${t.id}`" @click="setAktif(t, !t.aktif)">{{ t.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
-            <Button v-if="t.bisa_dihapus" size="sm" hierarchy="secondary" :aria-label="`Hapus ${t.nama}`" :data-testid="`hapus-${t.id}`" @click="hapusTenant(t)">Hapus</Button>
-            <span v-else class="text-xs text-muted-foreground">Hanya bisa dinonaktifkan (sudah ada kantor, serial, atau data)</span>
+            <TombolAksi :ikon="Settings2" label="Kelola" hierarchy="primary" :aria-label="`Kelola ${t.nama}`" @click="selectedTenant = t.id"/>
+            <TombolAksi :ikon="UserCheck" label="Lihat sebagai" v-for="p in t.pemilik.slice(0, 1)" :key="p.id" :aria-label="`Lihat sebagai ${p.email}`" @click="lihatSebagai(p.id)"/>
+            <TombolAksi :ikon="t.aktif ? PowerOff : Power" :label="t.aktif ? 'Nonaktifkan' : 'Aktifkan'" :aria-label="`${t.aktif ? 'Nonaktifkan' : 'Aktifkan'} ${t.nama}`" :data-testid="`aktif-${t.id}`" @click="setAktif(t, !t.aktif)"/>
+            <TombolAksi :ikon="Trash2" label="Hapus" v-if="t.bisa_dihapus" :aria-label="`Hapus ${t.nama}`" :data-testid="`hapus-${t.id}`" @click="hapusTenant(t)"/>
+            <span v-else class="sr-only">Hanya bisa dinonaktifkan (sudah ada kantor, serial, atau data)</span>
           </template>
         </TabelRekaman>
       </KartuData>

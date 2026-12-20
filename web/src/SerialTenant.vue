@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Ban } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import { Alert, Badge, Button } from '@idds/vue'
 import { Plus } from '@lucide/vue'
@@ -131,7 +133,7 @@ const cabut = async (s: SerialTenant) => {
         <template v-else>{{ value }}</template>
       </template>
       <template #aksi="{ row: s }">
-        <Button v-if="s.status === 'aktif'" size="sm" hierarchy="secondary" :aria-label="`Cabut serial ${s.nama}`" @click="cabut(s)">Cabut</Button>
+        <TombolAksi :ikon="Ban" label="Cabut" v-if="s.status === 'aktif'" :aria-label="`Cabut serial ${s.nama}`" @click="cabut(s)"/>
       </template>
     </TabelRekaman>
 

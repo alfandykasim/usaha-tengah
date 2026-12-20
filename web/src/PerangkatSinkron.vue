@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { Unlink } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import TabelRekaman from './components/TabelRekaman.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
 import KartuData from './components/KartuData.vue'
-import { Alert, Button } from '@idds/vue'
+import { Alert } from '@idds/vue'
 import { ref } from 'vue'
 import { api } from '@/lib/api'
 import { konfirmasi } from '@/lib/konfirmasi'
@@ -40,7 +42,7 @@ async function lepas(p: Perangkat) {
     <KartuData :memuat="!data && !galat" :kosong="!!data && !data.length" pesan-kosong="Belum ada desktop yang tersambung.">
       <TabelRekaman data-testid="perangkat" resource="perangkat-sinkron" label="perangkat sinkron" judul="Daftar perangkat" :rows="data ?? []" :row-key="(p) => p.kantor_id" :columns="kolom">
         <template #aksi="{ row: p }">
-          <Button hierarchy="secondary" size="sm" @click="lepas(p)">Lepas ikatan</Button>
+          <TombolAksi :ikon="Unlink" label="Lepas ikatan" @click="lepas(p)"/>
         </template>
       </TabelRekaman>
     </KartuData>

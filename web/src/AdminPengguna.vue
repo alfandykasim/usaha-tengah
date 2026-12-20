@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { KeyRound, Power, PowerOff, ShieldOff } from '@lucide/vue'
+import TombolAksi from './components/TombolAksi.vue'
 import { pesanInline } from '@/lib/toast'
 import BilahAlat from './components/BilahAlat.vue'
 import HalamanPanel from './components/HalamanPanel.vue'
@@ -163,9 +165,9 @@ onMounted(muat)
           <template v-else>{{ value }}</template>
         </template>
         <template #aksi="{ row: item }">
-          <Button :disabled="menyimpan" hierarchy="secondary" size="sm" :data-testid="`aktif-${item.id}`" @click="setAktif(item)">{{ item.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</Button>
-          <Button :disabled="menyimpan" hierarchy="secondary" size="sm" @click="buka(item)">Reset kata sandi</Button>
-          <Button v-if="item.dua_langkah" :disabled="menyimpan" hierarchy="secondary" size="sm" :data-testid="`reset-2fa-${item.id}`" @click="resetDuaLangkah(item)">Reset 2FA</Button>
+          <TombolAksi :ikon="item.aktif ? PowerOff : Power" :label="item.aktif ? 'Nonaktifkan' : 'Aktifkan'" :disabled="menyimpan" :data-testid="`aktif-${item.id}`" @click="setAktif(item)"/>
+          <TombolAksi :ikon="KeyRound" label="Reset kata sandi" :disabled="menyimpan" @click="buka(item)"/>
+          <TombolAksi :ikon="ShieldOff" label="Reset 2FA" v-if="item.dua_langkah" :disabled="menyimpan" :data-testid="`reset-2fa-${item.id}`" @click="resetDuaLangkah(item)"/>
         </template>
       </TabelRekaman>
       </KartuData>
