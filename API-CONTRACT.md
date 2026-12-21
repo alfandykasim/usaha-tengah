@@ -67,6 +67,7 @@ Galat:
 | Pemasang pertama kali | [docs/api/pasang.md](docs/api/pasang.md) | Halaman instalasi | Internal |
 | Login web | [docs/api/auth.md](docs/api/auth.md) | Web | Internal |
 | Foto produk dari penyimpanan kantor | [docs/api/media.md](docs/api/media.md) | Perangkat (kirim pengaturan) dan web (baca) | Lintas repo |
+| Antrean OCR plat parkir (**rancangan**, belum diimplementasi) | [docs/api/ocr-plat.md](docs/api/ocr-plat.md) | Perangkat | Lintas repo |
 | Laporan | [docs/api/laporan.md](docs/api/laporan.md) | Web (pemilik, manajer, superadmin via impersonate) | Internal |
 | Admin | [docs/api/admin.md](docs/api/admin.md) | Web (superadmin) | Internal |
 | Landing page | [docs/api/landing.md](docs/api/landing.md) | Publik (baca), superadmin (ubah) | Internal |
