@@ -1,7 +1,7 @@
 {
   "name": "usahacentrall",
   "private": true,
-  "version": "0.0.17",
+  "version": "0.0.18",
   "description": "Server pusat UsahaKu (Rust + Vue). Pengembangan: pnpm install lalu pnpm dev.",
   "scripts": {
     "postinstall": "pnpm --dir web install",
