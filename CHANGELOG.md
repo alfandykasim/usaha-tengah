@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.17 — 2026-12-23
+
 - **Menu Parkiran dan foto kendaraan** (#181): menu Parkiran di sidebar; daftar karcis menampilkan foto masuk/keluar yang dibaca dari penyimpanan S3/WebDAV kantor lewat `GET /laporan/gambar/parkir/{id}` (id `<karcis>-<masuk|keluar>`), sama seperti foto produk. Kantor tanpa penyimpanan gambar tidak menampilkan foto.
 
 ## 0.0.16 — 2026-12-23
