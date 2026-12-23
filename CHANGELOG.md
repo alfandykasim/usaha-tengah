@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Menu Parkiran dan foto kendaraan** (#181): menu Parkiran di sidebar; daftar karcis menampilkan foto masuk/keluar yang dibaca dari penyimpanan S3/WebDAV kantor lewat `GET /laporan/gambar/parkir/{id}` (id `<karcis>-<masuk|keluar>`), sama seperti foto produk. Kantor tanpa penyimpanan gambar tidak menampilkan foto.
+
 ## 0.0.16 — 2026-12-23
 
 - **Jurnal umum, Buku besar, dan Neraca saldo** (#179): menu baru Jurnal umum (`GET /laporan/akuntansi`) dihitung dari data sinkron dengan aturan `ledger.rs` aplikasi desktop, termasuk PPN keluaran, selisih laci shift, dan jurnal penyesuaian. Daftar nota janggal belum ada.

@@ -326,13 +326,25 @@ fn dari_data_url(teks: &[u8]) -> Option<(&'static str, Vec<u8>)> {
     (!bytes.is_empty()).then_some((mime, bytes))
 }
 
+type Q = Result<Query<ParamGambar>, axum::extract::rejection::QueryRejection>;
+
 /// Foto produk satu barang. 404 bila kantor tanpa penyimpanan, barang tanpa foto, atau objek tidak sah.
-async fn gambar_produk(
+async fn gambar_produk(s: State<AppState>, t: TenantSesi, id: Path<String>, q: Q, minta: HeaderMap) -> Result<Response, ApiError> {
+    gambar(s, t, id, q, minta, "produk").await
+}
+
+/// Foto kendaraan parkir (`parkir/<karcis>-<masuk|keluar>`, #302). Penanda hapus di indeks bukan sidik sah, jadi dijawab 404.
+async fn gambar_parkir(s: State<AppState>, t: TenantSesi, id: Path<String>, q: Q, minta: HeaderMap) -> Result<Response, ApiError> {
+    gambar(s, t, id, q, minta, "parkir").await
+}
+
+async fn gambar(
     State(s): State<AppState>,
     TenantSesi(tenant): TenantSesi,
     Path(id): Path<String>,
-    q: Result<Query<ParamGambar>, axum::extract::rejection::QueryRejection>,
+    q: Q,
     minta: HeaderMap,
+    dir: &str,
 ) -> Result<Response, ApiError> {
     let Query(p) = q.map_err(|_| PERMINTAAN_SALAH)?;
     pastikan_kantor(&s.db, &tenant, Some(p.kantor_id)).await?;
@@ -340,14 +352,14 @@ async fn gambar_produk(
         return Err(TIDAK_ADA);
     }
     let cfg = muat_pengaturan(&s, p.kantor_id).await?.ok_or(TIDAK_ADA)?;
-    let indeks = ambil_objek(&cfg, &kunci_objek(&cfg.prefix, "produk/indeks.json"), MAKS_INDEKS).await?.ok_or(TIDAK_ADA)?;
+    let indeks = ambil_objek(&cfg, &kunci_objek(&cfg.prefix, &format!("{dir}/indeks.json")), MAKS_INDEKS).await?.ok_or(TIDAK_ADA)?;
     let indeks: std::collections::HashMap<String, String> = serde_json::from_slice(&indeks).map_err(|_| TIDAK_ADA)?;
     let sidik = indeks.get(&id).filter(|x| sidik_sah(x)).ok_or(TIDAK_ADA)?;
     let etag = format!("\"{sidik}\"");
     if minta.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) == Some(etag.as_str()) {
         return Ok(StatusCode::NOT_MODIFIED.into_response());
     }
-    let objek = ambil_objek(&cfg, &kunci_objek(&cfg.prefix, &format!("produk/{id}-{sidik}.img")), MAKS_OBJEK).await?.ok_or(TIDAK_ADA)?;
+    let objek = ambil_objek(&cfg, &kunci_objek(&cfg.prefix, &format!("{dir}/{id}-{sidik}.img")), MAKS_OBJEK).await?.ok_or(TIDAK_ADA)?;
     let (mime, bytes) = dari_data_url(&objek).ok_or(TIDAK_ADA)?;
     let mut h = HeaderMap::new();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
@@ -362,7 +374,7 @@ pub fn routes_v2() -> Router<AppState> {
 }
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/laporan/gambar/produk/{id}", get(gambar_produk))
+    Router::new().route("/laporan/gambar/produk/{id}", get(gambar_produk)).route("/laporan/gambar/parkir/{id}", get(gambar_parkir))
 }
 
 #[cfg(test)]
