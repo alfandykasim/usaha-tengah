@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.15 — 2026-12-23
+
 - **Laporan Parkiran dan Jurnal manual** (#176): dua tab baru di Laporan keuangan (`GET /laporan/parkir`, `/laporan/jurnal-manual`) dengan angka sama seperti aplikasi desktop; sebelumnya data ini hanya tampil sebagai tabel mentah di Semua data.
 - **Protokol 0.7.0** (#174, pasangan `alfandy/usahaku#295`): pin `usahaku-protocol` naik dari 0.5.0 ke `protocol-v0.7.0`; Center menerima 7 tabel baru (`parking_types`, `parking_subs`, `parking_sub_bills`, `parking_sessions`, `manual_journals`, `manual_journal_lines`, `price_history`), total 61. Tanpa migrasi (penyimpanan generik). Registri `docs/api/tabel-sinkron.md` dibenahi. **Deploy Center sebelum merilis desktop dengan parkiran.**
 - **Mode gelap dan bahasa di landing page** (#172): sakelar tema dan ID/EN kini ada di header landing (desktop dan ponsel), bukan hanya di halaman login. Teks bawaan landing diterjemahkan ke Inggris; konten yang diisi admin tampil apa adanya.
