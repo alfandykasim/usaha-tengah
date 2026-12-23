@@ -362,6 +362,7 @@ struct Param {
     kantor_id: Option<Uuid>,
     kelompok: Option<String>,
     per: Option<String>,
+    akun: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -821,6 +822,7 @@ mod analisis;
 mod dasbor;
 mod data;
 mod jenis;
+mod buku;
 mod parkir;
 mod lainnya;
 mod paritas;
@@ -844,6 +846,7 @@ pub fn routes() -> Router<AppState> {
         .merge(paritas::routes())
         .merge(jenis::routes())
         .merge(parkir::routes())
+        .merge(buku::routes())
         .merge(lainnya::routes())
         .merge(data::routes())
         .merge(dasbor::routes())
@@ -1125,6 +1128,24 @@ mod tests {
         let j = &body["data"]["laporan"];
         assert_eq!((j[0]["nomor"].as_str(), j[0]["membalik"].as_str()), (Some("JM-2"), Some("JM-1")));
         assert_eq!((j[1]["total"].as_i64(), j[1]["dibalik"].as_bool()), (Some(7000), Some(true)));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn akuntansi_jurnal_buku_besar_dan_neraca(db: PgPool) {
+        let (k, cookie) = tenant(&db, "ak@x.id", "AK").await;
+        // Penjualan 11.000 (PPN 1.000), dibayar tunai 6.000 sisanya piutang, HPP 4.000; pembayaran susulan 5.000 via QRIS.
+        baris(&db, k, "transactions", "t1", json!({"id": "t1", "number": "TR-1", "kind": "masuk", "module": "kasir", "description": "Jual", "amount": 11_000, "category": "", "created_at": "2026-12-10 10:00:00", "voided_at": null, "tax": 1000})).await;
+        baris(&db, k, "payments", "p1", json!({"id": "p1", "transaction_id": "t1", "method": "tunai", "amount": 6000, "account": "", "created_at": "2026-12-10 10:00:00"})).await;
+        baris(&db, k, "payments", "p2", json!({"id": "p2", "transaction_id": "t1", "method": "qris", "amount": 5000, "account": "QRIS Toko", "created_at": "2026-12-12 09:00:00"})).await;
+        baris(&db, k, "sale_items", "i1", json!({"id": "i1", "transaction_id": "t1", "qty": 2, "cost": 2000})).await;
+        let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/akuntansi?{RENTANG}&akun=Piutang%20usaha")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let a = &body["data"]["akuntansi"];
+        assert_eq!(a["jurnal_total"], 2);
+        assert_eq!((a["neraca"]["seimbang"].as_bool(), a["uji"]["tidak_seimbang"].as_i64()), (Some(true), Some(0)));
+        assert_eq!(a["neraca"]["total_debit"], 11_000 + 4000 + 5000);
+        // Piutang: debit 5.000 saat nota, kredit 5.000 saat dilunasi → saldo 0.
+        assert_eq!((a["buku"]["akhir"].as_i64(), a["buku"]["baris"].as_array().unwrap().len()), (Some(0), 2));
     }
 
     #[sqlx::test(migrations = "../migrations")]

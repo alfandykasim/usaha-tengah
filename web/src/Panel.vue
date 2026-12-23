@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import { t } from '@/lib/tampilan'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'jadwal-kerja' | 'absensi' | 'pesanan-pembelian' | 'promo' | 'member' | 'pinjaman-aset' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pembaruan' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'jadwal-kerja' | 'absensi' | 'pesanan-pembelian' | 'promo' | 'member' | 'pinjaman-aset' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'akuntansi' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pembaruan' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -78,6 +78,7 @@ const menuPemilik = [
   { id: 'booking' as const, label: 'Booking', ikon: CalendarClock },
   { id: 'data' as const, label: 'Semua data', ikon: Database },
   { id: 'keuangan' as const, label: 'Laporan keuangan', ikon: Receipt },
+  { id: 'akuntansi' as const, label: 'Jurnal umum', ikon: BookOpen },
   { id: 'analisis' as const, label: 'Analisis', ikon: ChartColumn },
   { id: 'perhatian-usaha' as const, label: 'Perlu perhatian', ikon: BellRing },
   { id: 'kantor' as const, label: 'Kantor', ikon: Building2 },
