@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+## 0.0.16 — 2026-12-23
+
 - **Jurnal umum, Buku besar, dan Neraca saldo** (#179): menu baru Jurnal umum (`GET /laporan/akuntansi`) dihitung dari data sinkron dengan aturan `ledger.rs` aplikasi desktop, termasuk PPN keluaran, selisih laci shift, dan jurnal penyesuaian. Daftar nota janggal belum ada.
 - **Warung & Kafe** (#179, pasangan #177): protokol 0.8.0, Center menerima `fnb_orders` dan `fnb_order_lines` (total 63 tabel); tab Warung & Kafe di Laporan keuangan (`GET /laporan/fnb`).
 - **Parkiran: daftar karcis** (#179): tab Parkiran memuat 200 karcis terbaru (plat, masuk, keluar, tarif, denda). Foto kendaraan belum ditampilkan.
