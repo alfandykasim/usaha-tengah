@@ -21,7 +21,7 @@ tower-http = { version = "0.7.1", features = ["decompression-gzip", "fs"] }
 ed25519-dalek = "2"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "registry"] }
-usahaku-protocol = { git = "ssh://git@gitlab.com/alfandy/usahaku.git", tag = "protocol-v0.8.0", version = "0.8.0" }
+usahaku-protocol = { git = "ssh://git@gitlab.com/alfandy/usahaku.git", tag = "protocol-v0.10.0", version = "0.10.0" }
 uuid = { version = "1.29.3", features = ["serde"] }
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }

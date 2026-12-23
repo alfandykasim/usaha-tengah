@@ -424,7 +424,7 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../migrations")]
-    async fn tabel_protokol_0_8_0_diterima_idempoten_dan_terbaru_menang(db: PgPool) {
+    async fn tabel_protokol_0_10_0_diterima_idempoten_dan_terbaru_menang(db: PgPool) {
         let token = perangkat_baru(&db, "A", "2099-12-31").await;
         let baru = [
             "manual_journals",
@@ -436,8 +436,10 @@ mod tests {
             "parking_sessions",
             "fnb_orders",
             "fnb_order_lines",
+            "recipe_items",
+            "fnb_line_payments",
         ];
-        assert_eq!(usahaku_protocol::SYNC_TABLES.len(), 63);
+        assert_eq!(usahaku_protocol::SYNC_TABLES.len(), 65);
         for t in baru {
             assert!(usahaku_protocol::SYNC_TABLES.contains(&t), "{t}");
             let awal = vec![baris("p1", "2026-12-13T08:00:00Z", json!({ "v": "awal" }))];
@@ -462,7 +464,7 @@ mod tests {
                     .unwrap();
             assert_eq!(v, "baru", "{t}");
         }
-        assert_eq!(jumlah(&db, "SELECT count(*) FROM data_sinkron").await, 9);
+        assert_eq!(jumlah(&db, "SELECT count(*) FROM data_sinkron").await, 11);
     }
 
     #[sqlx::test(migrations = "../migrations")]
