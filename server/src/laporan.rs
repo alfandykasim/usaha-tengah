@@ -821,6 +821,7 @@ mod analisis;
 mod dasbor;
 mod data;
 mod jenis;
+mod parkir;
 mod lainnya;
 mod paritas;
 mod perhatian;
@@ -842,6 +843,7 @@ pub fn routes() -> Router<AppState> {
         .route("/laporan/jenis-usaha", get(jenis_usaha))
         .merge(paritas::routes())
         .merge(jenis::routes())
+        .merge(parkir::routes())
         .merge(lainnya::routes())
         .merge(data::routes())
         .merge(dasbor::routes())
@@ -1092,6 +1094,37 @@ mod tests {
         )
         .await;
         assert_eq!(satu["data"]["total"]["omzet"], 20_000);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn laporan_parkir_dan_jurnal_manual(db: PgPool) {
+        let (k, cookie) = tenant(&db, "pk@x.id", "PK").await;
+        baris(&db, k, "parking_types", "mtr", json!({"id": "mtr", "name": "Motor"})).await;
+        // Keluar 2 jam (tarif 4000), langganan keluar gratis, dan satu karcis hilang berdenda; satu lagi masih di dalam.
+        let sesi = |id: &str, masuk: &str, keluar: Option<&str>, sub: Option<&str>, hilang: i64, tarif: i64, denda: i64| {
+            json!({"id": id, "type_id": "mtr", "entered_at": masuk, "exited_at": keluar, "sub_id": sub, "lost": hilang, "fee": tarif, "fine": denda})
+        };
+        baris(&db, k, "parking_sessions", "s1", sesi("s1", "2026-12-10 08:00:00", Some("2026-12-10 10:00:00"), None, 0, 4000, 0)).await;
+        baris(&db, k, "parking_sessions", "s2", sesi("s2", "2026-12-11 08:00:00", Some("2026-12-11 09:00:00"), Some("b1"), 0, 0, 0)).await;
+        baris(&db, k, "parking_sessions", "s3", sesi("s3", "2026-12-12 08:00:00", Some("2026-12-12 08:00:00"), None, 1, 0, 10_000)).await;
+        baris(&db, k, "parking_sessions", "s4", sesi("s4", "2026-12-13 08:00:00", None, None, 0, 0, 0)).await;
+        baris(&db, k, "parking_sessions", "s5", sesi("s5", "2026-11-10 08:00:00", Some("2026-11-10 09:00:00"), None, 0, 2000, 0)).await;
+        baris(&db, k, "parking_sub_bills", "b1", json!({"id": "b1", "sub_id": "b1", "period": "2026-12", "amount": 50_000, "created_at": "2026-12-05 09:00:00"})).await;
+        let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/parkir?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let d = &body["data"]["laporan"];
+        assert_eq!((d["keluar"].as_i64(), d["di_dalam"].as_i64(), d["iuran"].as_i64(), d["total"].as_i64()), (Some(3), Some(1), Some(50_000), Some(64_000)));
+        assert_eq!(d["per_jenis"][0], json!({"nama": "Motor", "keluar": 3, "langganan": 1, "hilang": 1, "tarif": 4000, "denda": 10_000, "rata_menit": 60}));
+
+        baris(&db, k, "manual_journals", "j1", json!({"id": "j1", "number": "JM-1", "date": "2026-12-20", "description": "Koreksi", "reverses": null})).await;
+        baris(&db, k, "manual_journals", "j2", json!({"id": "j2", "number": "JM-2", "date": "2026-12-21", "description": "Balik", "reverses": "j1"})).await;
+        baris(&db, k, "manual_journal_lines", "l1", json!({"id": "l1", "journal_id": "j1", "account": "Kas", "debit": 7000, "credit": 0})).await;
+        baris(&db, k, "manual_journal_lines", "l2", json!({"id": "l2", "journal_id": "j1", "account": "Modal", "debit": 0, "credit": 7000})).await;
+        let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/jurnal-manual?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let j = &body["data"]["laporan"];
+        assert_eq!((j[0]["nomor"].as_str(), j[0]["membalik"].as_str()), (Some("JM-2"), Some("JM-1")));
+        assert_eq!((j[1]["total"].as_i64(), j[1]["dibalik"].as_bool()), (Some(7000), Some(true)));
     }
 
     #[sqlx::test(migrations = "../migrations")]

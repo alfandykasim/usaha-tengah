@@ -72,12 +72,19 @@ interface Booking {
   per_jam: number[]
 }
 
+interface Parkir {
+  iuran: number; total: number; keluar: number; di_dalam: number
+  per_jenis: { nama: string; keluar: number; langganan: number; hilang: number; tarif: number; denda: number; rata_menit: number }[]
+}
+type JurnalManual = { nomor: string; tanggal: string; uraian: string; total: number; membalik: string | null; dibalik: boolean; pengguna: string | null }
+
 const TAB = [
   { id: 'laba-rugi', label: 'Laba rugi' }, { id: 'transaksi', label: 'Transaksi' }, { id: 'pembelian', label: 'Pembelian' },
   { id: 'piutang', label: 'Piutang pelanggan' }, { id: 'utang-supplier', label: 'Utang supplier' },
   { id: 'arus-kas', label: 'Arus kas' }, { id: 'saldo-kas', label: 'Saldo kas' }, { id: 'barang', label: 'Per barang' }, { id: 'kategori', label: 'Per kategori' }, { id: 'jam-ramai', label: 'Jam ramai' },
   { id: 'kasir', label: 'Kasir & shift' }, { id: 'pajak', label: 'Pajak' }, { id: 'kerugian', label: 'Kerugian barang' },
   { id: 'laundry', label: 'Laundry' }, { id: 'kos', label: 'Sewa kos' }, { id: 'booking', label: 'Booking' },
+  { id: 'parkir', label: 'Parkiran' }, { id: 'jurnal-manual', label: 'Jurnal manual' },
 ] as const
 const emit = defineEmits<{ keluar: [] }>()
 const tab = useParam('tab', 'laba-rugi', true)
@@ -200,6 +207,20 @@ const lanjutan = computed<{ ringkas: readonly (readonly [string, number, boolean
         t('Per layanan', 'booking-layanan', [{ label: 'Layanan', value: (r: Booking['per_layanan'][0]) => r.nama }, { label: 'Selesai', value: (r: Booking['per_layanan'][0]) => String(r.selesai) }, { label: 'Menit', value: (r: Booking['per_layanan'][0]) => String(r.menit) }, { label: 'Pendapatan', value: (r: Booking['per_layanan'][0]) => rupiah(r.pendapatan) }], b.per_layanan),
         t('Jam ramai', 'booking-jam', [{ label: 'Jam', value: (r: { jam: number }) => `${String(r.jam).padStart(2, '0')}.00` }, { label: 'Jadwal', value: (r: { n: number }) => String(r.n) }], b.per_jam.map((n, jam) => ({ jam, n })).filter((x) => x.n > 0)),
       ],
+    }
+  }
+  if (tab.value === 'parkir' && d.laporan && 'per_jenis' in (d.laporan as object)) {
+    const p = d.laporan as Parkir
+    return {
+      ringkas: [['Kendaraan keluar', p.keluar, true], ['Masih di dalam', p.di_dalam, true], ['Iuran langganan', p.iuran], ['Total pendapatan', p.total]],
+      tabel: [t('Per jenis kendaraan', 'parkir-jenis', [{ label: 'Jenis', value: (r: Parkir['per_jenis'][0]) => r.nama }, { label: 'Keluar', value: (r: Parkir['per_jenis'][0]) => String(r.keluar) }, { label: 'Langganan', value: (r: Parkir['per_jenis'][0]) => String(r.langganan) }, { label: 'Karcis hilang', value: (r: Parkir['per_jenis'][0]) => String(r.hilang) }, { label: 'Tarif', value: (r: Parkir['per_jenis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['per_jenis'][0]) => rupiah(r.denda) }, { label: 'Rata-rata (menit)', value: (r: Parkir['per_jenis'][0]) => String(r.rata_menit) }], p.per_jenis)],
+    }
+  }
+  if (tab.value === 'jurnal-manual' && Array.isArray(d.laporan)) {
+    const j = d.laporan as unknown as JurnalManual[]
+    return {
+      ringkas: [['Jumlah jurnal', j.length, true], ['Total nilai', j.reduce((a, r) => a + r.total, 0)]],
+      tabel: [t('Jurnal penyesuaian', 'jurnal-manual', [{ label: 'Nomor', value: (r: JurnalManual) => r.nomor }, { label: 'Tanggal', value: (r: JurnalManual) => r.tanggal }, { label: 'Uraian', value: (r: JurnalManual) => r.uraian || '—' }, { label: 'Total', value: (r: JurnalManual) => rupiah(r.total) }, { label: 'Keterangan', value: (r: JurnalManual) => r.membalik ? `Membalik ${r.membalik}` : r.dibalik ? 'Sudah dibalik' : '—' }, { label: 'Oleh', value: (r: JurnalManual) => r.pengguna ?? '—' }], j)],
     }
   }
   return null
