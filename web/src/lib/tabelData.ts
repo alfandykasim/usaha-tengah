@@ -61,6 +61,8 @@ export const NAMA_TABEL: Record<string, string> = {
   parking_subs: 'Langganan parkir',
   parking_sub_bills: 'Tagihan langganan parkir',
   parking_sessions: 'Sesi parkir',
+  fnb_orders: 'Pesanan meja',
+  fnb_order_lines: 'Baris pesanan meja',
 }
 export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
 

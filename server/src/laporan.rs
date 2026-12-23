@@ -1149,6 +1149,21 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../migrations")]
+    async fn laporan_fnb(db: PgPool) {
+        let (k, cookie) = tenant(&db, "fb@x.id", "FB").await;
+        baris(&db, k, "fnb_orders", "o1", json!({"id": "o1", "table_no": "3", "status": "lunas", "opened_at": "2026-12-10 12:00:00"})).await;
+        baris(&db, k, "fnb_orders", "o2", json!({"id": "o2", "table_no": "4", "status": "terbuka", "opened_at": "2026-12-11 12:00:00"})).await;
+        baris(&db, k, "fnb_order_lines", "l1", json!({"id": "l1", "order_id": "o1", "name": "Kopi", "price": 10_000, "qty": 2, "status": "diantar"})).await;
+        baris(&db, k, "fnb_order_lines", "l2", json!({"id": "l2", "order_id": "o1", "name": "Teh", "price": 5000, "qty": 1, "status": "batal"})).await;
+        baris(&db, k, "fnb_order_lines", "l3", json!({"id": "l3", "order_id": "o2", "name": "Kopi", "price": 10_000, "qty": 1, "status": "baru"})).await;
+        let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/fnb?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let d = &body["data"]["laporan"];
+        assert_eq!((d["pesanan"].as_i64(), d["lunas"].as_i64(), d["omzet"].as_i64(), d["terbuka_sekarang"].as_i64(), d["nilai_terbuka_sekarang"].as_i64()), (Some(2), Some(1), Some(20_000), Some(1), Some(10_000)));
+        assert_eq!(d["per_menu"][0], json!({"menu": "Kopi", "qty": 2, "omzet": 20_000}));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
     async fn penjualan_per_hari_barang_dan_kantor(db: PgPool) {
         let (k, cookie) = tenant(&db, "a@x.id", "A").await;
         isi_contoh(&db, k).await;

@@ -75,6 +75,12 @@ interface Booking {
 interface Parkir {
   iuran: number; total: number; keluar: number; di_dalam: number
   per_jenis: { nama: string; keluar: number; langganan: number; hilang: number; tarif: number; denda: number; rata_menit: number }[]
+  karcis: { no: string; plat: string; jenis: string; masuk: string; keluar: string; langganan: boolean; hilang: number; tarif: number; denda: number }[]
+}
+interface Fnb {
+  pesanan: number; lunas: number; batal: number; terbuka: number; omzet: number; terbuka_sekarang: number; nilai_terbuka_sekarang: number
+  per_meja: { meja: string; pesanan: number; omzet: number }[]
+  per_menu: { menu: string; qty: number; omzet: number }[]
 }
 type JurnalManual = { nomor: string; tanggal: string; uraian: string; total: number; membalik: string | null; dibalik: boolean; pengguna: string | null }
 
@@ -84,7 +90,7 @@ const TAB = [
   { id: 'arus-kas', label: 'Arus kas' }, { id: 'saldo-kas', label: 'Saldo kas' }, { id: 'barang', label: 'Per barang' }, { id: 'kategori', label: 'Per kategori' }, { id: 'jam-ramai', label: 'Jam ramai' },
   { id: 'kasir', label: 'Kasir & shift' }, { id: 'pajak', label: 'Pajak' }, { id: 'kerugian', label: 'Kerugian barang' },
   { id: 'laundry', label: 'Laundry' }, { id: 'kos', label: 'Sewa kos' }, { id: 'booking', label: 'Booking' },
-  { id: 'parkir', label: 'Parkiran' }, { id: 'jurnal-manual', label: 'Jurnal manual' },
+  { id: 'parkir', label: 'Parkiran' }, { id: 'fnb', label: 'Warung & Kafe' }, { id: 'jurnal-manual', label: 'Jurnal manual' },
 ] as const
 const emit = defineEmits<{ keluar: [] }>()
 const tab = useParam('tab', 'laba-rugi', true)
@@ -213,7 +219,18 @@ const lanjutan = computed<{ ringkas: readonly (readonly [string, number, boolean
     const p = d.laporan as Parkir
     return {
       ringkas: [['Kendaraan keluar', p.keluar, true], ['Masih di dalam', p.di_dalam, true], ['Iuran langganan', p.iuran], ['Total pendapatan', p.total]],
-      tabel: [t('Per jenis kendaraan', 'parkir-jenis', [{ label: 'Jenis', value: (r: Parkir['per_jenis'][0]) => r.nama }, { label: 'Keluar', value: (r: Parkir['per_jenis'][0]) => String(r.keluar) }, { label: 'Langganan', value: (r: Parkir['per_jenis'][0]) => String(r.langganan) }, { label: 'Karcis hilang', value: (r: Parkir['per_jenis'][0]) => String(r.hilang) }, { label: 'Tarif', value: (r: Parkir['per_jenis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['per_jenis'][0]) => rupiah(r.denda) }, { label: 'Rata-rata (menit)', value: (r: Parkir['per_jenis'][0]) => String(r.rata_menit) }], p.per_jenis)],
+      tabel: [t('Per jenis kendaraan', 'parkir-jenis', [{ label: 'Jenis', value: (r: Parkir['per_jenis'][0]) => r.nama }, { label: 'Keluar', value: (r: Parkir['per_jenis'][0]) => String(r.keluar) }, { label: 'Langganan', value: (r: Parkir['per_jenis'][0]) => String(r.langganan) }, { label: 'Karcis hilang', value: (r: Parkir['per_jenis'][0]) => String(r.hilang) }, { label: 'Tarif', value: (r: Parkir['per_jenis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['per_jenis'][0]) => rupiah(r.denda) }, { label: 'Rata-rata (menit)', value: (r: Parkir['per_jenis'][0]) => String(r.rata_menit) }], p.per_jenis),
+        t('Karcis (200 terbaru)', 'parkir-karcis', [{ label: 'Karcis', value: (r: Parkir['karcis'][0]) => r.no }, { label: 'Plat', value: (r: Parkir['karcis'][0]) => r.plat || '—' }, { label: 'Jenis', value: (r: Parkir['karcis'][0]) => r.jenis }, { label: 'Masuk', value: (r: Parkir['karcis'][0]) => tanggal(r.masuk) }, { label: 'Keluar', value: (r: Parkir['karcis'][0]) => (r.keluar ? tanggal(r.keluar) : 'Di dalam') }, { label: 'Keterangan', value: (r: Parkir['karcis'][0]) => (r.hilang ? 'Karcis hilang' : r.langganan ? 'Langganan' : '—') }, { label: 'Tarif', value: (r: Parkir['karcis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['karcis'][0]) => rupiah(r.denda) }], p.karcis)],
+    }
+  }
+  if (tab.value === 'fnb' && d.laporan && 'per_meja' in (d.laporan as object)) {
+    const x = d.laporan as Fnb
+    return {
+      ringkas: [['Pesanan', x.pesanan, true], ['Lunas', x.lunas, true], ['Dibatalkan', x.batal, true], ['Omzet (pesanan lunas)', x.omzet], ['Meja masih terbuka sekarang', x.terbuka_sekarang, true], ['Nilai belum dibayar', x.nilai_terbuka_sekarang]],
+      tabel: [
+        t('Per meja', 'fnb-meja', [{ label: 'Meja', value: (r: Fnb['per_meja'][0]) => r.meja }, { label: 'Pesanan', value: (r: Fnb['per_meja'][0]) => String(r.pesanan) }, { label: 'Omzet', value: (r: Fnb['per_meja'][0]) => rupiah(r.omzet) }], x.per_meja),
+        t('Menu terlaris', 'fnb-menu', [{ label: 'Menu', value: (r: Fnb['per_menu'][0]) => r.menu }, { label: 'Terjual', value: (r: Fnb['per_menu'][0]) => String(r.qty) }, { label: 'Omzet', value: (r: Fnb['per_menu'][0]) => rupiah(r.omzet) }], x.per_menu),
+      ],
     }
   }
   if (tab.value === 'jurnal-manual' && Array.isArray(d.laporan)) {
