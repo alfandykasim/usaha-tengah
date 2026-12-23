@@ -54,6 +54,13 @@ export const NAMA_TABEL: Record<string, string> = {
   purchase_order_items: 'Item pesanan pembelian',
   work_schedules: 'Jadwal kerja',
   holidays: 'Hari libur',
+  manual_journals: 'Jurnal manual',
+  manual_journal_lines: 'Baris jurnal manual',
+  price_history: 'Riwayat harga',
+  parking_types: 'Jenis parkir',
+  parking_subs: 'Langganan parkir',
+  parking_sub_bills: 'Tagihan langganan parkir',
+  parking_sessions: 'Sesi parkir',
 }
 export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
 

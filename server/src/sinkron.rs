@@ -424,6 +424,46 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../migrations")]
+    async fn tabel_protokol_0_7_0_diterima_idempoten_dan_terbaru_menang(db: PgPool) {
+        let token = perangkat_baru(&db, "A", "2099-12-31").await;
+        let baru = [
+            "manual_journals",
+            "manual_journal_lines",
+            "price_history",
+            "parking_types",
+            "parking_subs",
+            "parking_sub_bills",
+            "parking_sessions",
+        ];
+        assert_eq!(usahaku_protocol::SYNC_TABLES.len(), 61);
+        for t in baru {
+            assert!(usahaku_protocol::SYNC_TABLES.contains(&t), "{t}");
+            let awal = vec![baris("p1", "2026-12-13T08:00:00Z", json!({ "v": "awal" }))];
+            let r = push_ok(&db, &token, t, awal.clone()).await;
+            assert_eq!(
+                (
+                    r["diterima"].as_i64(),
+                    r["ditolak"].as_array().unwrap().len()
+                ),
+                (Some(1), 0),
+                "{t}"
+            );
+            // Kirim ulang → dilewati; versi lebih baru menang.
+            assert_eq!(push_ok(&db, &token, t, awal).await["dilewati"], 1, "{t}");
+            let baru_ = vec![baris("p1", "2026-12-13T09:00:00Z", json!({ "v": "baru" }))];
+            assert_eq!(push_ok(&db, &token, t, baru_).await["diterima"], 1, "{t}");
+            let v: String =
+                sqlx::query_scalar("SELECT data->>'v' FROM data_sinkron WHERE tabel = $1")
+                    .bind(t)
+                    .fetch_one(&db)
+                    .await
+                    .unwrap();
+            assert_eq!(v, "baru", "{t}");
+        }
+        assert_eq!(jumlah(&db, "SELECT count(*) FROM data_sinkron").await, 7);
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
     async fn id_ganda_dalam_satu_batch_dan_baris_rusak(db: PgPool) {
         let token = perangkat_baru(&db, "A", "2099-12-31").await;
         let r = push_ok(
