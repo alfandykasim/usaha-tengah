@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Resep dan pisah bayar Warung & Kafe** (#185, pasangan `alfandy/usahaku#320` dan `#321`): protokol 0.10.0, Center menerima `recipe_items` (resep menu) dan `fnb_line_payments` (pembayaran per porsi) (total 65 tabel). Penyimpanan generik, tanpa migrasi. Tag `protocol-v0.10.0` harus ada di repo UsahaKu sebelum Center dibangun; Center di-deploy **sebelum** aplikasi desktop yang mengirim tabel itu dirilis.
+
 ## 0.0.18 — 2026-12-23
 
 - **Menu pemilik dikelompokkan** (#183): Dasbor dan Perlu perhatian di atas, lalu enam kelompok lipat (Penjualan & Kas, Stok & Pembelian, Layanan, Keuangan, Tim, Data & Sistem); hanya kelompok halaman aktif yang terbuka. Ada kotak Cari menu dan lencana jumlah di Perlu perhatian. Superadmin tetap satu daftar.
