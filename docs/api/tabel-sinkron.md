@@ -10,7 +10,7 @@ Satu-satunya daftar yang memetakan **setiap tabel dan kolom sinkron aplikasi des
 4. Perubahan fitur desktop yang menyentuh sinkron memulai Issue pasangan di repo ini **sebelum** kodenya digabung (lihat `CONTRIBUTING.md` bagian 2), dan baris registri di bawah diperbarui di MR yang sama.
 5. Kolom gambar/berkas tidak dikirim (`KOLOM_GAMBAR_DILARANG`); tabel dengan data berkas hanya mengirim metadata.
 
-## A. Tabel yang sudah diterima Center (protokol 0.7.0, 61 tabel)
+## A. Tabel yang sudah diterima Center (protokol 0.8.0, 63 tabel)
 
 | Kelompok | Tabel | Fitur desktop |
 | :--- | :--- | :--- |
@@ -29,9 +29,10 @@ Satu-satunya daftar yang memetakan **setiap tabel dan kolom sinkron aplikasi des
 | Jadwal kerja | `work_schedules`, `holidays` | Jadwal kerja & hari libur (0.5.0, #156) |
 | Akuntansi | `manual_journals`, `manual_journal_lines` | Jurnal manual (0.6.0, `alfandy/usahaku#281`) |
 | Harga | `price_history` | Riwayat harga (0.6.0) |
+| Warung & Kafe | `fnb_orders`, `fnb_order_lines` | Pesanan per meja, baris menu, status dapur/bar (0.8.0, #177) |
 | Parkiran | `parking_types`, `parking_subs`, `parking_sub_bills`, `parking_sessions` | Parkiran: jenis, langganan, tagihan langganan, sesi masuk/keluar (0.7.0, `alfandy/usahaku#295`, #174) |
 
-Total 61 (52 + 2 dari 0.5.0 + 3 dari 0.6.0 + 4 dari 0.7.0 = 61; sama dengan `SYNC_TABLES` di tag `protocol-v0.7.0`, dijaga tes). Penyimpanan generik per `(kantor_id, tabel, id)`, jadi tabel baru tidak butuh migrasi. Kolom `users.base_salary` dan `users.commission_bp` (gaji pokok dan komisi) sudah ikut tabel `users` sejak absensi.
+Total 63 (52 + 2 dari 0.5.0 + 3 dari 0.6.0 + 4 dari 0.7.0 + 2 dari 0.8.0 = 63; sama dengan `SYNC_TABLES` di tag `protocol-v0.8.0`, dijaga tes). Penyimpanan generik per `(kantor_id, tabel, id)`, jadi tabel baru tidak butuh migrasi. Kolom `users.base_salary` dan `users.commission_bp` (gaji pokok dan komisi) sudah ikut tabel `users` sejak absensi.
 
 ## B. Riwayat: protokol 0.5.0 (sudah diterima, lihat bagian A)
 

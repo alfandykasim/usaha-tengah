@@ -8,6 +8,7 @@ import GantiSandi from './GantiSandi.vue'
 import Landing from './Landing.vue'
 import Dasbor from './Dasbor.vue'
 import LaporanKeuangan from './LaporanKeuangan.vue'
+import Akuntansi from './Akuntansi.vue'
 import Kantor from './Kantor.vue'
 import Kas from './Kas.vue'
 import Penjualan from './Penjualan.vue'
@@ -119,6 +120,7 @@ onMounted(muatSaya)
         <AbsensiGaji v-else-if="halaman === 'absensi'" @keluar="saya = false" />
         <JadwalKerja v-else-if="halaman === 'jadwal-kerja'" @keluar="saya = false" />
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
+        <Akuntansi v-else-if="halaman === 'akuntansi'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <PerhatianUsaha v-else-if="halaman === 'perhatian-usaha'" @keluar="saya = false" />
         <Analisis v-else-if="halaman === 'analisis'" @keluar="saya = false" />

@@ -1,4 +1,4 @@
-//! Laporan Parkiran dan Jurnal manual; angkanya sama dengan `parking_report` (crates/core/src/parkir.rs) dan
+//! Laporan Parkiran, Jurnal manual, dan Warung & Kafe (F&B); angkanya sama dengan `parking_report` (crates/core/src/parkir.rs) dan
 //! `manual_journals` (crates/core/src/ledger.rs) di aplikasi desktop UsahaKu.
 use axum::{
     extract::{rejection::QueryRejection, Query, State},
@@ -27,6 +27,12 @@ const SQL_PARKIR: &str = concat!(
                     sum(hilang) AS hilang, sum(tarif) AS tarif, sum(denda) AS denda, round(avg(menit))::bigint AS rata
              FROM s LEFT JOIN d t ON t.kantor_id = s.kantor_id AND t.tabel = 'parking_types' AND t.row_id = s.jenis
              GROUP BY s.kantor_id, s.jenis, t.data->>'name'),
+     karcis AS (SELECT s.data->>'ticket_no' AS no, COALESCE(s.data->>'plate', '') AS plat, COALESCE(t.data->>'name', '') AS jenis,
+                       s.data->>'entered_at' AS masuk, COALESCE(s.data->>'exited_at', '') AS keluar, COALESCE(s.data->>'sub_id', '') <> '' AS langganan,
+                       COALESCE(angka(s.data->>'lost'), 0) AS hilang, COALESCE(angka(s.data->>'fee'), 0) AS tarif, COALESCE(angka(s.data->>'fine'), 0) AS denda
+                FROM d s LEFT JOIN d t ON t.kantor_id = s.kantor_id AND t.tabel = 'parking_types' AND t.row_id = s.data->>'type_id'
+                WHERE s.tabel = 'parking_sessions' AND (tanggal(left(s.data->>'entered_at', 10)) ", rentang!(), " OR tanggal(left(s.data->>'exited_at', 10)) ", rentang!(), ")
+                ORDER BY s.data->>'entered_at' DESC LIMIT 200),
      iuran AS (SELECT COALESCE(sum(angka(data->>'amount')), 0) AS jumlah FROM d
                WHERE tabel = 'parking_sub_bills' AND tanggal(left(data->>'created_at', 10)) ", rentang!(), ")
      SELECT json_build_object(
@@ -34,6 +40,8 @@ const SQL_PARKIR: &str = concat!(
        'total', (SELECT COALESCE(sum(tarif + denda), 0) FROM per) + (SELECT jumlah FROM iuran),
        'keluar', (SELECT COALESCE(sum(n), 0) FROM per),
        'di_dalam', (SELECT count(*) FROM d WHERE tabel = 'parking_sessions' AND COALESCE(data->>'exited_at', '') = ''),
+       'karcis', COALESCE((SELECT json_agg(json_build_object('no', no, 'plat', plat, 'jenis', jenis, 'masuk', masuk, 'keluar', keluar,
+                           'langganan', langganan, 'hilang', hilang, 'tarif', tarif, 'denda', denda)) FROM karcis), '[]'::json),
        'per_jenis', COALESCE((SELECT json_agg(json_build_object('nama', nama, 'keluar', n, 'langganan', langganan, 'hilang', hilang,
                                 'tarif', tarif, 'denda', denda, 'rata_menit', COALESCE(rata, 0)) ORDER BY nama COLLATE \"C\") FROM per), '[]'::json))"
 );
@@ -56,6 +64,33 @@ const SQL_JURNAL_MANUAL: &str = concat!(
         ORDER BY tgl DESC, nomor DESC), '[]'::json) FROM j"
 );
 
+/// Pesanan meja Warung & Kafe menurut `opened_at`. Omzet = baris tidak batal pada pesanan lunas; pesanan terbuka dihitung terpisah
+/// (nilai yang belum dibayar). `terbuka_sekarang` tidak menurut periode.
+const SQL_FNB: &str = concat!(
+    "WITH d AS (SELECT d.kantor_id, d.tabel, d.row_id, d.data FROM data_sinkron d JOIN kantor k ON k.id = d.kantor_id
+                WHERE k.tenant_id = ANY($1::uuid[]) AND ($2::uuid IS NULL OR d.kantor_id = $2) AND NOT d.dihapus
+                  AND d.tabel IN ('fnb_orders', 'fnb_order_lines')),
+     o AS (SELECT kantor_id, row_id, COALESCE(data->>'table_no', '') AS meja, COALESCE(data->>'status', '') AS status,
+                  tanggal(left(data->>'opened_at', 10)) AS tgl
+           FROM d WHERE tabel = 'fnb_orders' AND COALESCE(data->>'deleted', '0') NOT IN ('1', 'true')),
+     l AS (SELECT o.kantor_id, o.row_id AS pesanan, o.meja, o.status AS status_pesanan, o.tgl, x.data->>'name' AS menu,
+                  COALESCE(angka(x.data->>'qty'), 0) AS qty, COALESCE(angka(x.data->>'price'), 0) * COALESCE(angka(x.data->>'qty'), 0) AS nilai
+           FROM d x JOIN o ON o.kantor_id = x.kantor_id AND o.row_id = x.data->>'order_id'
+           WHERE x.tabel = 'fnb_order_lines' AND COALESCE(x.data->>'status', '') <> 'batal' AND COALESCE(x.data->>'deleted', '0') NOT IN ('1', 'true')),
+     p AS (SELECT * FROM o WHERE tgl ", rentang!(), "),
+     lp AS (SELECT * FROM l WHERE tgl ", rentang!(), " AND status_pesanan = 'lunas')
+     SELECT json_build_object(
+       'pesanan', (SELECT count(*) FROM p), 'lunas', (SELECT count(*) FROM p WHERE status = 'lunas'),
+       'batal', (SELECT count(*) FROM p WHERE status = 'batal'), 'terbuka', (SELECT count(*) FROM p WHERE status = 'terbuka'),
+       'omzet', (SELECT COALESCE(sum(nilai), 0) FROM lp),
+       'terbuka_sekarang', (SELECT count(*) FROM o WHERE status = 'terbuka'),
+       'nilai_terbuka_sekarang', (SELECT COALESCE(sum(nilai), 0) FROM l WHERE status_pesanan = 'terbuka'),
+       'per_meja', COALESCE((SELECT json_agg(json_build_object('meja', meja, 'pesanan', n, 'omzet', j) ORDER BY j DESC, meja COLLATE \"C\")
+                             FROM (SELECT meja, count(DISTINCT pesanan) AS n, sum(nilai) AS j FROM lp GROUP BY meja) x), '[]'::json),
+       'per_menu', COALESCE((SELECT json_agg(json_build_object('menu', menu, 'qty', q, 'omzet', j) ORDER BY q DESC, menu COLLATE \"C\")
+                             FROM (SELECT menu, sum(qty) AS q, sum(nilai) AS j FROM lp GROUP BY menu) x), '[]'::json))"
+);
+
 macro_rules! laporan {
     ($($nama:ident => $sql:ident),* $(,)?) => {
         $(async fn $nama(State(s): State<AppState>, TenantSesi(t): TenantSesi, q: Result<Query<Param>, QueryRejection>) -> Result<Json<Value>, ApiError> {
@@ -63,10 +98,11 @@ macro_rules! laporan {
         })*
     };
 }
-laporan! { parkir => SQL_PARKIR, jurnal_manual => SQL_JURNAL_MANUAL }
+laporan! { parkir => SQL_PARKIR, jurnal_manual => SQL_JURNAL_MANUAL, fnb => SQL_FNB }
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/laporan/parkir", get(parkir))
         .route("/laporan/jurnal-manual", get(jurnal_manual))
+        .route("/laporan/fnb", get(fnb))
 }
