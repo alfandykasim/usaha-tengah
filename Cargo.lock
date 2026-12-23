@@ -2415,7 +2415,7 @@ dependencies = [
 
 [[package]]
 name = "usaha-pusat"
-version = "0.1.16"
+version = "0.1.17"
 dependencies = [
  "argon2",
  "axum",
