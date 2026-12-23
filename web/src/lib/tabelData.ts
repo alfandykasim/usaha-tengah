@@ -65,6 +65,13 @@ export const NAMA_TABEL: Record<string, string> = {
   fnb_order_lines: 'Baris pesanan meja',
   recipe_items: 'Resep menu',
   fnb_line_payments: 'Pembayaran per porsi meja',
+  rental_rates: 'Tarif rental',
+  rental_units: 'Unit rental',
+  rental_packages: 'Paket rental',
+  rental_sessions: 'Sesi rental',
+  locker_types: 'Jenis loker',
+  locker_units: 'Unit loker',
+  locker_items: 'Barang titipan loker',
 }
 export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
 

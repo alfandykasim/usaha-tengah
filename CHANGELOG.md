@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Protokol 0.11.0** (#188, pasangan `alfandy/usahaku#342`): Center menerima tabel Rental Waktu (`rental_rates`, `rental_units`, `rental_packages`, `rental_sessions`) dan Loker (`locker_types`, `locker_units`, `locker_items`); total 72 tabel.
+
 ## 0.0.19 — 2026-12-23
 
 - **Protokol 0.10.0** (#185): Center menerima tabel `recipe_items` dan `fnb_line_payments` dari aplikasi desktop.

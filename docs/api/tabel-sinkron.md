@@ -10,7 +10,7 @@ Satu-satunya daftar yang memetakan **setiap tabel dan kolom sinkron aplikasi des
 4. Perubahan fitur desktop yang menyentuh sinkron memulai Issue pasangan di repo ini **sebelum** kodenya digabung (lihat `CONTRIBUTING.md` bagian 2), dan baris registri di bawah diperbarui di MR yang sama.
 5. Kolom gambar/berkas tidak dikirim (`KOLOM_GAMBAR_DILARANG`); tabel dengan data berkas hanya mengirim metadata.
 
-## A. Tabel yang sudah diterima Center (protokol 0.10.0, 65 tabel)
+## A. Tabel yang sudah diterima Center (protokol 0.11.0, 72 tabel)
 
 | Kelompok | Tabel | Fitur desktop |
 | :--- | :--- | :--- |
@@ -32,9 +32,11 @@ Satu-satunya daftar yang memetakan **setiap tabel dan kolom sinkron aplikasi des
 | Warung & Kafe | `fnb_orders`, `fnb_order_lines` | Pesanan per meja, baris menu, status dapur/bar (0.8.0, #177) |
 | Warung & Kafe | `recipe_items` | Resep menu: bahan dan takaran, dipakai mengurangi stok bahan saat menu siap (0.9.0, `alfandy/usahaku#320`, #185) |
 | Warung & Kafe | `fnb_line_payments` | Pembayaran per porsi baris pesanan (pisah bayar, bayar campuran) (0.10.0, `alfandy/usahaku#321`, #185) |
+| Rental Waktu | `rental_rates`, `rental_units`, `rental_packages`, `rental_sessions` | Rental Waktu (warnet, PS, billiard): tarif, unit, paket, sesi bertimer (0.11.0, `alfandy/usahaku#342`, #188) |
+| Loker & Penitipan | `locker_types`, `locker_units`, `locker_items` | Loker dan penitipan barang: jenis, unit, barang titipan (0.11.0, `alfandy/usahaku#342`, #188) |
 | Parkiran | `parking_types`, `parking_subs`, `parking_sub_bills`, `parking_sessions` | Parkiran: jenis, langganan, tagihan langganan, sesi masuk/keluar (0.7.0, `alfandy/usahaku#295`, #174) |
 
-Total 65 (52 + 2 dari 0.5.0 + 3 dari 0.6.0 + 4 dari 0.7.0 + 2 dari 0.8.0 + 1 dari 0.9.0 + 1 dari 0.10.0 = 65; sama dengan `SYNC_TABLES` di tag `protocol-v0.10.0`, dijaga tes). Penyimpanan generik per `(kantor_id, tabel, id)`, jadi tabel baru tidak butuh migrasi. Kolom `users.base_salary` dan `users.commission_bp` (gaji pokok dan komisi) sudah ikut tabel `users` sejak absensi.
+Total 72 (52 + 2 dari 0.5.0 + 3 dari 0.6.0 + 4 dari 0.7.0 + 2 dari 0.8.0 + 1 dari 0.9.0 + 1 dari 0.10.0 + 7 dari 0.11.0 = 72; sama dengan `SYNC_TABLES` di tag `protocol-v0.11.0`, dijaga tes). Penyimpanan generik per `(kantor_id, tabel, id)`, jadi tabel baru tidak butuh migrasi. Kolom `users.base_salary` dan `users.commission_bp` (gaji pokok dan komisi) sudah ikut tabel `users` sejak absensi.
 
 ## B. Riwayat: protokol 0.5.0 (sudah diterima, lihat bagian A)
 
