@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Menu pemilik dikelompokkan** (#183): Dasbor dan Perlu perhatian di atas, lalu enam kelompok lipat (Penjualan & Kas, Stok & Pembelian, Layanan, Keuangan, Tim, Data & Sistem); hanya kelompok halaman aktif yang terbuka. Ada kotak Cari menu dan lencana jumlah di Perlu perhatian. Superadmin tetap satu daftar.
+
 ## 0.0.17 — 2026-12-23
 
 - **Menu Parkiran dan foto kendaraan** (#181): menu Parkiran di sidebar; daftar karcis menampilkan foto masuk/keluar yang dibaca dari penyimpanan S3/WebDAV kantor lewat `GET /laporan/gambar/parkir/{id}` (id `<karcis>-<masuk|keluar>`), sama seperti foto produk. Kantor tanpa penyimpanan gambar tidak menampilkan foto.

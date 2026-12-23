@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SakelarTampilan from './components/SakelarTampilan.vue'
-import { Download, Activity, Bell, ChartColumn, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, Car, CalendarClock, Wallet, X } from '@lucide/vue'
+import { Download, Activity, Bell, ChartColumn, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, ChevronDown, Search, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, Car, CalendarClock, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { version as versi } from '../package.json'
@@ -110,6 +110,34 @@ const menu = computed(() => [
 ])
 // Empat menu pertama jadi tab bawah; sisanya (Pengaturan, Panduan, Ganti sandi, Keluar) di laci Lainnya.
 const tabBawah = computed(() => menu.value.slice(0, 4))
+// Menu pemilik dikelompokkan (usulan desain #186): Dasbor dan Perlu perhatian di atas, sisanya enam kelompok lipat;
+// hanya kelompok halaman aktif yang terbuka. Superadmin tetap satu daftar. Menu yang belum dipetakan masuk "Data & Sistem".
+const KELOMPOK: [string, Halaman[]][] = [
+  ['Penjualan & Kas', ['penjualan', 'kas', 'pelanggan', 'member', 'promo']],
+  ['Stok & Pembelian', ['produk', 'stok', 'pembelian', 'pesanan-pembelian']],
+  ['Layanan', ['parkir', 'laundry', 'kos', 'booking']],
+  ['Keuangan', ['keuangan', 'akuntansi', 'keuangan-data', 'pinjaman-aset', 'analisis']],
+  ['Tim', ['absensi', 'jadwal-kerja', 'pengguna']],
+  ['Data & Sistem', ['data', 'kantor', 'pengaturan', 'aplikasi', 'panduan', 'sandi']],
+]
+const ATAS: Halaman[] = ['utama', 'perhatian-usaha']
+type ItemMenu = (typeof menu.value)[number]
+const cari = ref('')
+const kelompokDari = (h: string) => KELOMPOK.find(([, ids]) => ids.includes(h as Halaman))?.[0] ?? (ATAS.includes(h as Halaman) ? '' : 'Data & Sistem')
+const buka = ref(kelompokDari(props.halaman))
+watch(() => props.halaman, (h) => (buka.value = kelompokDari(h)))
+const bagian = computed<{ nama: string; item: ItemMenu[] }[]>(() => {
+  const semua = menu.value
+  const q = cari.value.trim().toLowerCase()
+  if (q) return [{ nama: '', item: semua.filter((m) => t(m.label).toLowerCase().includes(q)) }]
+  if (props.role === 'superadmin') return [{ nama: '', item: semua }]
+  const pakai = new Set<string>()
+  const ambil = (ids: string[]) => semua.filter((m) => ids.includes(m.id) && !pakai.has(m.id) && pakai.add(m.id))
+  const atas = ambil(ATAS)
+  const grup = KELOMPOK.map(([nama, ids]) => ({ nama, item: ambil(ids) }))
+  grup[grup.length - 1]!.item.push(...semua.filter((m) => !pakai.has(m.id)))
+  return [{ nama: '', item: atas }, ...grup.filter((g) => g.item.length)]
+})
 const judul = computed(() => t(menu.value.find((m) => m.id === props.halaman)?.label ?? ''))
 
 function pilih(h: Halaman) {
@@ -159,21 +187,41 @@ async function keluar() {
       </div>
       <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3" :aria-label="t('Menu utama')">
         <p class="px-3 pt-2 pb-1 text-xs font-semibold text-muted-foreground" :class="ringkas && 'sr-only'">{{ t(role === 'superadmin' ? 'Administrasi' : 'Ruang kerja') }}</p>
-        <Button
-          v-for="m in menu"
-          :key="m.id"
-          hierarchy="tertiary"
-          :data-testid="m.tid"
-          :aria-current="halaman === m.id ? 'page' : undefined"
-          :aria-label="t(m.label)"
-          :title="ringkas ? t(m.label) : undefined"
-          class="panel-tautan shrink-0"
-          :class="[desktop ? 'min-h-10' : 'min-h-11', halaman === m.id && 'panel-tautan-aktif', ringkas && 'panel-tautan-ringkas']"
-          @click="pilih(m.id)"
-        >
-          <component :is="m.ikon" :size="18" class="shrink-0" aria-hidden="true" />
-          <span :class="ringkas && 'sr-only'">{{ t(m.label) }}</span>
-        </Button>
+        <div v-if="role !== 'superadmin'" class="relative px-1 pb-1" :class="ringkas && 'hidden'">
+          <Search :size="16" class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input v-model="cari" type="search" :aria-label="t('Cari menu')" :placeholder="t('Cari menu')" class="h-10 w-full rounded-lg border bg-background pr-3 pl-9 text-sm" data-testid="cari-menu">
+        </div>
+        <template v-for="b in bagian" :key="b.nama || 'atas'">
+          <button
+            v-if="b.nama && !ringkas && !cari"
+            type="button"
+            class="flex min-h-11 shrink-0 items-center justify-between rounded-lg px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase hover:bg-accent"
+            :aria-expanded="buka === b.nama"
+            :data-testid="`kelompok-${b.nama}`"
+            @click="buka = buka === b.nama ? '' : b.nama"
+          >
+            <span>{{ t(b.nama) }}</span>
+            <ChevronDown :size="16" class="transition-transform motion-reduce:transition-none" :class="buka === b.nama && 'rotate-180'" aria-hidden="true" />
+          </button>
+          <div v-show="!b.nama || ringkas || cari || buka === b.nama" class="flex flex-col gap-1" :class="b.nama && !ringkas && !cari && 'pl-2'">
+            <Button
+              v-for="m in b.item"
+              :key="m.id"
+              hierarchy="tertiary"
+              :data-testid="m.tid"
+              :aria-current="halaman === m.id ? 'page' : undefined"
+              :aria-label="t(m.label)"
+              :title="ringkas ? t(m.label) : undefined"
+              class="panel-tautan shrink-0"
+              :class="[desktop ? 'min-h-10' : 'min-h-11', halaman === m.id && 'panel-tautan-aktif', ringkas && 'panel-tautan-ringkas']"
+              @click="pilih(m.id)"
+            >
+              <component :is="m.ikon" :size="18" class="shrink-0" aria-hidden="true" />
+              <span :class="ringkas && 'sr-only'">{{ t(m.label) }}</span>
+              <span v-if="m.id === 'perhatian-usaha' && jumlahPerhatian" class="ml-auto rounded-full bg-red-600 px-2 text-xs font-semibold text-white" :class="ringkas && 'sr-only'">{{ jumlahPerhatian }}</span>
+            </Button>
+          </div>
+        </template>
       </nav>
       <div class="flex shrink-0 flex-col gap-2 border-t p-3">
         <div class="px-2 text-xs" :class="ringkas && 'sr-only'">
