@@ -75,7 +75,7 @@ interface Booking {
 interface Parkir {
   iuran: number; total: number; keluar: number; di_dalam: number
   per_jenis: { nama: string; keluar: number; langganan: number; hilang: number; tarif: number; denda: number; rata_menit: number }[]
-  karcis: { no: string; plat: string; jenis: string; masuk: string; keluar: string; langganan: boolean; hilang: number; tarif: number; denda: number }[]
+  karcis: { id: string; kantor_id: string; no: string; plat: string; jenis: string; masuk: string; keluar: string; langganan: boolean; hilang: number; tarif: number; denda: number }[]
 }
 interface Fnb {
   pesanan: number; lunas: number; batal: number; terbuka: number; omzet: number; terbuka_sekarang: number; nilai_terbuka_sekarang: number
@@ -93,7 +93,8 @@ const TAB = [
   { id: 'parkir', label: 'Parkiran' }, { id: 'fnb', label: 'Warung & Kafe' }, { id: 'jurnal-manual', label: 'Jurnal manual' },
 ] as const
 const emit = defineEmits<{ keluar: [] }>()
-const tab = useParam('tab', 'laba-rugi', true)
+const props = defineProps<{ tabAwal?: string }>()
+const tab = useParam('tab', props.tabAwal ?? 'laba-rugi', true)
 const struk = ref<Transaksi | null>(null)
 const beli = ref<Pembelian | null>(null)
 const f = useFilterUrl()
@@ -220,7 +221,7 @@ const lanjutan = computed<{ ringkas: readonly (readonly [string, number, boolean
     return {
       ringkas: [['Kendaraan keluar', p.keluar, true], ['Masih di dalam', p.di_dalam, true], ['Iuran langganan', p.iuran], ['Total pendapatan', p.total]],
       tabel: [t('Per jenis kendaraan', 'parkir-jenis', [{ label: 'Jenis', value: (r: Parkir['per_jenis'][0]) => r.nama }, { label: 'Keluar', value: (r: Parkir['per_jenis'][0]) => String(r.keluar) }, { label: 'Langganan', value: (r: Parkir['per_jenis'][0]) => String(r.langganan) }, { label: 'Karcis hilang', value: (r: Parkir['per_jenis'][0]) => String(r.hilang) }, { label: 'Tarif', value: (r: Parkir['per_jenis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['per_jenis'][0]) => rupiah(r.denda) }, { label: 'Rata-rata (menit)', value: (r: Parkir['per_jenis'][0]) => String(r.rata_menit) }], p.per_jenis),
-        t('Karcis (200 terbaru)', 'parkir-karcis', [{ label: 'Karcis', value: (r: Parkir['karcis'][0]) => r.no }, { label: 'Plat', value: (r: Parkir['karcis'][0]) => r.plat || '—' }, { label: 'Jenis', value: (r: Parkir['karcis'][0]) => r.jenis }, { label: 'Masuk', value: (r: Parkir['karcis'][0]) => tanggal(r.masuk) }, { label: 'Keluar', value: (r: Parkir['karcis'][0]) => (r.keluar ? tanggal(r.keluar) : 'Di dalam') }, { label: 'Keterangan', value: (r: Parkir['karcis'][0]) => (r.hilang ? 'Karcis hilang' : r.langganan ? 'Langganan' : '—') }, { label: 'Tarif', value: (r: Parkir['karcis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['karcis'][0]) => rupiah(r.denda) }], p.karcis)],
+        t('Karcis (200 terbaru)', 'parkir-karcis', [{ label: 'Karcis', value: (r: Parkir['karcis'][0]) => r.no }, { label: 'Plat', value: (r: Parkir['karcis'][0]) => r.plat || '—' }, { label: 'Jenis', value: (r: Parkir['karcis'][0]) => r.jenis }, { label: 'Masuk', value: (r: Parkir['karcis'][0]) => tanggal(r.masuk) }, { label: 'Keluar', value: (r: Parkir['karcis'][0]) => (r.keluar ? tanggal(r.keluar) : 'Di dalam') }, { label: 'Keterangan', value: (r: Parkir['karcis'][0]) => (r.hilang ? 'Karcis hilang' : r.langganan ? 'Langganan' : '—') }, { label: 'Tarif', value: (r: Parkir['karcis'][0]) => rupiah(r.tarif) }, { label: 'Denda', value: (r: Parkir['karcis'][0]) => rupiah(r.denda) }, { label: 'Foto', value: () => '' }], p.karcis)],
     }
   }
   if (tab.value === 'fnb' && d.laporan && 'per_meja' in (d.laporan as object)) {
@@ -317,7 +318,16 @@ const selisihPersen = (ini: number, lalu: number) => {
           <dl class="grid gap-2"><div v-for="[label, nilai, biasa] in lanjutan.ringkas" :key="label" class="flex justify-between gap-3 border-b py-2 last:border-0"><dt>{{ label }}</dt><dd class="tabular-nums">{{ biasa ? nilai : rupiah(nilai) }}</dd></div></dl>
         </section>
         <KartuData v-for="tb in lanjutan.tabel" :key="tb.resource" :datax="`laporan-${tb.resource}`" :kosong="!tb.baris.length" :pesan-kosong="`${tb.judul}: belum ada data pada periode atau kantor ini.`">
-          <TabelRekaman :resource="`laporan-${tb.resource}`" :label="tb.judul.toLowerCase()" :judul="tb.judul" :rows="tb.baris as never[]" :columns="tb.kolom as never" />
+          <TabelRekaman :resource="`laporan-${tb.resource}`" :label="tb.judul.toLowerCase()" :judul="tb.judul" :rows="tb.baris as never[]" :columns="tb.kolom as never">
+            <template v-if="tb.resource === 'parkir-karcis'" #field="{ row, column, value }">
+              <span v-if="column === 'Foto'" class="flex gap-1">
+                <a v-for="arah in ['masuk', 'keluar']" :key="arah" :href="`/api/v1/laporan/gambar/parkir/${(row as Parkir['karcis'][0]).id}-${arah}?kantor_id=${(row as Parkir['karcis'][0]).kantor_id}`" target="_blank" rel="noopener" :title="`Foto ${arah}`">
+                  <img :src="`/api/v1/laporan/gambar/parkir/${(row as Parkir['karcis'][0]).id}-${arah}?kantor_id=${(row as Parkir['karcis'][0]).kantor_id}`" alt="" loading="lazy" class="size-10 rounded-md border object-cover" @error="($event.target as HTMLElement).parentElement?.remove()">
+                </a>
+              </span>
+              <template v-else>{{ value === '' || value == null ? '—' : value }}</template>
+            </template>
+          </TabelRekaman>
         </KartuData>
       </template>
       <KartuData v-else :datax="`laporan-${tab}`" :kosong="!baris().length">

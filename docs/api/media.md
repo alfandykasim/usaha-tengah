@@ -24,6 +24,9 @@ Auth: Personal Token dan Secret Key seperti `/sinkron/push` (perangkat kantor). 
 - Respons `200 { data: { tersimpan: true|false } }`.
 - Galat: `422 PENYIMPANAN_TIDAK_DIDUKUNG` (`kind: "folder"` atau jenis lain; folder lokal tidak bisa dibaca server), `422 DATA_TIDAK_VALID` (isian wajib kosong), `422 ALAMAT_PENYIMPANAN_DITOLAK` (bukan `https`, memuat nama pengguna di URL, atau mengarah ke alamat jaringan dalam/loopback/link-local/CGNAT; mencegah Center dipakai menjangkau jaringan internal), `503 SINKRON_BELUM_DIAKTIFKAN` (server tanpa `KUNCI_ENKRIPSI_SINKRON`).
 
+## GET /api/v1/laporan/gambar/parkir/{id}?kantor_id=
+Sama dengan foto produk, tetapi membaca `[<prefix>/]parkir/indeks.json` dan `parkir/<id>-<sidik>.img`. `id` = `<id karcis>-<masuk|keluar>`. Penanda hapus (`~tanggal~sidik`) di indeks dijawab `404 GAMBAR_TIDAK_ADA`. Foto kendaraan berumur pendek (dihapus desktop setelah masa simpan).
+
 ## GET /api/v1/laporan/gambar/produk/{id}?kantor_id=
 Auth: sesi web (pemilik/manajer; superadmin via impersonate); `kantor_id` wajib dan harus milik usaha sesi. Mengembalikan byte gambar dengan `Content-Type` `image/png|jpeg|webp|gif` (SVG ditolak), `ETag` = sidik, `Cache-Control: private, max-age=300`, `X-Content-Type-Options: nosniff`. `If-None-Match` cocok → `304` tanpa membaca objek.
 - `404 GAMBAR_TIDAK_ADA`: kantor tanpa penyimpanan, barang tanpa foto, id tidak aman (hanya `[A-Za-z0-9_-]`, maks 80), sidik rusak, atau isi objek bukan gambar.

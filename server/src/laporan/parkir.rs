@@ -27,7 +27,7 @@ const SQL_PARKIR: &str = concat!(
                     sum(hilang) AS hilang, sum(tarif) AS tarif, sum(denda) AS denda, round(avg(menit))::bigint AS rata
              FROM s LEFT JOIN d t ON t.kantor_id = s.kantor_id AND t.tabel = 'parking_types' AND t.row_id = s.jenis
              GROUP BY s.kantor_id, s.jenis, t.data->>'name'),
-     karcis AS (SELECT s.data->>'ticket_no' AS no, COALESCE(s.data->>'plate', '') AS plat, COALESCE(t.data->>'name', '') AS jenis,
+     karcis AS (SELECT s.kantor_id, s.row_id AS id, s.data->>'ticket_no' AS no, COALESCE(s.data->>'plate', '') AS plat, COALESCE(t.data->>'name', '') AS jenis,
                        s.data->>'entered_at' AS masuk, COALESCE(s.data->>'exited_at', '') AS keluar, COALESCE(s.data->>'sub_id', '') <> '' AS langganan,
                        COALESCE(angka(s.data->>'lost'), 0) AS hilang, COALESCE(angka(s.data->>'fee'), 0) AS tarif, COALESCE(angka(s.data->>'fine'), 0) AS denda
                 FROM d s LEFT JOIN d t ON t.kantor_id = s.kantor_id AND t.tabel = 'parking_types' AND t.row_id = s.data->>'type_id'
@@ -40,7 +40,7 @@ const SQL_PARKIR: &str = concat!(
        'total', (SELECT COALESCE(sum(tarif + denda), 0) FROM per) + (SELECT jumlah FROM iuran),
        'keluar', (SELECT COALESCE(sum(n), 0) FROM per),
        'di_dalam', (SELECT count(*) FROM d WHERE tabel = 'parking_sessions' AND COALESCE(data->>'exited_at', '') = ''),
-       'karcis', COALESCE((SELECT json_agg(json_build_object('no', no, 'plat', plat, 'jenis', jenis, 'masuk', masuk, 'keluar', keluar,
+       'karcis', COALESCE((SELECT json_agg(json_build_object('id', id, 'kantor_id', kantor_id, 'no', no, 'plat', plat, 'jenis', jenis, 'masuk', masuk, 'keluar', keluar,
                            'langganan', langganan, 'hilang', hilang, 'tarif', tarif, 'denda', denda)) FROM karcis), '[]'::json),
        'per_jenis', COALESCE((SELECT json_agg(json_build_object('nama', nama, 'keluar', n, 'langganan', langganan, 'hilang', hilang,
                                 'tarif', tarif, 'denda', denda, 'rata_menit', COALESCE(rata, 0)) ORDER BY nama COLLATE \"C\") FROM per), '[]'::json))"
