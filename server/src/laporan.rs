@@ -823,6 +823,7 @@ mod dasbor;
 mod data;
 mod jenis;
 mod buku;
+mod layanan;
 mod parkir;
 mod lainnya;
 mod paritas;
@@ -846,6 +847,7 @@ pub fn routes() -> Router<AppState> {
         .merge(paritas::routes())
         .merge(jenis::routes())
         .merge(parkir::routes())
+        .merge(layanan::routes())
         .merge(buku::routes())
         .merge(lainnya::routes())
         .merge(data::routes())
@@ -1153,7 +1155,7 @@ mod tests {
         let (k, cookie) = tenant(&db, "fb@x.id", "FB").await;
         baris(&db, k, "fnb_orders", "o1", json!({"id": "o1", "table_no": "3", "status": "lunas", "opened_at": "2026-12-10 12:00:00"})).await;
         baris(&db, k, "fnb_orders", "o2", json!({"id": "o2", "table_no": "4", "status": "terbuka", "opened_at": "2026-12-11 12:00:00"})).await;
-        baris(&db, k, "fnb_order_lines", "l1", json!({"id": "l1", "order_id": "o1", "name": "Kopi", "price": 10_000, "qty": 2, "status": "diantar"})).await;
+        baris(&db, k, "fnb_order_lines", "l1", json!({"id": "l1", "order_id": "o1", "name": "Kopi", "price": 10_000, "qty": 2, "status": "diantar", "station": "bar", "created_at": "2026-12-10 12:00:00", "ready_at": "2026-12-10 12:06:00"})).await;
         baris(&db, k, "fnb_order_lines", "l2", json!({"id": "l2", "order_id": "o1", "name": "Teh", "price": 5000, "qty": 1, "status": "batal"})).await;
         baris(&db, k, "fnb_order_lines", "l3", json!({"id": "l3", "order_id": "o2", "name": "Kopi", "price": 10_000, "qty": 1, "status": "baru"})).await;
         let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/fnb?{RENTANG}")).await;
@@ -1161,6 +1163,31 @@ mod tests {
         let d = &body["data"]["laporan"];
         assert_eq!((d["pesanan"].as_i64(), d["lunas"].as_i64(), d["omzet"].as_i64(), d["terbuka_sekarang"].as_i64(), d["nilai_terbuka_sekarang"].as_i64()), (Some(2), Some(1), Some(20_000), Some(1), Some(10_000)));
         assert_eq!(d["per_menu"][0], json!({"menu": "Kopi", "qty": 2, "omzet": 20_000}));
+        assert_eq!((d["rata_siap_menit"].as_i64(), d["per_stasiun"][0]["stasiun"].as_str(), d["per_jam"][0]["jam"].as_i64()), (Some(6), Some("bar"), Some(12)));
+    }
+
+    #[sqlx::test(migrations = "../migrations")]
+    async fn laporan_rental_dan_loker(db: PgPool) {
+        let (k, cookie) = tenant(&db, "rl@x.id", "RL").await;
+        baris(&db, k, "rental_units", "u1", json!({"id": "u1", "name": "PC 01"})).await;
+        baris(&db, k, "rental_sessions", "s1", json!({"id": "s1", "unit_id": "u1", "customer": "Rizky", "started_at": "2026-12-10 10:00:00", "ended_at": "2026-12-10 11:30:00", "paused_min": 30, "fee": 6000, "package_price": 0})).await;
+        baris(&db, k, "rental_sessions", "s2", json!({"id": "s2", "unit_id": "u1", "started_at": "2026-12-11 10:00:00"})).await;
+        baris(&db, k, "rental_items", "i1", json!({"id": "i1", "session_id": "s1", "name": "Teh", "qty": 2, "price": 3000})).await;
+        let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/rental?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let d = &body["data"]["laporan"];
+        assert_eq!((d["sesi"].as_i64(), d["menit"].as_i64(), d["jualan"].as_i64(), d["pendapatan"].as_i64(), d["berjalan"].as_i64()), (Some(1), Some(60), Some(6000), Some(12_000), Some(1)));
+        assert_eq!(d["per_unit"][0]["nama"], "PC 01");
+
+        baris(&db, k, "locker_types", "t1", json!({"id": "t1", "name": "Kecil"})).await;
+        baris(&db, k, "locker_items", "b1", json!({"id": "b1", "ticket_no": "L-1", "type_id": "t1", "stored_at": "2026-12-10 09:00:00", "picked_at": "2026-12-10 12:00:00", "fee": 5000, "fine": 2000, "lost": 0})).await;
+        baris(&db, k, "locker_items", "b2", json!({"id": "b2", "ticket_no": "L-2", "type_id": "t1", "stored_at": "2026-12-11 09:00:00"})).await;
+        baris(&db, k, "locker_subs", "g1", json!({"id": "g1", "type_id": "t1", "name": "Dewi", "monthly_fee": 50_000, "active": 1})).await;
+        baris(&db, k, "locker_sub_bills", "r1", json!({"id": "r1", "sub_id": "g1", "period": "2026-12", "amount": 50_000, "created_at": "2026-12-12 08:00:00"})).await;
+        let (status, body) = ambil(&db, Some(&cookie), &format!("/api/v1/laporan/loker?{RENTANG}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let d = &body["data"]["laporan"];
+        assert_eq!((d["diambil"].as_i64(), d["dititip"].as_i64(), d["langganan"].as_i64(), d["iuran"].as_i64(), d["pendapatan"].as_i64()), (Some(1), Some(1), Some(1), Some(50_000), Some(57_000)));
     }
 
     #[sqlx::test(migrations = "../migrations")]
