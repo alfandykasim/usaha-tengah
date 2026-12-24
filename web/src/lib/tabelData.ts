@@ -72,6 +72,9 @@ export const NAMA_TABEL: Record<string, string> = {
   locker_types: 'Jenis loker',
   locker_units: 'Unit loker',
   locker_items: 'Barang titipan loker',
+  rental_items: 'Jualan tambahan sesi rental',
+  locker_subs: 'Langganan loker',
+  locker_sub_bills: 'Iuran langganan loker',
 }
 export const namaTabel = (t: string) => NAMA_TABEL[t] ?? t
 
