@@ -15,8 +15,8 @@ Semua konfigurasi Docker ada di folder ini. Konteks build selalu **root repo** (
 
 | File | Fungsi |
 | :--- | :--- |
-| `Dockerfile` | Image produksi: web (Vite) → server (Rust) → runtime `debian:stable-slim`, pengguna non-root |
-| `Dockerfile.dockerignore` | Daftar izin context build (hanya `web`, `server`, `migrations`, Cargo) |
+| `../Dockerfile` (di akar repo) | Image produksi: web (Vite) → server (Rust) → runtime `debian:stable-slim`, pengguna non-root |
+| `../Dockerfile.dockerignore` (di akar repo) | Daftar izin context build (hanya `web`, `server`, `migrations`, Cargo) |
 | `build.sh` | Membangun image lalu memeriksa isinya |
 | `docker-compose.yml` | Pengembangan: build lokal + Postgres (membaca `.env` di root repo) |
 | `docker-compose.prod.yml` | Produksi: image jadi + Postgres + cadangan harian otomatis (membaca `docker/.env`) |

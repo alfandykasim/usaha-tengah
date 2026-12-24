@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 TAG="${1:-usaha-pusat:production}"
 
 echo "==> Membangun $TAG"
-DOCKER_BUILDKIT=1 docker build -f docker/Dockerfile -t "$TAG" .
+DOCKER_BUILDKIT=1 docker build -f Dockerfile -t "$TAG" .
 
 echo "==> Memeriksa isi image (tanpa mount apa pun)"
 docker run --rm --entrypoint sh "$TAG" -c '

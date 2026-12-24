@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Dockerfile di akar repo** (#194): `Dockerfile` dan `Dockerfile.dockerignore` dipindah dari `docker/` ke akar, karena pembangun seperti Back4app memakai folder Dockerfile sebagai context build (galat `docker/web/package.json: no such file`). `fly.toml`, `docker/build.sh`, dan compose disesuaikan.
+
 - **Build tanpa SSH** (#193): crate `usahaku-protocol` 0.13.0 disalin ke `crates/protocol` sebagai path dependency, sehingga image Docker bisa dibangun dari repo publik (mis. Back4app) tanpa akses ke repo privat UsahaKu. Setiap kenaikan protokol harus disalin lagi dari tag `protocol-v*` UsahaKu.
 
 ## 0.0.20 — 2026-12-24
