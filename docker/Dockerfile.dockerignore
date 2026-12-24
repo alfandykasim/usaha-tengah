@@ -24,3 +24,5 @@ server/tests/golden
 .env.*
 *.pem
 *.key
+!crates
+!crates/**

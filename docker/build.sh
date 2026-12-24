@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 # Membangun image produksi UsahaCentrall dan memeriksanya.
 #   docker/build.sh [tag]        (bawaan: usaha-pusat:production)
-# Butuh Docker BuildKit dan ssh-agent aktif dengan akses ke repo UsahaKu (usahaku-protocol ada di repo privat).
+# Butuh Docker BuildKit. Crate usahaku-protocol disalin di crates/protocol, jadi tanpa SSH.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TAG="${1:-usaha-pusat:production}"
 
-ssh-add -l >/dev/null 2>&1 || { echo "ssh-agent tidak aktif atau tanpa kunci: jalankan 'ssh-add' dulu." >&2; exit 1; }
-
 echo "==> Membangun $TAG"
-DOCKER_BUILDKIT=1 docker build --ssh default -f docker/Dockerfile -t "$TAG" .
+DOCKER_BUILDKIT=1 docker build -f docker/Dockerfile -t "$TAG" .
 
 echo "==> Memeriksa isi image (tanpa mount apa pun)"
 docker run --rm --entrypoint sh "$TAG" -c '

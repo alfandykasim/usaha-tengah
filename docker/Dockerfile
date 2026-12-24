@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Image produksi satu-satunya: web (Vite) dibangun di stage Node, server (Rust) di stage Rust, runtime hanya berisi
-# biner + hasil build web. Dibangun lewat `docker/build.sh` (butuh ssh-agent untuk repo privat usahaku-protocol).
+# biner + hasil build web. Dibangun lewat `docker/build.sh` (crate usahaku-protocol disalin di crates/protocol, jadi tanpa SSH).
 
 FROM node:22-slim AS web
 RUN corepack enable
@@ -11,17 +11,12 @@ COPY web/ ./
 RUN pnpm build
 
 FROM rust:1-slim AS server
-# usahaku-protocol ada di repo GitLab privat: diambil lewat SSH agent (docker build --ssh default).
-RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p ~/.ssh && ssh-keyscan gitlab.com >> ~/.ssh/known_hosts
-ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY server/ server/
+COPY crates/ crates/
 COPY migrations/ migrations/
-RUN --mount=type=ssh \
-    --mount=type=cache,target=/usr/local/cargo/registry \
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
     --mount=type=cache,target=/src/target \
     cargo build --release --locked \

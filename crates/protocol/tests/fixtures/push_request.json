@@ -1,0 +1,8 @@
+{
+  "batch_id": "c4f1a8d2-3333-4a52-9d1e-3f2a7c5b9e10",
+  "tabel": "transactions",
+  "baris": [
+    { "id": "123", "updated_at": "2026-12-13T08:30:00Z", "dihapus": false,
+      "data": { "total": 25000, "paid": 1, "note": "Kopi 2" } }
+  ]
+}
