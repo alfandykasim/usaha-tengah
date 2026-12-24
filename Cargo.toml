@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["server"]
+members = ["server", "crates/protocol"]
 
 # Hash argon2 sengaja lambat; tanpa optimasi tes login makan belasan detik.
 [profile.dev.package.argon2]

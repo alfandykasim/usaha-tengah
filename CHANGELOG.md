@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- **Build tanpa SSH** (#193): crate `usahaku-protocol` 0.13.0 disalin ke `crates/protocol` sebagai path dependency, sehingga image Docker bisa dibangun dari repo publik (mis. Back4app) tanpa akses ke repo privat UsahaKu. Setiap kenaikan protokol harus disalin lagi dari tag `protocol-v*` UsahaKu.
+
 ## 0.0.20 — 2026-12-24
 
 - **Laporan Rental waktu, Loker, dan Warung & Kafe** (#191): menu baru di kelompok Layanan. Rental: sesi, menit pakai, paket, jualan tambahan, per unit. Loker: barang diambil, masih dititip, denda, iuran langganan, per jenis. Warung & Kafe ditambah bawa pulang/antar, waktu siap, per stasiun, dan jam ramai. Endpoint `GET /laporan/rental` dan `GET /laporan/loker`.

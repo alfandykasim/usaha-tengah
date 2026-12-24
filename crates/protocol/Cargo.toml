@@ -1,0 +1,12 @@
+[package]
+name = "usahaku-protocol"
+version = "0.13.0"
+edition = "2021"
+description = "Kode yang dipakai bersama aplikasi UsahaKu dan server pusat: serial, daftar tabel sinkron, aturan bentrok, tipe API"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+base64 = "0.22"
+ed25519-dalek = "2"

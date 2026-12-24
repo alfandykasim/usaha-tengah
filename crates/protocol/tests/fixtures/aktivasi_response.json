@@ -1,0 +1,7 @@
+{ "data": {
+  "token_perangkat": "tok_9f8e7d6c5b4a",
+  "tenant": { "id": "5d1f0c2e-1111-4a52-9d1e-3f2a7c5b9e10", "nama": "Warung Maju" },
+  "kantor": { "id": "7a3c1b9e-2222-4a52-9d1e-3f2a7c5b9e10", "nama": "Cabang Pusat" },
+  "lisensi": { "berakhir": "2027-12-31" },
+  "slot": { "dipakai": 1, "maks": 1 }
+} }
