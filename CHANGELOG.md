@@ -2,6 +2,7 @@
 
 ## Belum dirilis
 
+- **Protokol 0.13.0** (#189 dan #190, pasangan `alfandy/usahaku#346` dan `#351`): Center menerima tabel `rental_items` (jualan tambahan sesi Rental), `locker_subs` dan `locker_sub_bills` (langganan bulanan Loker); total 75 tabel. Protokol 0.12.0 tidak diberi tag sendiri; tag `protocol-v0.13.0` mencakup keduanya.
 - **Protokol 0.11.0** (#188, pasangan `alfandy/usahaku#342`): Center menerima tabel Rental Waktu (`rental_rates`, `rental_units`, `rental_packages`, `rental_sessions`) dan Loker (`locker_types`, `locker_units`, `locker_items`); total 72 tabel.
 
 ## 0.0.19 — 2026-12-23
