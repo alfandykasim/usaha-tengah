@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SakelarTampilan from './components/SakelarTampilan.vue'
-import { Download, Activity, Bell, ChartColumn, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, ChevronDown, Search, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, Car, CalendarClock, Wallet, X } from '@lucide/vue'
+import { Download, Activity, Bell, ChartColumn, BellRing, BookOpen, Receipt, Cpu, History, ChevronRight, ChevronDown, Search, PanelLeftClose, PanelLeftOpen, Building2, Globe, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Package, ScrollText, Settings, Users, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Contact, Database, Banknote, ShieldAlert, Truck, Shirt, BedDouble, Car, Timer, Lock, Coffee, CalendarClock, Wallet, X } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Badge, Button } from '@idds/vue'
 import { version as versi } from '../package.json'
@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { useLayout } from '@/lib/layout'
 import { t } from '@/lib/tampilan'
 
-export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'jadwal-kerja' | 'absensi' | 'pesanan-pembelian' | 'promo' | 'member' | 'pinjaman-aset' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'akuntansi' | 'parkir' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pembaruan' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
+export type Halaman = 'utama' | 'penjualan' | 'kas' | 'stok' | 'produk' | 'pelanggan' | 'data' | 'keuangan-data' | 'pembelian' | 'laundry' | 'kos' | 'booking' | 'jadwal-kerja' | 'absensi' | 'pesanan-pembelian' | 'promo' | 'member' | 'pinjaman-aset' | 'perhatian' | 'perhatian-usaha' | 'analisis' | 'sistem-log' | 'kantor' | 'keuangan' | 'akuntansi' | 'parkir' | 'rental' | 'loker' | 'fnb' | 'audit' | 'monitor-sinkron' | 'dasbor-admin' | 'perangkat' | 'riwayat-sinkron' | 'landing' | 'pembaruan' | 'pengguna' | 'admin-pengguna' | 'sistem' | 'aplikasi' | 'pengaturan' | 'panduan' | 'sandi'
 
 const props = defineProps<{ role: 'owner' | 'manajer' | 'superadmin'; email: string; tenant: string | null; impersonasi: boolean; halaman: Halaman }>()
 const emit = defineEmits<{ pilih: [Halaman]; keluar: [] }>()
@@ -70,6 +70,9 @@ const menuPemilik = [
   { id: 'pesanan-pembelian' as const, label: 'Pesanan pembelian', ikon: Truck },
   { id: 'laundry' as const, label: 'Laundry', ikon: Shirt },
   { id: 'parkir' as const, label: 'Parkiran', ikon: Car },
+  { id: 'rental' as const, label: 'Rental waktu', ikon: Timer },
+  { id: 'loker' as const, label: 'Loker', ikon: Lock },
+  { id: 'fnb' as const, label: 'Warung & Kafe', ikon: Coffee },
   { id: 'kos' as const, label: 'Kos dan sewa', ikon: BedDouble },
   { id: 'absensi' as const, label: 'Absensi dan gaji', ikon: Users },
   { id: 'member' as const, label: 'Member', ikon: Contact },
@@ -115,7 +118,7 @@ const tabBawah = computed(() => menu.value.slice(0, 4))
 const KELOMPOK: [string, Halaman[]][] = [
   ['Penjualan & Kas', ['penjualan', 'kas', 'pelanggan', 'member', 'promo']],
   ['Stok & Pembelian', ['produk', 'stok', 'pembelian', 'pesanan-pembelian']],
-  ['Layanan', ['parkir', 'laundry', 'kos', 'booking']],
+  ['Layanan', ['parkir', 'rental', 'loker', 'fnb', 'laundry', 'kos', 'booking']],
   ['Keuangan', ['keuangan', 'akuntansi', 'keuangan-data', 'pinjaman-aset', 'analisis']],
   ['Tim', ['absensi', 'jadwal-kerja', 'pengguna']],
   ['Data & Sistem', ['data', 'kantor', 'pengaturan', 'aplikasi', 'panduan', 'sandi']],

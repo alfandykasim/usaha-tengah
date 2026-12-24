@@ -121,6 +121,9 @@ onMounted(muatSaya)
         <JadwalKerja v-else-if="halaman === 'jadwal-kerja'" @keluar="saya = false" />
         <Pelanggan v-else-if="halaman === 'pelanggan'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'parkir'" key="parkir" tab-awal="parkir" @keluar="saya = false" />
+        <LaporanKeuangan v-else-if="halaman === 'rental'" key="rental" tab-awal="rental" @keluar="saya = false" />
+        <LaporanKeuangan v-else-if="halaman === 'loker'" key="loker" tab-awal="loker" @keluar="saya = false" />
+        <LaporanKeuangan v-else-if="halaman === 'fnb'" key="fnb" tab-awal="fnb" @keluar="saya = false" />
         <Akuntansi v-else-if="halaman === 'akuntansi'" @keluar="saya = false" />
         <LaporanKeuangan v-else-if="halaman === 'keuangan'" @keluar="saya = false" />
         <PerhatianUsaha v-else-if="halaman === 'perhatian-usaha'" @keluar="saya = false" />

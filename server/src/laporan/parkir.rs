@@ -74,15 +74,28 @@ const SQL_FNB: &str = concat!(
                   tanggal(left(data->>'opened_at', 10)) AS tgl
            FROM d WHERE tabel = 'fnb_orders' AND COALESCE(data->>'deleted', '0') NOT IN ('1', 'true')),
      l AS (SELECT o.kantor_id, o.row_id AS pesanan, o.meja, o.status AS status_pesanan, o.tgl, x.data->>'name' AS menu,
+                  COALESCE(NULLIF(x.data->>'station', ''), 'dapur') AS stasiun, x.data->>'created_at' AS dibuat, x.data->>'ready_at' AS siap, x.data->>'delivered_at' AS antar,
                   COALESCE(angka(x.data->>'qty'), 0) AS qty, COALESCE(angka(x.data->>'price'), 0) * COALESCE(angka(x.data->>'qty'), 0) AS nilai
            FROM d x JOIN o ON o.kantor_id = x.kantor_id AND o.row_id = x.data->>'order_id'
            WHERE x.tabel = 'fnb_order_lines' AND COALESCE(x.data->>'status', '') <> 'batal' AND COALESCE(x.data->>'deleted', '0') NOT IN ('1', 'true')),
      p AS (SELECT * FROM o WHERE tgl ", rentang!(), "),
-     lp AS (SELECT * FROM l WHERE tgl ", rentang!(), " AND status_pesanan = 'lunas')
+     lp AS (SELECT * FROM l WHERE tgl ", rentang!(), " AND status_pesanan = 'lunas'),
+     lr AS (SELECT * FROM l WHERE tgl ", rentang!(), "),
+     w AS (SELECT dibuat, siap, antar FROM lr WHERE dibuat ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}')
      SELECT json_build_object(
        'pesanan', (SELECT count(*) FROM p), 'lunas', (SELECT count(*) FROM p WHERE status = 'lunas'),
        'batal', (SELECT count(*) FROM p WHERE status = 'batal'), 'terbuka', (SELECT count(*) FROM p WHERE status = 'terbuka'),
        'omzet', (SELECT COALESCE(sum(nilai), 0) FROM lp),
+       'bawa_pulang', (SELECT count(*) FROM p WHERE meja LIKE 'Bawa pulang %'), 'antar', (SELECT count(*) FROM p WHERE meja LIKE 'Antar %'),
+       'rata_siap_menit', (SELECT round(avg(extract(epoch FROM (replace(siap, 'T', ' ')::timestamp - replace(dibuat, 'T', ' ')::timestamp)) / 60))::bigint
+                           FROM w WHERE siap ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}'),
+       'rata_antar_menit', (SELECT round(avg(extract(epoch FROM (replace(antar, 'T', ' ')::timestamp - replace(dibuat, 'T', ' ')::timestamp)) / 60))::bigint
+                            FROM w WHERE antar ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}'),
+       'per_stasiun', COALESCE((SELECT json_agg(json_build_object('stasiun', stasiun, 'qty', q, 'omzet', j) ORDER BY stasiun COLLATE \"C\")
+                                FROM (SELECT stasiun, sum(qty) AS q, sum(nilai) AS j FROM lr GROUP BY stasiun) x), '[]'::json),
+       'per_jam', COALESCE((SELECT json_agg(json_build_object('jam', jam, 'qty', q) ORDER BY jam)
+                            FROM (SELECT substr(dibuat, 12, 2)::int AS jam, sum(qty) AS q FROM lr
+                                  WHERE dibuat ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}' GROUP BY 1) x), '[]'::json),
        'terbuka_sekarang', (SELECT count(*) FROM o WHERE status = 'terbuka'),
        'nilai_terbuka_sekarang', (SELECT COALESCE(sum(nilai), 0) FROM l WHERE status_pesanan = 'terbuka'),
        'per_meja', COALESCE((SELECT json_agg(json_build_object('meja', meja, 'pesanan', n, 'omzet', j) ORDER BY j DESC, meja COLLATE \"C\")
